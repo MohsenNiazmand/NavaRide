@@ -1,3 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NavaRide</string>
+    <string name="app_tagline">Your Music, Every Mile.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Playback controls -->
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_play_pause">Play / Pause</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_next">Next</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_repeat">Repeat</string>
+    <string name="action_favorite">Add to Favorites</string>
+    <string name="action_unfavorite">Remove from Favorites</string>
+    <string name="action_queue">Queue</string>
+    <string name="action_seek">Seek</string>
+
+    <!-- Library -->
+    <string name="tab_songs">Songs</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_genres">Genres</string>
+    <string name="label_recently_added">Recently Added</string>
+    <string name="label_recently_played">Recently Played</string>
+    <string name="label_most_played">Most Played</string>
+
+    <!-- Track info -->
+    <string name="label_unknown_artist">Unknown Artist</string>
+    <string name="label_unknown_album">Unknown Album</string>
+    <string name="label_unknown_title">Unknown Title</string>
+    <string name="label_unknown_genre">Unknown Genre</string>
+
+    <!-- Source -->
+    <string name="source_internal">Internal Storage</string>
+    <string name="source_usb">USB Storage</string>
+    <string name="source_bluetooth">Bluetooth</string>
+    <string name="source_unavailable">Source Unavailable</string>
+    <string name="source_disconnected">Disconnected</string>
+
+    <!-- Scan -->
+    <string name="scan_in_progress">Scanning&#8230;</string>
+    <string name="scan_complete">Scan complete</string>
+    <plurals name="scan_tracks_found">
+        <item quantity="one">%d track found</item>
+        <item quantity="other">%d tracks found</item>
+    </plurals>
+    <string name="scan_error">Scan error</string>
+
+    <!-- States -->
+    <string name="state_loading">Loading&#8230;</string>
+    <string name="state_empty_library">No music found.\nAdd music to your device or connect a USB drive.</string>
+    <string name="state_empty_playlist">This playlist is empty.</string>
+    <string name="state_empty_favorites">No favorites yet.</string>
+    <string name="state_empty_queue">Queue is empty.</string>
+    <string name="state_error_generic">Something went wrong. Please try again.</string>
+    <string name="state_permission_required">Permission required to access music files.</string>
+    <string name="state_no_results">No results found.</string>
+
+    <!-- Permissions -->
+    <string name="permission_storage_title">Storage Access</string>
+    <string name="permission_storage_message">NavaRide needs access to your music files to build your library.</string>
+    <string name="permission_storage_grant">Grant Access</string>
+    <string name="permission_denied_message">Permission denied. Some features may not work.</string>
+
+    <!-- Delete -->
+    <string name="action_delete_file">Delete File</string>
+    <string name="action_remove_from_queue">Remove from Queue</string>
+    <string name="action_remove_from_playlist">Remove from Playlist</string>
+    <string name="dialog_delete_file_title">Delete File?</string>
+    <string name="dialog_delete_file_message">This will permanently delete \"%s\" from your device. This action cannot be undone.</string>
+    <string name="dialog_delete_file_confirm">Delete</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="delete_success">File deleted.</string>
+    <string name="delete_error">Could not delete the file. %s</string>
+    <string name="delete_permission_error">Permission denied. Cannot delete this file.</string>
+
+    <!-- Playlist -->
+    <string name="action_new_playlist">New Playlist</string>
+    <string name="action_add_to_playlist">Add to Playlist</string>
+    <string name="action_rename_playlist">Rename</string>
+    <string name="action_delete_playlist">Delete Playlist</string>
+    <string name="label_playlist_name_hint">Playlist name</string>
+    <string name="dialog_delete_playlist_title">Delete Playlist?</string>
+    <string name="dialog_delete_playlist_message">Delete \"%s\"? The music files will not be deleted.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_category_language">Language</string>
+    <string name="settings_language_system">System Default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_persian">فارسی</string>
+    <string name="settings_category_theme">Theme</string>
+    <string name="settings_theme_system">System Default</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_category_playback">Playback</string>
+    <string name="settings_category_sources">Sources</string>
+    <string name="settings_category_about">About</string>
+    <string name="settings_about_version">Version %s</string>
+
+    <!-- Equalizer -->
+    <string name="equalizer_title">Equalizer</string>
+    <string name="preset_flat">Flat</string>
+    <string name="preset_pop">Pop</string>
+    <string name="preset_rock">Rock</string>
+    <string name="preset_jazz">Jazz</string>
+    <string name="preset_classical">Classical</string>
+    <string name="preset_hiphop">Hip-Hop</string>
+    <string name="preset_electronic">Electronic</string>
+    <string name="preset_vocal">Vocal</string>
+    <string name="preset_acoustic">Acoustic</string>
+    <string name="preset_custom_1">Custom 1</string>
+    <string name="preset_custom_2">Custom 2</string>
+
+    <!-- Bluetooth -->
+    <string name="bluetooth_unsupported">Bluetooth not available on this device.</string>
+    <string name="bluetooth_disabled">Bluetooth is off. Enable it in Settings.</string>
+    <string name="bluetooth_open_settings">Open Bluetooth Settings</string>
+
+    <!-- Unsupported -->
+    <string name="feature_unsupported">Not supported on this device.</string>
+    <string name="feature_not_verified">Not verified on hardware.</string>
+
+    <!-- Accessibility -->
+    <string name="cd_album_art">Album art for %s</string>
+    <string name="cd_album_art_placeholder">No album art</string>
+    <string name="cd_track_favorite">Favorite: %s</string>
+    <string name="cd_source_badge">Source: %s</string>
 </resources>

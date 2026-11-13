@@ -1,58 +1,79 @@
 package com.mnz.navaride.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val NavaRideDarkColorScheme = darkColorScheme(
+    primary = NavaBlue,
+    onPrimary = NavaText,
+    primaryContainer = NavaNavy,
+    onPrimaryContainer = NavaText,
+    secondary = NavaCyan,
+    onSecondary = NavaMidnight,
+    secondaryContainer = NavaSurface,
+    onSecondaryContainer = NavaText,
+    tertiary = NavaPurple,
+    onTertiary = NavaText,
+    background = NavaMidnight,
+    onBackground = NavaText,
+    surface = NavaNavy,
+    onSurface = NavaText,
+    surfaceVariant = NavaSurface,
+    onSurfaceVariant = NavaMuted,
+    error = NavaDestructive,
+    onError = NavaText,
+    outline = NavaMuted,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val NavaRideLightColorScheme = lightColorScheme(
+    primary = NavaBlue,
+    onPrimary = NavaText,
+    primaryContainer = Color(0xFFD6EAFF),
+    onPrimaryContainer = Color(0xFF001D36),
+    secondary = Color(0xFF006A78),
+    onSecondary = NavaText,
+    secondaryContainer = Color(0xFFAEECF8),
+    onSecondaryContainer = Color(0xFF001F25),
+    tertiary = Color(0xFF6B3FA0),
+    onTertiary = NavaText,
+    background = NavaLightBackground,
+    onBackground = NavaLightOnSurface,
+    surface = NavaLightSurface,
+    onSurface = NavaLightOnSurface,
+    surfaceVariant = Color(0xFFDDE3F0),
+    onSurfaceVariant = NavaLightMuted,
+    error = NavaDestructive,
+    onError = NavaText,
+    outline = NavaLightMuted,
 )
+
+enum class AppTheme { SYSTEM, DARK, LIGHT }
+
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.DARK }
 
 @Composable
 fun NavaRideTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    appTheme: AppTheme = AppTheme.DARK,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val useDark = when (appTheme) {
+        AppTheme.DARK -> true
+        AppTheme.LIGHT -> false
+        AppTheme.SYSTEM -> isSystemInDarkTheme()
     }
+    val colorScheme = if (useDark) NavaRideDarkColorScheme else NavaRideLightColorScheme
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalAppTheme provides appTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = NavaRideTypography,
+            content = content
+        )
+    }
 }

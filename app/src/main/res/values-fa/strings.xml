@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">نوا‌راید</string>
+    <string name="app_tagline">موسیقی، همراه مسیر</string>
+
+    <string name="nav_home">خانه</string>
+    <string name="nav_library">کتابخانه</string>
+    <string name="nav_playlists">پلی‌لیست‌ها</string>
+    <string name="nav_favorites">موردعلاقه‌ها</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <string name="action_play">پخش</string>
+    <string name="action_pause">توقف</string>
+    <string name="action_play_pause">پخش / توقف</string>
+    <string name="action_previous">قبلی</string>
+    <string name="action_next">بعدی</string>
+    <string name="action_shuffle">تصادفی</string>
+    <string name="action_repeat">تکرار</string>
+    <string name="action_favorite">افزودن به موردعلاقه‌ها</string>
+    <string name="action_unfavorite">حذف از موردعلاقه‌ها</string>
+    <string name="action_queue">صف پخش</string>
+    <string name="action_seek">جستجوی موقعیت</string>
+
+    <string name="tab_songs">آهنگ‌ها</string>
+    <string name="tab_artists">هنرمندان</string>
+    <string name="tab_albums">آلبوم‌ها</string>
+    <string name="tab_folders">پوشه‌ها</string>
+    <string name="tab_genres">ژانرها</string>
+    <string name="label_recently_added">اخیراً اضافه‌شده</string>
+    <string name="label_recently_played">اخیراً پخش‌شده</string>
+    <string name="label_most_played">بیشترین پخش</string>
+
+    <string name="label_unknown_artist">هنرمند نامشخص</string>
+    <string name="label_unknown_album">آلبوم نامشخص</string>
+    <string name="label_unknown_title">عنوان نامشخص</string>
+    <string name="label_unknown_genre">ژانر نامشخص</string>
+
+    <string name="source_internal">حافظه داخلی</string>
+    <string name="source_usb">حافظه USB</string>
+    <string name="source_bluetooth">بلوتوث</string>
+    <string name="source_unavailable">منبع در دسترس نیست</string>
+    <string name="source_disconnected">قطع‌شده</string>
+
+    <string name="scan_in_progress">در حال اسکن&#8230;</string>
+    <string name="scan_complete">اسکن کامل شد</string>
+    <plurals name="scan_tracks_found">
+        <item quantity="one">%d آهنگ یافت شد</item>
+        <item quantity="other">%d آهنگ یافت شد</item>
+    </plurals>
+    <string name="scan_error">خطای اسکن</string>
+
+    <string name="state_loading">در حال بارگذاری&#8230;</string>
+    <string name="state_empty_library">موسیقی یافت نشد.\nموسیقی را به دستگاه اضافه کنید یا یک USB وصل کنید.</string>
+    <string name="state_empty_playlist">این پلی‌لیست خالی است.</string>
+    <string name="state_empty_favorites">هنوز موردعلاقه‌ای ندارید.</string>
+    <string name="state_empty_queue">صف پخش خالی است.</string>
+    <string name="state_error_generic">مشکلی پیش آمد. لطفاً دوباره امتحان کنید.</string>
+    <string name="state_permission_required">برای دسترسی به فایل‌های موسیقی مجوز لازم است.</string>
+    <string name="state_no_results">نتیجه‌ای یافت نشد.</string>
+
+    <string name="permission_storage_title">دسترسی به حافظه</string>
+    <string name="permission_storage_message">نوا‌راید برای ساختن کتابخانه موسیقی به دسترسی فایل‌های موسیقی شما نیاز دارد.</string>
+    <string name="permission_storage_grant">اعطای دسترسی</string>
+    <string name="permission_denied_message">دسترسی رد شد. برخی ویژگی‌ها ممکن است کار نکنند.</string>
+
+    <string name="action_delete_file">حذف فایل</string>
+    <string name="action_remove_from_queue">حذف از صف پخش</string>
+    <string name="action_remove_from_playlist">حذف از پلی‌لیست</string>
+    <string name="dialog_delete_file_title">حذف فایل؟</string>
+    <string name="dialog_delete_file_message">«%s» به‌طور دائمی از دستگاه شما حذف خواهد شد. این عملیات قابل بازگشت نیست.</string>
+    <string name="dialog_delete_file_confirm">حذف</string>
+    <string name="dialog_cancel">لغو</string>
+    <string name="delete_success">فایل حذف شد.</string>
+    <string name="delete_error">فایل حذف نشد. %s</string>
+    <string name="delete_permission_error">دسترسی رد شد. امکان حذف این فایل وجود ندارد.</string>
+
+    <string name="action_new_playlist">پلی‌لیست جدید</string>
+    <string name="action_add_to_playlist">افزودن به پلی‌لیست</string>
+    <string name="action_rename_playlist">تغییر نام</string>
+    <string name="action_delete_playlist">حذف پلی‌لیست</string>
+    <string name="label_playlist_name_hint">نام پلی‌لیست</string>
+    <string name="dialog_delete_playlist_title">حذف پلی‌لیست؟</string>
+    <string name="dialog_delete_playlist_message">«%s» حذف شود؟ فایل‌های موسیقی حذف نخواهند شد.</string>
+
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_category_language">زبان</string>
+    <string name="settings_language_system">پیش‌فرض سیستم</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_persian">فارسی</string>
+    <string name="settings_category_theme">پوسته</string>
+    <string name="settings_theme_system">پیش‌فرض سیستم</string>
+    <string name="settings_theme_dark">تیره</string>
+    <string name="settings_theme_light">روشن</string>
+    <string name="settings_category_playback">پخش</string>
+    <string name="settings_category_sources">منابع</string>
+    <string name="settings_category_about">درباره</string>
+    <string name="settings_about_version">نسخه %s</string>
+
+    <string name="equalizer_title">اکوالایزر</string>
+    <string name="preset_flat">صاف</string>
+    <string name="preset_pop">پاپ</string>
+    <string name="preset_rock">راک</string>
+    <string name="preset_jazz">جاز</string>
+    <string name="preset_classical">کلاسیک</string>
+    <string name="preset_hiphop">هیپ‌هاپ</string>
+    <string name="preset_electronic">الکترونیک</string>
+    <string name="preset_vocal">ووکال</string>
+    <string name="preset_acoustic">آکوستیک</string>
+    <string name="preset_custom_1">سفارشی ۱</string>
+    <string name="preset_custom_2">سفارشی ۲</string>
+
+    <string name="bluetooth_unsupported">بلوتوث روی این دستگاه در دسترس نیست.</string>
+    <string name="bluetooth_disabled">بلوتوث خاموش است. آن را در تنظیمات روشن کنید.</string>
+    <string name="bluetooth_open_settings">باز کردن تنظیمات بلوتوث</string>
+
+    <string name="feature_unsupported">این ویژگی روی دستگاه شما پشتیبانی نمی‌شود.</string>
+    <string name="feature_not_verified">روی سخت‌افزار تأیید نشده.</string>
+
+    <string name="cd_album_art">تصویر آلبوم برای %s</string>
+    <string name="cd_album_art_placeholder">تصویر آلبوم ندارد</string>
+    <string name="cd_track_favorite">موردعلاقه: %s</string>
+    <string name="cd_source_badge">منبع: %s</string>
+</resources>
