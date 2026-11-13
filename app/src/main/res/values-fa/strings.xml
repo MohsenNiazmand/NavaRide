@@ -189,4 +189,13 @@
     <string name="online_radio_unavailable">رادیو آنلاین به اینترنت و منبع پخش دارای مجوز نیاز دارد. در این نسخه در دسترس نیست.</string>
     <string name="mobile_sync_title">همگام‌سازی موبایل</string>
     <string name="mobile_sync_unavailable">همگام‌سازی دستگاه برای به‌روزرسانی آینده برنامه‌ریزی شده است.</string>
+    <string name="appearance_title">ظاهر</string>
+    <string name="language_title">زبان</string>
+    <string name="language_system">پیش‌فرض سیستم</string>
+    <string name="language_english">English</string>
+    <string name="language_persian">فارسی</string>
+    <string name="theme_title">پوسته</string>
+    <string name="theme_system">سیستم</string>
+    <string name="theme_dark">تیره</string>
+    <string name="theme_light">روشن</string>
 </resources>

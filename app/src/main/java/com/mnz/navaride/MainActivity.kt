@@ -1,7 +1,11 @@
 package com.mnz.navaride
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import java.util.Locale
+import com.mnz.navaride.app.AppSettings
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -38,6 +42,23 @@ class MainActivity : ComponentActivity() {
     private val appContainer: AppContainer
         get() = (application as CarMusicApplication).container
 
+    private var theme by mutableStateOf(AppTheme.DARK)
+    private var languageTag by mutableStateOf("")
+
+    override fun attachBaseContext(newBase: Context) {
+        val tag = AppSettings(newBase).languageTag
+        if (tag.isEmpty()) {
+            super.attachBaseContext(newBase)
+        } else {
+            val locale = Locale.forLanguageTag(tag)
+            Locale.setDefault(locale)
+            val config = Configuration(newBase.resources.configuration)
+            config.setLocale(locale)
+            config.setLayoutDirection(locale)
+            super.attachBaseContext(newBase.createConfigurationContext(config))
+        }
+    }
+
     var permissionState by mutableStateOf(PermissionState.DENIED)
         private set
 
@@ -66,16 +87,30 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        theme = appContainer.appSettings.theme
+        languageTag = appContainer.appSettings.languageTag
+
         checkPermissionAndScan()
 
         setContent {
-            NavaRideTheme(appTheme = AppTheme.DARK) {
+            NavaRideTheme(appTheme = theme) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     MainNavigationRoot(
                         appContainer = appContainer,
                         permissionState = permissionState,
                         onRequestPermission = { requestStoragePermission() },
                         onOpenSettings = { openAppSettings() },
+                        theme = theme,
+                        onThemeChange = {
+                            theme = it
+                            appContainer.appSettings.theme = it
+                        },
+                        languageTag = languageTag,
+                        onLanguageChange = {
+                            appContainer.appSettings.languageTag = it
+                            languageTag = it
+                            recreate()
+                        },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
@@ -93,11 +94,20 @@ fun NowPlayingScreen(
                         .background(NavaSurface),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = playbackState.title.take(1).uppercase().ifEmpty { "♪" },
-                        style = MaterialTheme.typography.displayLarge,
-                        color = NavaCyan
-                    )
+                    if (playbackState.title.isEmpty()) {
+                        Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = NavaCyan,
+                            modifier = Modifier.size(64.dp)
+                        )
+                    } else {
+                        Text(
+                            text = playbackState.title.take(1).uppercase(),
+                            style = MaterialTheme.typography.displayLarge,
+                            color = NavaCyan
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

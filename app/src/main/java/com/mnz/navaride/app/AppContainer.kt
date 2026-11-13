@@ -92,6 +92,8 @@ class AppContainer(private val context: Context) {
         EqualizerManager()
     }
 
+    val appSettings: AppSettings by lazy { AppSettings(context) }
+
     val startupPreferences: StartupPreferences by lazy {
         StartupPreferences(context)
     }

@@ -1,0 +1,19 @@
+package com.mnz.navaride.app
+
+import android.content.Context
+import com.mnz.navaride.ui.theme.AppTheme
+
+/** Persisted user choices for language and theme. */
+class AppSettings(context: Context) {
+    private val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+
+    /** "" = system default, otherwise a language tag such as "en" or "fa". */
+    var languageTag: String
+        get() = prefs.getString("language", "") ?: ""
+        set(value) = prefs.edit().putString("language", value).apply()
+
+    var theme: AppTheme
+        get() = runCatching { AppTheme.valueOf(prefs.getString("theme", AppTheme.DARK.name)!!) }
+            .getOrDefault(AppTheme.DARK)
+        set(value) = prefs.edit().putString("theme", value.name).apply()
+}

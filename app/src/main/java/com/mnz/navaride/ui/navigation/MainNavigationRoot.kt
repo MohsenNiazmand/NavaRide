@@ -7,6 +7,8 @@ import com.mnz.navaride.domain.model.SourceType
 import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.media.deletion.DeleteTrackResult
 import com.mnz.navaride.ui.components.ConfirmDeleteDialog
+import com.mnz.navaride.feature.settings.AppearanceScreen
+import com.mnz.navaride.ui.theme.AppTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -68,7 +70,8 @@ enum class SettingsSubScreen {
     STARTUP,
     VEHICLE_KEYS,
     ADVANCED_PLAYBACK,
-    ONLINE_SERVICES
+    ONLINE_SERVICES,
+    APPEARANCE
 }
 
 @Composable
@@ -77,7 +80,11 @@ fun MainNavigationRoot(
     modifier: Modifier = Modifier,
     permissionState: PermissionState = PermissionState.GRANTED,
     onRequestPermission: () -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    theme: AppTheme = AppTheme.DARK,
+    onThemeChange: (AppTheme) -> Unit = {},
+    languageTag: String = "",
+    onLanguageChange: (String) -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(NavTab.NOW_PLAYING) }
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
@@ -247,6 +254,12 @@ fun MainNavigationRoot(
                         )
                         SettingsSubScreen.ADVANCED_PLAYBACK -> AdvancedPlaybackScreen()
                         SettingsSubScreen.ONLINE_SERVICES -> OnlineServicesScreen()
+                        SettingsSubScreen.APPEARANCE -> AppearanceScreen(
+                            languageTag = languageTag,
+                            theme = theme,
+                            onLanguageChange = onLanguageChange,
+                            onThemeChange = onThemeChange
+                        )
                     }
                 }
             }
@@ -267,6 +280,12 @@ fun SettingsMenu(
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(bottom = 16.dp),
                 color = MaterialTheme.colorScheme.primary
+            )
+        }
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.appearance_title)) },
+                modifier = Modifier.clickable { onNavigate(SettingsSubScreen.APPEARANCE) }
             )
         }
         item {

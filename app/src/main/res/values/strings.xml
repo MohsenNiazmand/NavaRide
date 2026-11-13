@@ -204,4 +204,13 @@
     <string name="online_radio_unavailable">Online radio requires an internet connection and a licensed streaming source. Not available in this version.</string>
     <string name="mobile_sync_title">Mobile Sync</string>
     <string name="mobile_sync_unavailable">Device sync is planned for a future update.</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_english">English</string>
+    <string name="language_persian">فارسی</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
 </resources>
