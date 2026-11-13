@@ -1566,23 +1566,23 @@ AudioProfile
 
 ## 11.1 Current Project Status
 
-- **Current phase:** `Phase 3 — Media3 Playback Core & Background Service`
-- **Last completed phase:** `Phase 2 — Localization, RTL & Design System`
-- **Last verified commit:** `3ada1c5 chore: establish app foundation and clean dependency boundaries`
+- **Current phase:** `Phase 4 — Storage Access & Media Source Abstraction`
+- **Last completed phase:** `Phase 3 — Media3 Playback Core & Background Service`
+- **Last verified commit:** `90a85ed feat: add bilingual resources and RTL-ready design system`
 - **Current branch:** `master`
-- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 4s)`
+- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 6s)`
 - **Known target device:** `Unknown — not provided`
 - **Known Android API levels:** `minSdk 24, targetSdk 37`
 - **Known hardware/OEM SDK:** `Unknown`
 - **Known blockers:** `Device model, RAM/CPU and OEM integration details not yet recorded.`
-- **Next action:** `Implement Phase 3 — Media3 Playback Core & Background Service`
+- **Next action:** `Implement Phase 4 — Storage Access & Media Source Abstraction`
 
 ## 11.2 Phase Status Checklist
 
 - [x] Phase 0 — Repository Audit, Requirements Lock & Baseline
 - [x] Phase 1 — Project Foundation & App Architecture
 - [x] Phase 2 — Localization, RTL & Design System
-- [ ] Phase 3 — Media3 Playback Core & Background Service
+- [x] Phase 3 — Media3 Playback Core & Background Service
 - [ ] Phase 4 — Storage Access & Media Source Abstraction
 - [ ] Phase 5 — Room Database & Music Indexer
 - [ ] Phase 6 — Library UI, Search, Favorites & Browsing
@@ -1618,9 +1618,22 @@ AudioProfile
 - Notes for next agent: <exact continuation instructions>
 ```
 
+### 2026-11-13 — Phase 3 completed
+- Agent/tool identity: Antigravity Agent
+- Commit: (pending — feat: add Media3 playback service and media session controls)
+- Commit message: feat: add Media3 playback service and media session controls
+- Build: PASS — `./gradlew test assembleDebug` (43 tasks, BUILD SUCCESSFUL in 6s)
+- Tests: PASS — `./gradlew test` (5 unit tests: AppResultTest + PlaybackStateTest)
+- Main files changed: app/src/main/java/com/mnz/navaride/domain/playback/PlaybackState.kt, app/src/main/java/com/mnz/navaride/domain/playback/PlaybackController.kt, app/src/main/java/com/mnz/navaride/playback/service/PlaybackService.kt, app/src/main/java/com/mnz/navaride/playback/controller/Media3PlaybackController.kt, app/src/main/java/com/mnz/navaride/app/AppContainer.kt, app/src/main/java/com/mnz/navaride/app/CarMusicApplication.kt, app/src/main/AndroidManifest.xml, gradle/libs.versions.toml, app/build.gradle.kts
+- Device verification: NOT VERIFIED ON HARDWARE
+- Known issues: none
+- Decisions/ADRs: ADR-002 (Media3 ExoPlayer + MediaSessionService for Playback)
+- Next phase: Phase 4 — Storage Access & Media Source Abstraction
+- Notes for next agent: MediaSessionService registered in Manifest with foregroundServiceType="mediaPlayback". Single ExoPlayer managed inside PlaybackService. PlaybackController exposes reactive StateFlow<PlaybackState>.
+
 ### 2026-11-13 — Phase 2 completed
 - Agent/tool identity: Antigravity Agent
-- Commit: (pending — feat: add bilingual resources and RTL-ready design system)
+- Commit: 90a85ed
 - Commit message: feat: add bilingual resources and RTL-ready design system
 - Build: PASS — `./gradlew test assembleDebug` (43 tasks, BUILD SUCCESSFUL in 4s)
 - Tests: PASS — `./gradlew test` (3 unit tests: AppResultTest)

@@ -1,12 +1,21 @@
 package com.mnz.navaride.app
 
+import android.content.Context
 import com.mnz.navaride.core.coroutine.AppDispatchers
+import com.mnz.navaride.domain.playback.PlaybackController
+import com.mnz.navaride.playback.controller.Media3PlaybackController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Manual DI container. Holds app-level singletons.
  * Avoids DI framework overhead until real complexity justifies it (see ADR-005).
  */
-class AppContainer {
+class AppContainer(private val context: Context) {
     val dispatchers = AppDispatchers()
-    // Repository implementations will be added in Phase 5
+    private val appScope = CoroutineScope(SupervisorJob() + dispatchers.main)
+
+    val playbackController: PlaybackController by lazy {
+        Media3PlaybackController(context, appScope)
+    }
 }
