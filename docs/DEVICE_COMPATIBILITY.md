@@ -20,3 +20,8 @@
 | Sleep Timer | 15/30/60 min | Implemented (NOT VERIFIED ON HARDWARE) | |
 | Language / Theme | System/English/Persian, System/Dark/Light | Implemented (NOT VERIFIED ON HARDWARE) | |
 | Tag Editor, M3U, Online services, Backup | — | Not implemented | |
+| Artwork | Embedded / MediaStore thumbnails in lists and Now Playing | Implemented (NOT VERIFIED ON HARDWARE) | Falls back to a letter when no artwork exists. |
+| Library tabs | Songs / Artists / Albums / Favorites with drill-down | Implemented (unit-tested) | Grouping logic unit tested. |
+| Play order | Normal / Shuffle / Repeat one (single button) | Implemented (unit-tested) | |
+| Queue screen | — | Removed | Queue is kept internally for Next/Previous and Resume. |
+| Bluetooth state | Permission + enable prompts, live connection state | Implemented (NOT VERIFIED ON HARDWARE) | Reports connected A2DP device only; A2DP Sink support depends on firmware. |
