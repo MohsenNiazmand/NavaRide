@@ -25,6 +25,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -113,7 +117,7 @@ class Media3PlaybackController(
                 enforceLoopingPlayOrder(controller)
                 updateStateFromPlayer(controller)
                 startProgressTracker()
-                if (autoResume()) restoreSession()
+                startInitialSession()
             } catch (e: Exception) {
                 _playbackState.update { it.copy(errorMessage = e.localizedMessage) }
             }
@@ -207,31 +211,62 @@ class Media3PlaybackController(
     }
 
     override fun restoreSession() {
-        val pm = persistenceManager ?: return
-        val repo = trackRepository ?: return
+        coroutineScope.launch { tryRestore() }
+    }
+
+    /** Restores the saved session when enabled, otherwise gets the first library track ready. */
+    private fun startInitialSession() {
         coroutineScope.launch {
-            val snapshot = pm.loadSnapshot() ?: return@launch
-            val queueItems = pm.loadQueueItems()
-            if (queueItems.isEmpty()) return@launch
-
-            val allTracks = repo.observeAllTracks().firstOrNull() ?: emptyList()
-            val trackMap = allTracks.associateBy { it.contentUri }
-
-            val restoredQueue = queueItems.mapNotNull { item -> trackMap[item.trackUri] }
-            if (restoredQueue.isEmpty()) return@launch
-
-            val restoredIndex = snapshot.currentIndex.coerceIn(restoredQueue.indices)
-            val restoredPosition = snapshot.positionMs
-
-            _queue.value = restoredQueue
-            _currentIndex.value = restoredIndex
-
-            val controller = mediaController ?: return@launch
-            val mediaItems = restoredQueue.map { it.toMediaItem() }
-
-            controller.setMediaItems(mediaItems, restoredIndex, restoredPosition)
-            controller.prepare()
+            val restored = autoResume() && tryRestore()
+            if (!restored) prepareDefaultQueue()
         }
+    }
+
+    private suspend fun tryRestore(): Boolean {
+        val pm = persistenceManager ?: return false
+        val repo = trackRepository ?: return false
+        val snapshot = pm.loadSnapshot() ?: return false
+        val queueItems = pm.loadQueueItems()
+        if (queueItems.isEmpty()) return false
+
+        val allTracks = repo.observeAllTracks().firstOrNull() ?: emptyList()
+        val trackMap = allTracks.associateBy { it.contentUri }
+
+        val restoredQueue = queueItems.mapNotNull { item -> trackMap[item.trackUri] }
+        if (restoredQueue.isEmpty()) return false
+
+        val restoredIndex = snapshot.currentIndex.coerceIn(restoredQueue.indices)
+        val restoredPosition = snapshot.positionMs
+
+        _queue.value = restoredQueue
+        _currentIndex.value = restoredIndex
+
+        val controller = mediaController ?: return false
+        val mediaItems = restoredQueue.map { it.toMediaItem() }
+
+        controller.setMediaItems(mediaItems, restoredIndex, restoredPosition)
+        controller.prepare()
+        return true
+    }
+
+    /**
+     * On a first launch there is nothing to restore: wait for the library to get its first
+     * tracks and load the whole list into the player, ready to play (but not playing).
+     */
+    @OptIn(FlowPreview::class)
+    private suspend fun prepareDefaultQueue() {
+        val repo = trackRepository ?: return
+        val tracks = repo.observeAllTracks()
+            .filter { it.isNotEmpty() }
+            .debounce(1_000)
+            .first()
+        val controller = mediaController ?: return
+        // The user may have started playing something while the first scan was running.
+        if (_queue.value.isNotEmpty() || controller.mediaItemCount > 0) return
+        _queue.value = tracks
+        _currentIndex.value = 0
+        controller.setMediaItems(tracks.map { it.toMediaItem() }, 0, 0L)
+        controller.prepare()
     }
 
     override fun play() {
