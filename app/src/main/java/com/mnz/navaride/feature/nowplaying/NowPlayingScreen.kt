@@ -16,9 +16,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -142,10 +153,10 @@ fun NowPlayingScreen(
                             onClick = onDeleteClick,
                             modifier = Modifier.size(52.dp)
                         ) {
-                            Text(
-                                text = "✕",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.error
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.action_delete_file),
+                                tint = MaterialTheme.colorScheme.error
                             )
                         }
                     }
@@ -199,10 +210,10 @@ fun NowPlayingScreen(
                     onClick = onShuffleToggle,
                     modifier = Modifier.size(52.dp)
                 ) {
-                    Text(
-                        text = "🔀",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (playbackState.shuffleMode) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = stringResource(R.string.action_shuffle),
+                        tint = if (playbackState.shuffleMode) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -212,10 +223,10 @@ fun NowPlayingScreen(
                     modifier = Modifier.size(60.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaNavy)
                 ) {
-                    Text(
-                        text = "⏮",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                    Icon(
+                        imageVector = Icons.Default.SkipPrevious,
+                        contentDescription = stringResource(R.string.action_previous),
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -225,10 +236,10 @@ fun NowPlayingScreen(
                     modifier = Modifier.size(72.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaBlue)
                 ) {
-                    Text(
-                        text = if (playbackState.isPlaying) "⏸" else "▶",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onPrimary
+                    Icon(
+                        imageVector = if (playbackState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = stringResource(if (playbackState.isPlaying) R.string.action_pause else R.string.action_play),
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -238,10 +249,10 @@ fun NowPlayingScreen(
                     modifier = Modifier.size(60.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaNavy)
                 ) {
-                    Text(
-                        text = "⏭",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                    Icon(
+                        imageVector = Icons.Default.SkipNext,
+                        contentDescription = stringResource(R.string.action_next),
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -251,14 +262,13 @@ fun NowPlayingScreen(
                     modifier = Modifier.size(52.dp)
                 ) {
                     val repeatIcon = when (playbackState.repeatMode) {
-                        RepeatMode.ONE -> "🔂"
-                        RepeatMode.ALL -> "🔁"
-                        RepeatMode.OFF -> "↩"
+                        RepeatMode.ONE -> Icons.Default.RepeatOne
+                        else -> Icons.Default.Repeat
                     }
-                    Text(
-                        text = repeatIcon,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (playbackState.repeatMode != RepeatMode.OFF) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(
+                        imageVector = repeatIcon,
+                        contentDescription = stringResource(R.string.action_repeat),
+                        tint = if (playbackState.repeatMode != RepeatMode.OFF) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -268,10 +278,10 @@ fun NowPlayingScreen(
                         onClick = onOpenQueue,
                         modifier = Modifier.size(52.dp)
                     ) {
-                        Text(
-                            text = "☰",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = Icons.Default.QueueMusic,
+                            contentDescription = stringResource(R.string.action_queue),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
