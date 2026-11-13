@@ -30,13 +30,6 @@ abstract class NavaRideDatabase : RoomDatabase() {
     abstract fun playbackSnapshotDao(): PlaybackSnapshotDao
 
     companion object {
-        /** Adds the folder each track lives in, for the Folders tab. */
-        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE tracks ADD COLUMN folderPath TEXT NOT NULL DEFAULT ''")
-            }
-        }
-
         const val DATABASE_NAME = "navaride_music.db"
     }
 }
