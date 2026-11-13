@@ -70,7 +70,7 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
                 val top = size.height - h
                 drawRoundRect(
                     brush = Brush.verticalGradient(
-                        colors = listOf(tip.copy(alpha = 0.95f), accent.copy(alpha = 0.60f), accent.copy(alpha = 0.08f)),
+                        colors = listOf(tip.copy(alpha = 0.85f), accent.copy(alpha = 0.55f), accent.copy(alpha = 0.08f)),
                         startY = top,
                         endY = size.height
                     ),

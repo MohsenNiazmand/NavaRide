@@ -110,7 +110,8 @@ fun NowPlayingScreen(
                 VisualizerBackground(
                     isPlaying = playbackState.isPlaying,
                     accent = accent,
-                    modifier = Modifier.fillMaxSize()
+                    // keep a clear gap between the bars and the seek bar below
+                    modifier = Modifier.fillMaxSize().padding(bottom = 24.dp)
                 )
                 Row(
                     modifier = Modifier.fillMaxSize(),
