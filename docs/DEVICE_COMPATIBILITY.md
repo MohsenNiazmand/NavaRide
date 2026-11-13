@@ -14,7 +14,7 @@
 | Bluetooth | A2DP Sink, AVRCP Media Controls | Implemented (NOT VERIFIED ON HARDWARE) | Runtime permission flow implemented; hardware routing depends on OEM firmware. |
 | Physical Keys | Steering wheel / media buttons via key mapping | Implemented (unit-tested) | VehicleInputAdapter mapping unit tested; key propagation depends on OS dispatch. |
 | Storage & USB | MediaStore batch scanning, Room persistence | Implemented (unit-tested) | Batch scanning with transaction safety, unit tested. USB/SAF tree scanning: Not implemented. |
-| Equalizer | System Equalizer bound to player audio session | Implemented (NOT VERIFIED ON HARDWARE) | Unsupported shown if the device has no effect support. |
+| Equalizer | 10-band software EQ (31 Hz - 16 kHz, ±12 dB) inside the player pipeline | Implemented (NOT VERIFIED ON HARDWARE) | Filter math unit tested; audible result not yet checked on a device. Processes 16-bit PCM only. A preamp cut prevents clipping when bands are boosted. |
 | BassBoost / LoudnessEnhancer / Crossfade / ReplayGain / Balance / Fader | — | Not implemented | Removed from UI. |
 | Startup | Auto Resume | Implemented (NOT VERIFIED ON HARDWARE) | Resume last track/fade-in/boot auto-start: Not implemented. |
 | Sleep Timer | 15/30/60 min | Implemented (NOT VERIFIED ON HARDWARE) | |

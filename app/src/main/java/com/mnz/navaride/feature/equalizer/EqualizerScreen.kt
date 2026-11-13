@@ -116,8 +116,8 @@ fun EqualizerScreen(manager: EqualizerManager) {
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     cap.bands.forEachIndexed { index, _ ->
                         Text(
-                            text = stringResource(R.string.equalizer_gain_db, (levels.getOrNull(index) ?: 0) / 100f),
-                            style = MaterialTheme.typography.titleMedium,
+                            text = stringResource(R.string.equalizer_gain_value, (levels.getOrNull(index) ?: 0) / 100f),
+                            style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.weight(1f),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -167,8 +167,12 @@ fun EqualizerScreen(manager: EqualizerManager) {
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     cap.bands.forEach { band ->
                         Text(
-                            text = stringResource(R.string.equalizer_band_label, band.centerHz),
-                            style = MaterialTheme.typography.titleSmall,
+                            text = if (band.centerHz >= 1000) {
+                                stringResource(R.string.equalizer_band_label_khz, band.centerHz / 1000)
+                            } else {
+                                stringResource(R.string.equalizer_band_label, band.centerHz)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center

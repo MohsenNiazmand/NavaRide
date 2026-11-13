@@ -41,13 +41,14 @@ fun VerticalBandSlider(
     activeColor: Color,
     trackColor: Color,
     modifier: Modifier = Modifier,
-    thumbRadius: Dp = 18.dp,
-    trackWidth: Dp = 14.dp
+    thumbRadius: Dp = 16.dp,
+    trackWidth: Dp = 12.dp,
+    width: Dp = 52.dp
 ) {
     val currentOnChange = rememberUpdatedState(onValueChange)
     Canvas(
         modifier = modifier
-            .width(72.dp)
+            .width(width)
             .fillMaxHeight()
             .pointerInput(min, max, thumbRadius) {
                 awaitEachGesture {

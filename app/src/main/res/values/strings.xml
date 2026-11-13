@@ -233,4 +233,6 @@
     <string name="settings_driving_desc">Sleep timer and display options</string>
     <string name="settings_startup_desc">What happens when the app starts</string>
     <string name="settings_keys_desc">Media and steering wheel key mapping</string>
+    <string name="equalizer_gain_value">%+.1f</string>
+    <string name="equalizer_band_label_khz">%d kHz</string>
 </resources>

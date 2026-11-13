@@ -218,4 +218,6 @@
     <string name="settings_driving_desc">تایمر خواب و گزینه‌های نمایش</string>
     <string name="settings_startup_desc">رفتار برنامه هنگام شروع</string>
     <string name="settings_keys_desc">نگاشت کلیدهای رسانه و فرمان</string>
+    <string name="equalizer_gain_value">%+.1f</string>
+    <string name="equalizer_band_label_khz">%d kHz</string>
 </resources>

@@ -1,75 +1,57 @@
 package com.mnz.navaride.audio.effects
 
 import android.content.Context
-import android.media.audiofx.Equalizer
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.ln
 
 /**
- * Manages the system equalizer bound to the player's audio session.
- * Band levels and the active preset are exposed as flows so the UI always mirrors the device.
+ * State holder for the 10-band software equalizer. Band levels (in millibel, 100 = 1 dB) and the
+ * active preset are exposed as flows, and every change is pushed to [processor], which runs
+ * inside the player's audio pipeline.
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 class EqualizerManager(context: Context? = null) {
 
     private val prefs = context?.getSharedPreferences("eq_prefs", Context.MODE_PRIVATE)
 
-    private var equalizer: Equalizer? = null
+    val processor = SoftwareEqProcessor()
 
-    private val _capability = MutableStateFlow<EqualizerCapability>(EqualizerCapability.Unsupported)
+    private val bands = EqBands.CENTERS.map {
+        BandInfo(centerHz = it, minMilliBel = EqBands.MIN_MILLIBEL, maxMilliBel = EqBands.MAX_MILLIBEL)
+    }
+
+    private val _capability = MutableStateFlow<EqualizerCapability>(EqualizerCapability.Available(bands))
     val capability: StateFlow<EqualizerCapability> = _capability.asStateFlow()
 
-    private val _bandLevels = MutableStateFlow<List<Int>>(emptyList())
+    private val _bandLevels = MutableStateFlow(List(EqBands.COUNT) { 0 })
     val bandLevels: StateFlow<List<Int>> = _bandLevels.asStateFlow()
 
     private val _preset = MutableStateFlow(EqPreset.FLAT)
     val preset: StateFlow<EqPreset> = _preset.asStateFlow()
 
-    fun init(sessionId: Int) {
-        releaseEffect()
-        try {
-            val eq = Equalizer(0, sessionId)
-            val range = eq.bandLevelRange
-            val bands = (0 until eq.numberOfBands).map { i ->
-                BandInfo(
-                    centerHz = eq.getCenterFreq(i.toShort()) / 1000,
-                    minMilliBel = range[0].toInt(),
-                    maxMilliBel = range[1].toInt()
-                )
-            }
-            eq.enabled = true
-            equalizer = eq
-            _capability.value = EqualizerCapability.Available(bands)
-            _bandLevels.value = bands.indices.map { eq.getBandLevel(it.toShort()).toInt() }
-            val saved = prefs?.getString(KEY_LAST_PRESET, null)
-                ?.let { name -> EqPreset.values().firstOrNull { it.name == name } }
-            applyPreset(saved ?: EqPreset.FLAT)
-        } catch (e: Exception) {
-            equalizer = null
-            _capability.value = EqualizerCapability.Unsupported
-            _bandLevels.value = emptyList()
-        }
+    init {
+        val saved = prefs?.getString(KEY_LAST_PRESET, null)
+            ?.let { name -> EqPreset.values().firstOrNull { it.name == name } }
+        applyPreset(saved ?: EqPreset.FLAT)
     }
 
     fun applyPreset(preset: EqPreset) {
-        val bands = (_capability.value as? EqualizerCapability.Available)?.bands ?: return
-        val gains = when (preset) {
-            EqPreset.CUSTOM_1, EqPreset.CUSTOM_2 -> loadCustom(preset, bands.size)
-            else -> resampleGains(PRESET_GAINS[preset] ?: IntArray(PRESET_REFERENCE_HZ.size), bands.map { it.centerHz })
+        val levels = when (preset) {
+            EqPreset.CUSTOM_1, EqPreset.CUSTOM_2 -> loadCustom(preset)
+            else -> PRESET_GAINS[preset]?.toList() ?: List(EqBands.COUNT) { 0 }
         }
-        applyLevels(gains.toList())
+        push(levels)
         _preset.value = preset
         prefs?.edit()?.putString(KEY_LAST_PRESET, preset.name)?.apply()
     }
 
     fun setBandGain(band: Int, gainMilliBel: Int) {
-        val bands = (_capability.value as? EqualizerCapability.Available)?.bands ?: return
-        if (band !in bands.indices) return
+        if (band !in 0 until EqBands.COUNT) return
         val levels = _bandLevels.value.toMutableList()
-        if (band !in levels.indices) return
-        levels[band] = gainMilliBel.coerceIn(bands[band].minMilliBel, bands[band].maxMilliBel)
-        applyLevels(levels)
+        levels[band] = gainMilliBel.coerceIn(EqBands.MIN_MILLIBEL, EqBands.MAX_MILLIBEL)
+        push(levels)
         val slot = if (_preset.value == EqPreset.CUSTOM_2) EqPreset.CUSTOM_2 else EqPreset.CUSTOM_1
         _preset.value = slot
         prefs?.edit()
@@ -78,73 +60,35 @@ class EqualizerManager(context: Context? = null) {
             ?.apply()
     }
 
-    /** Restores flat bands on the device and in the UI state. */
+    /** Back to flat bands in both the sound and the UI state. */
     fun reset() = applyPreset(EqPreset.FLAT)
 
-    private fun applyLevels(levels: List<Int>) {
-        val eq = equalizer ?: return
-        val bands = (_capability.value as? EqualizerCapability.Available)?.bands ?: return
-        try {
-            levels.forEachIndexed { i, mb ->
-                if (i < bands.size) {
-                    eq.setBandLevel(i.toShort(), mb.coerceIn(bands[i].minMilliBel, bands[i].maxMilliBel).toShort())
-                }
-            }
-            _bandLevels.value = bands.indices.map { eq.getBandLevel(it.toShort()).toInt() }
-        } catch (e: Exception) {
-            _capability.value = EqualizerCapability.Unsupported
-        }
+    private fun push(levels: List<Int>) {
+        _bandLevels.value = levels
+        processor.setGains(FloatArray(EqBands.COUNT) { levels[it] / 100f })
     }
 
-    private fun loadCustom(preset: EqPreset, bandCount: Int): IntArray {
+    private fun loadCustom(preset: EqPreset): List<Int> {
         val saved = prefs?.getString(preset.name, null)?.split(",")?.mapNotNull { it.toIntOrNull() }
-        return if (saved != null && saved.size == bandCount) saved.toIntArray() else IntArray(bandCount)
-    }
-
-    fun releaseEffect() {
-        try { equalizer?.release() } catch (_: Exception) {}
-        equalizer = null
+        return if (saved != null && saved.size == EqBands.COUNT) saved else List(EqBands.COUNT) { 0 }
     }
 
     companion object {
         private const val KEY_LAST_PRESET = "last_preset"
 
-        /** Center frequencies (Hz) the preset gain tables below are defined for. */
-        val PRESET_REFERENCE_HZ = listOf(60, 230, 910, 3600, 14000)
-
+        /** Preset gains in millibel for the bands in [EqBands.CENTERS]. */
         val PRESET_GAINS: Map<EqPreset, IntArray> = mapOf(
-            EqPreset.FLAT       to intArrayOf(0, 0, 0, 0, 0),
-            EqPreset.POP        to intArrayOf(-100, 200, 400, 200, -100),
-            EqPreset.ROCK       to intArrayOf(400, 200, -100, 200, 400),
-            EqPreset.JAZZ       to intArrayOf(200, 100, 0, 200, 300),
-            EqPreset.CLASSICAL  to intArrayOf(500, 300, -200, 300, 400),
-            EqPreset.HIPHOP     to intArrayOf(500, 300, 0, -100, 200),
-            EqPreset.ELECTRONIC to intArrayOf(400, 100, -100, 200, 400),
-            EqPreset.VOCAL      to intArrayOf(-200, 0, 400, 300, 100),
-            EqPreset.ACOUSTIC   to intArrayOf(400, 300, 100, 300, 200)
+            EqPreset.FLAT       to dbToMb(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+            EqPreset.POP        to dbToMb(-1, 2, 4, 5, 3, 0, -1, -1, -1, -1),
+            EqPreset.ROCK       to dbToMb(5, 4, 3, 1, -1, -1, 1, 3, 4, 5),
+            EqPreset.JAZZ       to dbToMb(4, 3, 1, 2, -2, -2, 0, 1, 3, 4),
+            EqPreset.CLASSICAL  to dbToMb(4, 3, 2, 2, -1, -1, 0, 2, 3, 3),
+            EqPreset.HIPHOP     to dbToMb(6, 5, 2, 3, -1, -1, 2, -1, 2, 3),
+            EqPreset.ELECTRONIC to dbToMb(5, 4, 1, 0, -2, 2, 1, 1, 4, 5),
+            EqPreset.VOCAL      to dbToMb(-2, -3, -3, 1, 4, 4, 3, 1, 0, -1),
+            EqPreset.ACOUSTIC   to dbToMb(4, 4, 3, 1, 2, 2, 3, 4, 3, 2)
         )
 
-        /**
-         * Maps preset gains (defined at [PRESET_REFERENCE_HZ]) onto the device's real band centers
-         * using linear interpolation on a log-frequency axis. Values outside the range are clamped
-         * to the nearest reference gain.
-         */
-        fun resampleGains(source: IntArray, deviceCenterHz: List<Int>): IntArray {
-            val ref = PRESET_REFERENCE_HZ
-            return IntArray(deviceCenterHz.size) { i ->
-                val hz = deviceCenterHz[i].coerceAtLeast(1)
-                when {
-                    hz <= ref.first() -> source.first()
-                    hz >= ref.last() -> source.last()
-                    else -> {
-                        val upper = ref.indexOfFirst { it >= hz }
-                        val lower = upper - 1
-                        val t = (ln(hz.toDouble()) - ln(ref[lower].toDouble())) /
-                            (ln(ref[upper].toDouble()) - ln(ref[lower].toDouble()))
-                        Math.round(source[lower] + (source[upper] - source[lower]) * t).toInt()
-                    }
-                }
-            }
-        }
+        private fun dbToMb(vararg db: Int) = IntArray(db.size) { db[it] * 100 }
     }
 }
