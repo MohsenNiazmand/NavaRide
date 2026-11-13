@@ -85,6 +85,7 @@ fun NowPlayingScreen(
     val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
     val accent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "accent")
     val background = MaterialTheme.colorScheme.background
+    val onBackground = MaterialTheme.colorScheme.onBackground
 
     Box(
         modifier = modifier
@@ -96,95 +97,126 @@ fun NowPlayingScreen(
                 )
             )
     ) {
-        VisualizerBackground(
-            isPlaying = playbackState.isPlaying,
-            modifier = Modifier.fillMaxSize()
-        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 16.dp)
         ) {
-        Row(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(40.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Artwork: as large as the available height allows
-            BoxWithConstraints(
-                modifier = Modifier
-                    .weight(0.42f)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                val side = minOf(maxWidth, maxHeight)
-                ArtworkImage(
-                    contentUri = playbackState.currentTrackUri,
-                    sizePx = 640,
-                    modifier = Modifier
-                        .size(side)
-                        .shadow(24.dp, RoundedCornerShape(28.dp), ambientColor = accent, spotColor = accent)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(NavaSurface)
+            // Top area: artwork + track info, with the visualizer behind it
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                VisualizerBackground(
+                    isPlaying = playbackState.isPlaying,
+                    accent = accent,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(40.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(96.dp)
-                    )
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(0.42f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val side = minOf(maxWidth, maxHeight)
+                        ArtworkImage(
+                            contentUri = playbackState.currentTrackUri,
+                            sizePx = 640,
+                            modifier = Modifier
+                                .size(side)
+                                .shadow(24.dp, RoundedCornerShape(28.dp), ambientColor = accent, spotColor = accent)
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(NavaSurface)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MusicNote,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(96.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(0.58f)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
+                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            color = onBackground
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
-            // Info, progress and controls
-            Column(
-                modifier = Modifier
-                    .weight(0.58f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.Center
+            // Bottom dock: seek bar with the controls directly beneath it, across the full width
+            ProgressSection(playbackState, accent, onSeekTo)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
-                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(Modifier.height(32.dp))
-
-                // Main transport controls
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PlayOrderButton(
+                        mode = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode),
+                        accent = accent,
+                        onClick = onPlayOrderClick
+                    )
+                    if (onFavoriteToggle != null) {
+                        IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(64.dp)) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = stringResource(
+                                    if (isFavorite) R.string.action_unfavorite else R.string.action_favorite
+                                ),
+                                tint = if (isFavorite) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(36.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilledIconButton(
                         onClick = onSkipPrevious,
                         enabled = playbackState.hasPrevious || playbackState.repeatMode == RepeatMode.ALL,
-                        modifier = Modifier.size(76.dp),
+                        modifier = Modifier.size(80.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f),
-                            contentColor = MaterialTheme.colorScheme.onBackground
+                            containerColor = onBackground.copy(alpha = 0.10f),
+                            contentColor = onBackground
                         )
                     ) {
                         Icon(
                             Icons.Default.SkipPrevious,
                             contentDescription = stringResource(R.string.action_previous),
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(42.dp)
                         )
                     }
                     FilledIconButton(
                         onClick = onPlayPause,
-                        modifier = Modifier.size(100.dp),
+                        modifier = Modifier.size(104.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = accent,
                             contentColor = Color.White
@@ -194,58 +226,37 @@ fun NowPlayingScreen(
                             Icon(
                                 imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = stringResource(if (playing) R.string.action_pause else R.string.action_play),
-                                modifier = Modifier.size(56.dp)
+                                modifier = Modifier.size(58.dp)
                             )
                         }
                     }
                     FilledIconButton(
                         onClick = onSkipNext,
                         enabled = playbackState.hasNext || playbackState.repeatMode == RepeatMode.ALL,
-                        modifier = Modifier.size(76.dp),
+                        modifier = Modifier.size(80.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f),
-                            contentColor = MaterialTheme.colorScheme.onBackground
+                            containerColor = onBackground.copy(alpha = 0.10f),
+                            contentColor = onBackground
                         )
                     ) {
                         Icon(
                             Icons.Default.SkipNext,
                             contentDescription = stringResource(R.string.action_next),
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(42.dp)
                         )
                     }
                 }
 
-                Spacer(Modifier.height(24.dp))
-
-                // Secondary actions; delete is kept far from the playback controls
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PlayOrderButton(
-                        mode = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode),
-                        accent = accent,
-                        onClick = onPlayOrderClick
-                    )
-                    if (onFavoriteToggle != null) {
-                        Spacer(Modifier.width(16.dp))
-                        IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(60.dp)) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                contentDescription = stringResource(
-                                    if (isFavorite) R.string.action_unfavorite else R.string.action_favorite
-                                ),
-                                tint = if (isFavorite) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
                     if (onDeleteClick != null) {
                         IconButton(
                             onClick = onDeleteClick,
                             modifier = Modifier
-                                .size(56.dp)
+                                .size(60.dp)
                                 .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f), CircleShape)
                         ) {
                             Icon(
@@ -258,8 +269,6 @@ fun NowPlayingScreen(
                     }
                 }
             }
-        }
-        ProgressSection(playbackState, accent, onSeekTo)
         }
     }
 }
