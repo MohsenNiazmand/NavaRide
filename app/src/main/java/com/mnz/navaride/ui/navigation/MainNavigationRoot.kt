@@ -87,6 +87,10 @@ fun MainNavigationRoot(
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
 
     val scope = rememberCoroutineScope()
+    // Library UI state lives here so it survives switching to other tabs; a fresh start resets it.
+    var libraryTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    var librarySearch by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var libraryGroupKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var lastBackPressMs by remember { mutableStateOf(0L) }
     val exitMessage = stringResource(R.string.exit_press_back_again)
     androidx.activity.compose.BackHandler(enabled = true) {
@@ -203,6 +207,12 @@ fun MainNavigationRoot(
                 NavTab.LIBRARY -> {
                     LibraryScreen(
                         tracks = allTracks,
+                        selectedTabIndex = libraryTab,
+                        onTabSelected = { libraryTab = it },
+                        searchQuery = librarySearch,
+                        onSearchChange = { librarySearch = it },
+                        openedGroupKey = libraryGroupKey,
+                        onOpenedGroupChange = { libraryGroupKey = it },
                         currentTrackUri = playbackState.currentTrackUri,
                         isPlaying = playbackState.isPlaying,
                         onTrackClick = { list, index -> appContainer.playbackController.playTracks(list, index) },

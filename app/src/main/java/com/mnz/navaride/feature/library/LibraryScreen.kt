@@ -69,6 +69,12 @@ enum class LibraryTab {
 fun LibraryScreen(
     tracks: List<Track>,
     onTrackClick: (tracks: List<Track>, index: Int) -> Unit,
+    selectedTabIndex: Int = 0,
+    onTabSelected: (Int) -> Unit = {},
+    searchQuery: String = "",
+    onSearchChange: (String) -> Unit = {},
+    openedGroupKey: String? = null,
+    onOpenedGroupChange: (String?) -> Unit = {},
     currentTrackUri: String? = null,
     isPlaying: Boolean = false,
     onFavoriteToggle: (Track) -> Unit,
@@ -80,9 +86,6 @@ fun LibraryScreen(
     onRescan: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var openedGroupKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     val tabs = listOf(
         stringResource(R.string.tab_songs),
@@ -120,7 +123,7 @@ fun LibraryScreen(
         groupSource.filter { query.isEmpty() || (it.name ?: "").lowercase().contains(query) }
     } else emptyList()
 
-    BackHandler(enabled = openedGroup != null) { openedGroupKey = null }
+    BackHandler(enabled = openedGroup != null) { onOpenedGroupChange(null) }
 
     Column(
         modifier = modifier
@@ -241,7 +244,7 @@ fun LibraryScreen(
         ) {
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = onSearchChange,
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.label_playlist_name_hint)) },
                 singleLine = true,
@@ -271,8 +274,8 @@ fun LibraryScreen(
                 Tab(
                     selected = selectedTabIndex == index,
                     onClick = {
-                        selectedTabIndex = index
-                        openedGroupKey = null
+                        onTabSelected(index)
+                        onOpenedGroupChange(null)
                     },
                     text = { Text(title, style = MaterialTheme.typography.titleMedium) }
                 )
@@ -286,7 +289,7 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = { openedGroupKey = null }) {
+                IconButton(onClick = { onOpenedGroupChange(null) }) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.action_back)
@@ -312,11 +315,22 @@ fun LibraryScreen(
 
         val listState = rememberLazyListState()
         val rows = filteredTracks
-        if (rows != null) {
-            LaunchedEffect(currentTrackUri) {
-                val idx = rows.indexOfFirst { it.contentUri == currentTrackUri }
-                val visible = listState.layoutInfo.visibleItemsInfo
-                if (idx >= 0 && visible.none { it.index == idx }) listState.animateScrollToItem(idx)
+        // On entering the screen or switching tab/group, jump straight to the playing track
+        // (or the list start). Afterwards, follow the track only when it changes and is off-screen.
+        val lastContext = remember { arrayOfNulls<Any>(1) }
+        LaunchedEffect(currentTrackUri, selectedTabIndex, openedGroupKey, rows != null && rows.isNotEmpty()) {
+            val context = Triple(selectedTabIndex, openedGroupKey, rows != null && rows.isNotEmpty())
+            val contextChanged = lastContext[0] != context
+            lastContext[0] = context
+            val idx = rows?.indexOfFirst { it.contentUri == currentTrackUri } ?: -1
+            when {
+                idx >= 0 && contextChanged -> listState.scrollToItem(idx)
+                idx >= 0 -> {
+                    if (listState.layoutInfo.visibleItemsInfo.none { it.index == idx }) {
+                        listState.animateScrollToItem(idx)
+                    }
+                }
+                contextChanged -> listState.scrollToItem(0)
             }
         }
 
@@ -355,7 +369,7 @@ fun LibraryScreen(
                             unknownLabel = stringResource(
                                 if (selectedTabIndex == 1) R.string.label_unknown_artist else R.string.label_unknown_album
                             ),
-                            onClick = { openedGroupKey = group.key }
+                            onClick = { onOpenedGroupChange(group.key) }
                         )
                     }
                 }
