@@ -1566,16 +1566,16 @@ AudioProfile
 
 ## 11.1 Current Project Status
 
-- **Current phase:** `Phase 4 — Storage Access & Media Source Abstraction`
-- **Last completed phase:** `Phase 3 — Media3 Playback Core & Background Service`
-- **Last verified commit:** `90a85ed feat: add bilingual resources and RTL-ready design system`
+- **Current phase:** `Phase 5 — Room Database & Music Indexer`
+- **Last completed phase:** `Phase 4 — Storage Access & Media Source Abstraction`
+- **Last verified commit:** `f82c767 feat: add Media3 playback service and media session controls`
 - **Current branch:** `master`
-- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 6s)`
+- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 2s)`
 - **Known target device:** `Unknown — not provided`
 - **Known Android API levels:** `minSdk 24, targetSdk 37`
 - **Known hardware/OEM SDK:** `Unknown`
 - **Known blockers:** `Device model, RAM/CPU and OEM integration details not yet recorded.`
-- **Next action:** `Implement Phase 4 — Storage Access & Media Source Abstraction`
+- **Next action:** `Implement Phase 5 — Room Database & Music Indexer`
 
 ## 11.2 Phase Status Checklist
 
@@ -1583,7 +1583,7 @@ AudioProfile
 - [x] Phase 1 — Project Foundation & App Architecture
 - [x] Phase 2 — Localization, RTL & Design System
 - [x] Phase 3 — Media3 Playback Core & Background Service
-- [ ] Phase 4 — Storage Access & Media Source Abstraction
+- [x] Phase 4 — Storage Access & Media Source Abstraction
 - [ ] Phase 5 — Room Database & Music Indexer
 - [ ] Phase 6 — Library UI, Search, Favorites & Browsing
 - [ ] Phase 7 — Queue, Playlist & Smart Playlist Management
@@ -1618,9 +1618,22 @@ AudioProfile
 - Notes for next agent: <exact continuation instructions>
 ```
 
+### 2026-11-13 — Phase 4 completed
+- Agent/tool identity: Antigravity Agent
+- Commit: (pending — feat: add scoped storage and removable media source support)
+- Commit message: feat: add scoped storage and removable media source support
+- Build: PASS — `./gradlew test assembleDebug` (43 tasks, BUILD SUCCESSFUL in 2s)
+- Tests: PASS — `./gradlew test` (9 unit tests: AppResultTest + PlaybackStateTest + MediaSourceRepositoryTest)
+- Main files changed: app/src/main/java/com/mnz/navaride/media/source/StorageMediaSourceManager.kt, app/src/main/java/com/mnz/navaride/media/source/StorageVolumeReceiver.kt, app/src/main/java/com/mnz/navaride/media/source/FakeMediaSourceRepository.kt, app/src/main/java/com/mnz/navaride/app/AppContainer.kt, app/src/test/java/com/mnz/navaride/MediaSourceRepositoryTest.kt
+- Device verification: NOT VERIFIED ON HARDWARE
+- Known issues: none
+- Decisions/ADRs: ADR-004 (URI-first storage model with MediaStore and SAF persistable permissions)
+- Next phase: Phase 5 — Room Database & Music Indexer
+- Notes for next agent: StorageMediaSourceManager manages internal storage, removable USB volumes via StorageManager, and persisted SAF tree URIs. FakeMediaSourceRepository available for unit testing.
+
 ### 2026-11-13 — Phase 3 completed
 - Agent/tool identity: Antigravity Agent
-- Commit: (pending — feat: add Media3 playback service and media session controls)
+- Commit: f82c767
 - Commit message: feat: add Media3 playback service and media session controls
 - Build: PASS — `./gradlew test assembleDebug` (43 tasks, BUILD SUCCESSFUL in 6s)
 - Tests: PASS — `./gradlew test` (5 unit tests: AppResultTest + PlaybackStateTest)
