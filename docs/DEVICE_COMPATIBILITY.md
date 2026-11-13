@@ -25,3 +25,4 @@
 | Play order | Normal / Shuffle / Repeat one (single button) | Implemented (unit-tested) | |
 | Queue screen | — | Removed | Queue is kept internally for Next/Previous and Resume. |
 | Bluetooth state | Permission + enable prompts, live connection state | Implemented (NOT VERIFIED ON HARDWARE) | Reports connected A2DP device only; A2DP Sink support depends on firmware. |
+| Visualizer | Spectrum bars behind Home, from the player audio pipeline (no microphone) | Implemented (NOT VERIFIED ON HARDWARE) | FFT unit tested; shown only for 16-bit PCM output. |

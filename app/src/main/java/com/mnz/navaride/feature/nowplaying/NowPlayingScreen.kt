@@ -74,10 +74,18 @@ fun NowPlayingScreen(
     onDeleteClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+    ) {
+    VisualizerBackground(
+        isPlaying = playbackState.isPlaying,
+        modifier = Modifier.fillMaxSize()
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
             .padding(20.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -304,6 +312,7 @@ fun NowPlayingScreen(
                 }
             }
         }
+    }
     }
 }
 
