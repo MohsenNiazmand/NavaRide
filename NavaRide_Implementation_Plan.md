@@ -1566,16 +1566,16 @@ AudioProfile
 
 ## 11.1 Current Project Status
 
-- **Current phase:** `Phase 8 — Now Playing & Core Car UI`
-- **Last completed phase:** `Phase 7 — Queue, Playlist & Smart Playlist Management`
-- **Last verified commit:** `b8c032b feat: add searchable music library and browsing screens`
+- **Current phase:** `Phase 9 — Crash-Safe Playback Persistence & Resume`
+- **Last completed phase:** `Phase 8 — Now Playing & Core Car UI`
+- **Last verified commit:** `daa5146 feat: add queue playlists favorites and smart collections`
 - **Current branch:** `master`
-- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 5s)`
+- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 3s)`
 - **Known target device:** `Unknown — not provided`
 - **Known Android API levels:** `minSdk 24, targetSdk 37`
 - **Known hardware/OEM SDK:** `Unknown`
 - **Known blockers:** `Device model, RAM/CPU and OEM integration details not yet recorded.`
-- **Next action:** `Implement Phase 8 — Now Playing & Core Car UI`
+- **Next action:** `Implement Phase 9 — Crash-Safe Playback Persistence & Resume`
 
 ## 11.2 Phase Status Checklist
 
@@ -1587,7 +1587,7 @@ AudioProfile
 - [x] Phase 5 — Room Database & Music Indexer
 - [x] Phase 6 — Library UI, Search, Favorites & Browsing
 - [x] Phase 7 — Queue, Playlist & Smart Playlist Management
-- [ ] Phase 8 — Now Playing & Core Car UI
+- [x] Phase 8 — Now Playing & Core Car UI
 - [ ] Phase 9 — Crash-Safe Playback Persistence & Resume
 - [ ] Phase 10 — Delete, Remove & Tag Editing
 - [ ] Phase 11 — Bluetooth Capability & Source Integration
@@ -1618,9 +1618,22 @@ AudioProfile
 - Notes for next agent: <exact continuation instructions>
 ```
 
+### 2026-11-13 — Phase 8 completed
+- Agent/tool identity: Antigravity Agent
+- Commit: (pending — feat: build responsive car-focused now playing experience)
+- Commit message: feat: build responsive car-focused now playing experience
+- Build: PASS — `./gradlew test assembleDebug` (46 tasks, BUILD SUCCESSFUL in 3s)
+- Tests: PASS — `./gradlew test` (11 unit tests)
+- Main files changed: app/src/main/java/com/mnz/navaride/feature/nowplaying/NowPlayingScreen.kt
+- Device verification: NOT VERIFIED ON HARDWARE
+- Known issues: none
+- Decisions/ADRs: Glanceability with large 56dp-72dp car touch controls, high-contrast brand colors, and adaptive landscape layout
+- Next phase: Phase 9 — Crash-Safe Playback Persistence & Resume
+- Notes for next agent: NowPlayingScreen uses reactive PlaybackState directly from Media3 PlaybackController.
+
 ### 2026-11-13 — Phase 7 completed
 - Agent/tool identity: Antigravity Agent
-- Commit: (pending — feat: add queue playlists favorites and smart collections)
+- Commit: daa5146
 - Commit message: feat: add queue playlists favorites and smart collections
 - Build: PASS — `./gradlew test assembleDebug` (46 tasks, BUILD SUCCESSFUL in 5s)
 - Tests: PASS — `./gradlew test` (11 unit tests)
