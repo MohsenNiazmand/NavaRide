@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,7 +85,9 @@ fun NowPlayingScreen(
 ) {
     val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
     val accent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "accent")
-    val background = MaterialTheme.colorScheme.background
+    // Darker, richer base: deepen the theme background and tint it with a darkened accent
+    val background = lerp(MaterialTheme.colorScheme.background, Color.Black, 0.55f)
+    val glow = lerp(accent, Color.Black, 0.45f)
     val onBackground = MaterialTheme.colorScheme.onBackground
 
     Box(
@@ -93,7 +96,7 @@ fun NowPlayingScreen(
             .background(background)
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(accent.copy(alpha = 0.38f), accent.copy(alpha = 0.10f), Color.Transparent)
+                    colors = listOf(glow.copy(alpha = 0.50f), glow.copy(alpha = 0.14f), Color.Transparent)
                 )
             )
     ) {
