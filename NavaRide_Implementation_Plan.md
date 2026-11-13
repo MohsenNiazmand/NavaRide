@@ -1566,16 +1566,16 @@ AudioProfile
 
 ## 11.1 Current Project Status
 
-- **Current phase:** `Phase 5 — Room Database & Music Indexer`
-- **Last completed phase:** `Phase 4 — Storage Access & Media Source Abstraction`
-- **Last verified commit:** `f82c767 feat: add Media3 playback service and media session controls`
+- **Current phase:** `Phase 6 — Library UI, Search, Favorites & Browsing`
+- **Last completed phase:** `Phase 5 — Room Database & Music Indexer`
+- **Last verified commit:** `96060fa feat: add scoped storage and removable media source support`
 - **Current branch:** `master`
-- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 2s)`
+- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 12s)`
 - **Known target device:** `Unknown — not provided`
 - **Known Android API levels:** `minSdk 24, targetSdk 37`
 - **Known hardware/OEM SDK:** `Unknown`
 - **Known blockers:** `Device model, RAM/CPU and OEM integration details not yet recorded.`
-- **Next action:** `Implement Phase 5 — Room Database & Music Indexer`
+- **Next action:** `Implement Phase 6 — Library UI, Search, Favorites & Browsing`
 
 ## 11.2 Phase Status Checklist
 
@@ -1584,7 +1584,7 @@ AudioProfile
 - [x] Phase 2 — Localization, RTL & Design System
 - [x] Phase 3 — Media3 Playback Core & Background Service
 - [x] Phase 4 — Storage Access & Media Source Abstraction
-- [ ] Phase 5 — Room Database & Music Indexer
+- [x] Phase 5 — Room Database & Music Indexer
 - [ ] Phase 6 — Library UI, Search, Favorites & Browsing
 - [ ] Phase 7 — Queue, Playlist & Smart Playlist Management
 - [ ] Phase 8 — Now Playing & Core Car UI
@@ -1618,9 +1618,22 @@ AudioProfile
 - Notes for next agent: <exact continuation instructions>
 ```
 
+### 2026-11-13 — Phase 5 completed
+- Agent/tool identity: Antigravity Agent
+- Commit: (pending — feat: add Room music library and background media indexing)
+- Commit message: feat: add Room music library and background media indexing
+- Build: PASS — `./gradlew test assembleDebug` (46 tasks, BUILD SUCCESSFUL in 12s)
+- Tests: PASS — `./gradlew test` (11 unit tests: AppResultTest + PlaybackStateTest + MediaSourceRepositoryTest + RoomTrackMapperTest)
+- Main files changed: app/src/main/java/com/mnz/navaride/data/local/entity/TrackEntity.kt, app/src/main/java/com/mnz/navaride/data/local/entity/FolderRuleEntity.kt, app/src/main/java/com/mnz/navaride/data/local/dao/TrackDao.kt, app/src/main/java/com/mnz/navaride/data/local/database/NavaRideDatabase.kt, app/src/main/java/com/mnz/navaride/data/local/mapper/TrackMapper.kt, app/src/main/java/com/mnz/navaride/data/repository/RoomTrackRepository.kt, app/src/main/java/com/mnz/navaride/media/scanner/ScanProgress.kt, app/src/main/java/com/mnz/navaride/media/scanner/MediaStoreScanner.kt, app/src/main/java/com/mnz/navaride/app/AppContainer.kt, app/src/test/java/com/mnz/navaride/RoomTrackMapperTest.kt, gradle/libs.versions.toml, app/build.gradle.kts, gradle.properties
+- Device verification: NOT VERIFIED ON HARDWARE
+- Known issues: none
+- Decisions/ADRs: ADR-003 (Room for local music library and folder rules with KSP)
+- Next phase: Phase 6 — Library UI, Search, Favorites & Browsing
+- Notes for next agent: Room entities, Dao, and Database are set up and verified. MediaStoreScanner runs queries in background via Dispatchers.IO and syncs batch updates to Room. Daemon JVM pinned to JDK 17 to ensure KSP stability.
+
 ### 2026-11-13 — Phase 4 completed
 - Agent/tool identity: Antigravity Agent
-- Commit: (pending — feat: add scoped storage and removable media source support)
+- Commit: 96060fa
 - Commit message: feat: add scoped storage and removable media source support
 - Build: PASS — `./gradlew test assembleDebug` (43 tasks, BUILD SUCCESSFUL in 2s)
 - Tests: PASS — `./gradlew test` (9 unit tests: AppResultTest + PlaybackStateTest + MediaSourceRepositoryTest)

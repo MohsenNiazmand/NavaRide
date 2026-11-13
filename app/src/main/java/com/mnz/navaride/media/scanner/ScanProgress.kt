@@ -1,0 +1,11 @@
+package com.mnz.navaride.media.scanner
+
+data class ScanProgress(
+    val isScanning: Boolean = false,
+    val sourceId: String = "",
+    val scannedFilesCount: Int = 0,
+    val totalFoundCount: Int = 0,
+    val currentFileName: String = "",
+    val errorSummary: String? = null
+)
+

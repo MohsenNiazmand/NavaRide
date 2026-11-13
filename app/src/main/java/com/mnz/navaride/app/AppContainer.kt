@@ -1,9 +1,14 @@
 package com.mnz.navaride.app
 
 import android.content.Context
+import androidx.room.Room
 import com.mnz.navaride.core.coroutine.AppDispatchers
+import com.mnz.navaride.data.local.database.NavaRideDatabase
+import com.mnz.navaride.data.repository.RoomTrackRepository
 import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.repository.MediaSourceRepository
+import com.mnz.navaride.domain.repository.TrackRepository
+import com.mnz.navaride.media.scanner.MediaStoreScanner
 import com.mnz.navaride.media.source.StorageMediaSourceManager
 import com.mnz.navaride.playback.controller.Media3PlaybackController
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +21,22 @@ import kotlinx.coroutines.SupervisorJob
 class AppContainer(private val context: Context) {
     val dispatchers = AppDispatchers()
     private val appScope = CoroutineScope(SupervisorJob() + dispatchers.main)
+
+    val database: NavaRideDatabase by lazy {
+        Room.databaseBuilder(
+            context,
+            NavaRideDatabase::class.java,
+            NavaRideDatabase.DATABASE_NAME
+        ).fallbackToDestructiveMigration().build()
+    }
+
+    val trackRepository: TrackRepository by lazy {
+        RoomTrackRepository(database.trackDao())
+    }
+
+    val mediaStoreScanner: MediaStoreScanner by lazy {
+        MediaStoreScanner(context, database.trackDao())
+    }
 
     val playbackController: PlaybackController by lazy {
         Media3PlaybackController(context, appScope)
