@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.room.Room
 import com.mnz.navaride.core.coroutine.AppDispatchers
 import com.mnz.navaride.data.local.database.NavaRideDatabase
+import com.mnz.navaride.data.repository.RoomPlaylistRepository
 import com.mnz.navaride.data.repository.RoomTrackRepository
 import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.repository.MediaSourceRepository
+import com.mnz.navaride.domain.repository.PlaylistRepository
 import com.mnz.navaride.domain.repository.TrackRepository
 import com.mnz.navaride.media.scanner.MediaStoreScanner
 import com.mnz.navaride.media.source.StorageMediaSourceManager
@@ -32,6 +34,10 @@ class AppContainer(private val context: Context) {
 
     val trackRepository: TrackRepository by lazy {
         RoomTrackRepository(database.trackDao())
+    }
+
+    val playlistRepository: PlaylistRepository by lazy {
+        RoomPlaylistRepository(database.playlistDao())
     }
 
     val mediaStoreScanner: MediaStoreScanner by lazy {
