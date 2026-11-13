@@ -183,45 +183,16 @@ fun MainNavigationRoot(
     // Library rows carry the live favorite flag; queue items are snapshots taken at play time.
     val liveCurrentTrack = allTracks.firstOrNull { it.contentUri == playbackState.currentTrackUri } ?: currentTrack
 
+    val realDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    // The rail stays on the physical right in every language: the head unit's own hardware
+    // buttons are on the left. Content keeps the real (possibly RTL) layout direction.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) {
     Row(modifier = modifier.fillMaxSize()) {
-        NavigationRail(
-            modifier = Modifier.fillMaxHeight().width(104.dp),
-            containerColor = MaterialTheme.colorScheme.surface
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides realDirection
         ) {
-            Spacer(Modifier.weight(1f))
-            NavTab.values().forEach { tab ->
-                NavigationRailItem(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    icon = {
-                        Icon(
-                            tab.icon,
-                            contentDescription = stringResource(tab.labelRes),
-                            modifier = Modifier.size(30.dp)
-                        )
-                    },
-                    label = {
-                        Text(
-                            stringResource(tab.labelRes),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    },
-                    selected = selectedTab == tab,
-                    colors = NavigationRailItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.secondary,
-                        selectedTextColor = MaterialTheme.colorScheme.secondary,
-                        indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
-                    ),
-                    onClick = {
-                        selectedTab = tab
-                        if (tab == NavTab.SETTINGS) {
-                            settingsSubScreen = SettingsSubScreen.MAIN
-                        }
-                    }
-                )
-            }
-            Spacer(Modifier.weight(1f))
-        }
-
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
         Box(
             modifier = Modifier
@@ -340,6 +311,45 @@ fun MainNavigationRoot(
             )
         }
         }
+        }
+        NavigationRail(
+            modifier = Modifier.fillMaxHeight().width(104.dp),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Spacer(Modifier.weight(1f))
+            NavTab.values().forEach { tab ->
+                NavigationRailItem(
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    icon = {
+                        Icon(
+                            tab.icon,
+                            contentDescription = stringResource(tab.labelRes),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            stringResource(tab.labelRes),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    },
+                    selected = selectedTab == tab,
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.secondary,
+                        selectedTextColor = MaterialTheme.colorScheme.secondary,
+                        indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
+                    ),
+                    onClick = {
+                        selectedTab = tab
+                        if (tab == NavTab.SETTINGS) {
+                            settingsSubScreen = SettingsSubScreen.MAIN
+                        }
+                    }
+                )
+            }
+            Spacer(Modifier.weight(1f))
+        }
+    }
     }
 }
 
