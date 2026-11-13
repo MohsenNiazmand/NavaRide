@@ -24,7 +24,8 @@ data class Track(
     val lastPlayedAt: Long? = null,
     val replayGainTrackDb: Float? = null,
     val replayGainAlbumDb: Float? = null,
-    val availabilityState: AvailabilityState = AvailabilityState.AVAILABLE
+    val availabilityState: AvailabilityState = AvailabilityState.AVAILABLE,
+    val folderPath: String = ""
 )
 
 enum class SourceType { INTERNAL, USB, BLUETOOTH, REMOTE, OTHER }

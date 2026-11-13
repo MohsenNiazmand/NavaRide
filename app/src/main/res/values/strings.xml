@@ -238,4 +238,5 @@
     <string name="scan_loading_title">Loading your music…</string>
     <string name="scan_indexing">Looking for new files…</string>
     <string name="scan_loading_hint">The first scan can take a few minutes on this device. The app is working, please wait.</string>
+    <string name="label_root_folder">Storage root</string>
 </resources>

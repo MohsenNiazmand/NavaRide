@@ -29,6 +29,19 @@ class MediaStoreScanner(
     private val _scanProgress = MutableStateFlow(ScanProgress())
     val scanProgress: StateFlow<ScanProgress> = _scanProgress.asStateFlow()
 
+    // RELATIVE_PATH (e.g. "Music/Pop/") exists from Android 10; older versions expose the full path
+    @Suppress("DEPRECATION")
+    private val folderColumnName: String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.Audio.Media.RELATIVE_PATH
+        else MediaStore.Audio.Media.DATA
+
+    private val storageRoot: String by lazy {
+        @Suppress("DEPRECATION")
+        android.os.Environment.getExternalStorageDirectory().path
+    }
+
+    private fun toFolderPath(raw: String?): String = folderPathFrom(raw, storageRoot)
+
     private val indexer = MediaFileIndexer(context)
     private val scanMutex = Mutex()
 
@@ -87,7 +100,8 @@ class MediaStoreScanner(
             MediaStore.Audio.Media.SIZE,
             MediaStore.Audio.Media.DATE_MODIFIED,
             MediaStore.Audio.Media.YEAR,
-            MediaStore.Audio.Media.TRACK
+            MediaStore.Audio.Media.TRACK,
+            folderColumnName
         )
 
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
@@ -114,6 +128,7 @@ class MediaStoreScanner(
                 val dateModifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
                 val yearColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
                 val trackColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+                val folderColumn = cursor.getColumnIndexOrThrow(folderColumnName)
 
                 var count = 0
                 while (cursor.moveToNext()) {
@@ -129,6 +144,8 @@ class MediaStoreScanner(
                     val dateModified = cursor.getLong(dateModifiedColumn)
                     val year = cursor.getInt(yearColumn).takeIf { it > 0 }
                     val trackNumber = cursor.getInt(trackColumn).takeIf { it > 0 }
+
+                    val folderPath = toFolderPath(cursor.getString(folderColumn))
 
                     val contentUri = ContentUris.withAppendedId(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -152,7 +169,8 @@ class MediaStoreScanner(
                         mimeType = mimeType,
                         sizeBytes = size,
                         modifiedAt = dateModified,
-                        albumArtCacheKey = null
+                        albumArtCacheKey = null,
+                        folderPath = folderPath
                     )
 
                     foundTracks.add(track)
@@ -178,7 +196,11 @@ class MediaStoreScanner(
                 val newTracks = foundTracks.filter { it.contentUri !in existingMap }
                 val updatedTracks = foundTracks.mapNotNull { track ->
                     val existing = existingMap[track.contentUri]
-                    if (existing != null && (existing.modifiedAt != track.modifiedAt || existing.sizeBytes != track.sizeBytes)) {
+                    if (existing != null && (
+                        existing.modifiedAt != track.modifiedAt ||
+                        existing.sizeBytes != track.sizeBytes ||
+                        existing.folderPath != track.folderPath
+                    )) {
                         track.copy(
                             id = existing.id,
                             isFavorite = existing.isFavorite,
@@ -246,4 +268,18 @@ class MediaStoreScanner(
             0
         }
     }
+}
+
+/**
+ * Turns the MediaStore folder value into a path relative to the storage root.
+ * Accepts a RELATIVE_PATH ("Music/Pop/") or a full DATA path ("/storage/emulated/0/Music/Pop/a.mp3").
+ */
+internal fun folderPathFrom(raw: String?, storageRoot: String): String {
+    if (raw.isNullOrBlank()) return ""
+    var value = raw
+    if (value.startsWith("/")) {
+        value = value.substringBeforeLast('/', "")           // drop the file name
+        value = if (value == storageRoot) "" else value.removePrefix("$storageRoot/")
+    }
+    return value.trim('/')
 }

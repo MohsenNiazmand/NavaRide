@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.size
@@ -97,11 +98,13 @@ fun LibraryScreen(
         stringResource(R.string.tab_songs),
         stringResource(R.string.tab_artists),
         stringResource(R.string.tab_albums),
+        stringResource(R.string.tab_folders),
         stringResource(R.string.nav_favorites)
     )
 
     val artistGroups = remember(tracks) { groupByArtist(tracks) }
     val albumGroups = remember(tracks) { groupByAlbum(tracks) }
+    val folderGroups = remember(tracks) { groupByFolder(tracks) }
     val query = searchQuery.trim().lowercase()
 
     fun List<Track>.matching(): List<Track> = if (query.isEmpty()) this else filter {
@@ -114,6 +117,7 @@ fun LibraryScreen(
     val groupSource = when (selectedTabIndex) {
         1 -> artistGroups
         2 -> albumGroups
+        3 -> folderGroups
         else -> emptyList()
     }
     val openedGroup = groupSource.firstOrNull { it.key == openedGroupKey }
@@ -122,7 +126,7 @@ fun LibraryScreen(
     val filteredTracks: List<Track>? = remember(tracks, selectedTabIndex, openedGroup, query) {
         when {
             selectedTabIndex == 0 -> tracks.matching()
-            selectedTabIndex == 3 -> tracks.filter { it.isFavorite }.matching()
+            selectedTabIndex == 4 -> tracks.filter { it.isFavorite }.matching()
             openedGroup != null -> openedGroup.tracks.matching()
             else -> null
         }
@@ -327,7 +331,7 @@ fun LibraryScreen(
                 }
                 Text(
                     text = openedGroup.name ?: stringResource(
-                        if (selectedTabIndex == 1) R.string.label_unknown_artist else R.string.label_unknown_album
+                        unknownLabelRes(selectedTabIndex)
                     ),
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
@@ -366,7 +370,7 @@ fun LibraryScreen(
 
         if (rows != null && rows.isEmpty() || rows == null && visibleGroups.isEmpty()) {
             EmptyState(
-                message = if (selectedTabIndex == 3) {
+                message = if (selectedTabIndex == 4) {
                     stringResource(R.string.state_empty_favorites)
                 } else {
                     stringResource(R.string.state_empty_library)
@@ -398,7 +402,7 @@ fun LibraryScreen(
                 }
             } else {
                 val unknownLabel = stringResource(
-                    if (selectedTabIndex == 1) R.string.label_unknown_artist else R.string.label_unknown_album
+                    unknownLabelRes(selectedTabIndex)
                 )
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(190.dp),
@@ -412,6 +416,7 @@ fun LibraryScreen(
                             group = group,
                             unknownLabel = unknownLabel,
                             round = selectedTabIndex == 1,
+                            folder = selectedTabIndex == 3,
                             onClick = { onOpenedGroupChange(group.key) }
                         )
                     }
@@ -421,8 +426,20 @@ fun LibraryScreen(
     }
 }
 
+private fun unknownLabelRes(tab: Int): Int = when (tab) {
+    1 -> R.string.label_unknown_artist
+    3 -> R.string.label_root_folder
+    else -> R.string.label_unknown_album
+}
+
 @Composable
-private fun GroupCard(group: LibraryGroup, unknownLabel: String, round: Boolean, onClick: () -> Unit) {
+private fun GroupCard(
+    group: LibraryGroup,
+    unknownLabel: String,
+    round: Boolean,
+    folder: Boolean,
+    onClick: () -> Unit
+) {
     val shape = if (round) CircleShape else RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier
@@ -440,11 +457,20 @@ private fun GroupCard(group: LibraryGroup, unknownLabel: String, round: Boolean,
                 .clip(shape)
                 .background(NavaSurface)
         ) {
-            Text(
-                text = (group.name ?: unknownLabel).take(1).uppercase(),
-                style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            if (folder) {
+                Icon(
+                    imageVector = Icons.Default.Folder,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(56.dp)
+                )
+            } else {
+                Text(
+                    text = (group.name ?: unknownLabel).take(1).uppercase(),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         Text(

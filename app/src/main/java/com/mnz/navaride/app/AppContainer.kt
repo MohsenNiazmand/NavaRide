@@ -40,7 +40,7 @@ class AppContainer(private val context: Context) {
             context,
             NavaRideDatabase::class.java,
             NavaRideDatabase.DATABASE_NAME
-        ).build()
+        ).addMigrations(NavaRideDatabase.MIGRATION_4_5).build()
     }
 
     val trackRepository: TrackRepository by lazy {

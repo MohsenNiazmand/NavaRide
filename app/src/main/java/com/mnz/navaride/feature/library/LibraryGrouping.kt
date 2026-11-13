@@ -49,3 +49,16 @@ fun groupByAlbum(tracks: List<Track>): List<LibraryGroup> =
             )
         )
     }.sortedWith(nameOrder)
+
+/** Groups tracks by the folder they are stored in. A null name means the storage root. */
+fun groupByFolder(tracks: List<Track>): List<LibraryGroup> =
+    tracks.groupBy { it.folderPath }
+        .map { (path, list) ->
+            LibraryGroup(
+                key = "folder:$path",
+                name = path.substringAfterLast('/').ifBlank { null },
+                subtitle = path.substringBeforeLast('/', "").ifBlank { null },
+                tracks = list.sortedBy { it.displayName.lowercase() }
+            )
+        }
+        .sortedWith(nameOrder)

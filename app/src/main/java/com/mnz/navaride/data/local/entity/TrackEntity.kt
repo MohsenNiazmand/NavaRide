@@ -1,5 +1,6 @@
 package com.mnz.navaride.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -33,6 +34,9 @@ data class TrackEntity(
     val lastPlayedAt: Long? = null,
     val replayGainTrackDb: Float? = null,
     val replayGainAlbumDb: Float? = null,
-    val availabilityState: String = "AVAILABLE"
+    val availabilityState: String = "AVAILABLE",
+    /** Folder relative to the storage root, e.g. "Music/Pop"; empty for the root itself. */
+    @ColumnInfo(defaultValue = "")
+    val folderPath: String = ""
 )
 

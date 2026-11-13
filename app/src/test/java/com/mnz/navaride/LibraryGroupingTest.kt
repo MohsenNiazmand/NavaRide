@@ -4,6 +4,8 @@ import com.mnz.navaride.domain.model.SourceType
 import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.feature.library.groupByAlbum
 import com.mnz.navaride.feature.library.groupByArtist
+import com.mnz.navaride.feature.library.groupByFolder
+import com.mnz.navaride.media.scanner.folderPathFrom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -32,5 +34,21 @@ class LibraryGroupingTest {
     @Test fun persianNamesAreGrouped() {
         val groups = groupByArtist(listOf(t(1, "x", "محسن", "a"), t(2, "y", "محسن", "b")))
         assertEquals(1, groups.size)
+    }
+
+    private fun inFolder(id: Long, folder: String) = t(id, "t$id", "a", "b").copy(folderPath = folder)
+
+    @Test fun foldersAreGroupedAndRootIsLast() {
+        val groups = groupByFolder(listOf(inFolder(1, "Music/Pop"), inFolder(2, "Music/Pop"), inFolder(3, ""), inFolder(4, "Download")))
+        assertEquals(listOf("Download", "Pop", null), groups.map { it.name })
+        assertEquals("Music", groups[1].subtitle)
+        assertEquals(2, groups[1].tracks.size)
+    }
+
+    @Test fun folderPathIsDerivedFromRelativeAndFullPaths() {
+        assertEquals("Music/Pop", folderPathFrom("Music/Pop/", "/storage/emulated/0"))
+        assertEquals("Music/Pop", folderPathFrom("/storage/emulated/0/Music/Pop/a.mp3", "/storage/emulated/0"))
+        assertEquals("", folderPathFrom("/storage/emulated/0/a.mp3", "/storage/emulated/0"))
+        assertEquals("", folderPathFrom(null, "/storage/emulated/0"))
     }
 }

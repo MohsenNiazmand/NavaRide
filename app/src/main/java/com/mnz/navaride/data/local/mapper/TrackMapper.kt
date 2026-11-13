@@ -30,7 +30,8 @@ fun TrackEntity.toDomain(): Track {
         lastPlayedAt = lastPlayedAt,
         replayGainTrackDb = replayGainTrackDb,
         replayGainAlbumDb = replayGainAlbumDb,
-        availabilityState = try { AvailabilityState.valueOf(availabilityState) } catch (_: Exception) { AvailabilityState.AVAILABLE }
+        availabilityState = try { AvailabilityState.valueOf(availabilityState) } catch (_: Exception) { AvailabilityState.AVAILABLE },
+        folderPath = folderPath
     )
 }
 
@@ -59,7 +60,8 @@ fun Track.toEntity(): TrackEntity {
         lastPlayedAt = lastPlayedAt,
         replayGainTrackDb = replayGainTrackDb,
         replayGainAlbumDb = replayGainAlbumDb,
-        availabilityState = availabilityState.name
+        availabilityState = availabilityState.name,
+        folderPath = folderPath
     )
 }
 
