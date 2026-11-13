@@ -28,6 +28,16 @@ class PlaybackService : MediaSessionService() {
             .build()
         exoPlayer = player
 
+        val equalizer = (application as com.mnz.navaride.app.CarMusicApplication).container.equalizerManager
+        fun bindEqualizer(sessionId: Int) {
+            equalizer.releaseEffect()
+            if (sessionId != C.AUDIO_SESSION_ID_UNSET) equalizer.init(sessionId)
+        }
+        bindEqualizer(player.audioSessionId)
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) = bindEqualizer(audioSessionId)
+        })
+
         mediaSession = MediaSession.Builder(this, player)
             .build()
     }
@@ -44,6 +54,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        (application as com.mnz.navaride.app.CarMusicApplication).container.equalizerManager.releaseEffect()
         mediaSession?.run {
             player.release()
             release()

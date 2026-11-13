@@ -67,7 +67,11 @@ fun EqualizerScreen(manager: EqualizerManager) {
                                 selectedPreset = preset
                                 manager.applyPreset(preset)
                             },
-                            label = { Text(preset.nameKey) }
+                            label = {
+                                val ctx = androidx.compose.ui.platform.LocalContext.current
+                                val resId = ctx.resources.getIdentifier(preset.nameKey, "string", ctx.packageName)
+                                Text(if (resId != 0) stringResource(resId) else preset.name)
+                            }
                         )
                     }
                 }
