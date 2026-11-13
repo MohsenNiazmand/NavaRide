@@ -53,8 +53,20 @@ interface TrackDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertTracks(tracks: List<TrackEntity>): List<Long>
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertTracksIgnore(tracks: List<TrackEntity>): List<Long>
+
     @Update
     fun updateTrack(track: TrackEntity): Int
+
+    @Update
+    fun updateTracks(tracks: List<TrackEntity>): Int
+
+    @Query("DELETE FROM tracks WHERE sourceId = :sourceId AND contentUri IN (:uris)")
+    fun deleteTracksByUris(sourceId: String, uris: List<String>): Int
+
+    @Query("DELETE FROM playlist_tracks WHERE trackId NOT IN (SELECT id FROM tracks)")
+    fun purgeOrphanedPlaylistTracks(): Int
 
     @Query("UPDATE tracks SET isFavorite = :isFavorite WHERE id = :trackId")
     fun updateFavorite(trackId: Long, isFavorite: Boolean): Int

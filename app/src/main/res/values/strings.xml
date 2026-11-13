@@ -54,6 +54,11 @@
         <item quantity="other">%d tracks found</item>
     </plurals>
     <string name="scan_error">Scan error</string>
+    <string name="action_rescan">Rescan</string>
+    <string name="scan_error_permission_denied">Storage permission denied</string>
+    <string name="scan_error_query_failed">Failed to query media files</string>
+    <string name="scan_error_cancelled">Scan was cancelled</string>
+    <string name="scan_error_unknown">Unknown scan error</string>
 
     <!-- States -->
     <string name="state_loading">Loading&#8230;</string>
@@ -69,7 +74,9 @@
     <string name="permission_storage_title">Storage Access</string>
     <string name="permission_storage_message">NavaRide needs access to your music files to build your library.</string>
     <string name="permission_storage_grant">Grant Access</string>
+    <string name="permission_open_settings">Open Settings</string>
     <string name="permission_denied_message">Permission denied. Some features may not work.</string>
+    <string name="permission_permanently_denied_message">Storage permission permanently denied. Please grant access from App Settings to scan your music library.</string>
 
     <!-- Delete -->
     <string name="action_delete_file">Delete File</string>

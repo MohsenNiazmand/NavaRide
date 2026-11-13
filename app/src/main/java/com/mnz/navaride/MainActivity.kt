@@ -1,9 +1,12 @@
 package com.mnz.navaride
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,40 +14,68 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.mnz.navaride.app.AppContainer
 import com.mnz.navaride.app.CarMusicApplication
 import com.mnz.navaride.ui.navigation.MainNavigationRoot
 import com.mnz.navaride.ui.theme.AppTheme
 import com.mnz.navaride.ui.theme.NavaRideTheme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+
+enum class PermissionState {
+    GRANTED,
+    DENIED,
+    PERMANENTLY_DENIED
+}
 
 class MainActivity : ComponentActivity() {
     private val appContainer: AppContainer
         get() = (application as CarMusicApplication).container
 
+    var permissionState by mutableStateOf(PermissionState.DENIED)
+        private set
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
+            permissionState = PermissionState.GRANTED
             triggerScan()
+        } else {
+            val permission = getStoragePermission()
+            val showRationale = ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
+            permissionState = if (!showRationale) {
+                PermissionState.PERMANENTLY_DENIED
+            } else {
+                PermissionState.DENIED
+            }
         }
     }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* handle notification permission result if needed */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        checkAndRequestPermission()
+        checkPermissionAndScan()
 
         setContent {
             NavaRideTheme(appTheme = AppTheme.DARK) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     MainNavigationRoot(
                         appContainer = appContainer,
+                        permissionState = permissionState,
+                        onRequestPermission = { requestStoragePermission() },
+                        onOpenSettings = { openAppSettings() },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -52,27 +83,58 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkAndRequestPermission() {
-        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    override fun onResume() {
+        super.onResume()
+        if (permissionState != PermissionState.GRANTED) {
+            val permission = getStoragePermission()
+            if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+                permissionState = PermissionState.GRANTED
+                triggerScan()
+            }
+        }
+    }
+
+    private fun getStoragePermission(): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
+    }
 
+    private fun checkPermissionAndScan() {
+        val permission = getStoragePermission()
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            permissionState = PermissionState.GRANTED
             triggerScan()
         } else {
-            permissionLauncher.launch(permission)
+            requestStoragePermission()
         }
     }
 
-    private fun triggerScan() {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                appContainer.mediaStoreScanner.scanMediaStore()
-            } catch (_: Exception) {
+    fun requestStoragePermission() {
+        permissionLauncher.launch(getStoragePermission())
+    }
+
+    fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
-}
 
+    fun openAppSettings() {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null)
+        )
+        startActivity(intent)
+    }
+
+    fun triggerScan() {
+        lifecycleScope.launch(appContainer.dispatchers.io) {
+            appContainer.mediaStoreScanner.scanMediaStore()
+        }
+    }
+}

@@ -48,6 +48,11 @@
         <item quantity="other">%d آهنگ یافت شد</item>
     </plurals>
     <string name="scan_error">خطای اسکن</string>
+    <string name="action_rescan">اسکن مجدد</string>
+    <string name="scan_error_permission_denied">دسترسی به حافظه رد شد</string>
+    <string name="scan_error_query_failed">خطا در خواندن فایل‌های رسانه</string>
+    <string name="scan_error_cancelled">اسکن لغو شد</string>
+    <string name="scan_error_unknown">خطای ناشناخته در اسکن</string>
 
     <string name="state_loading">در حال بارگذاری&#8230;</string>
     <string name="state_empty_library">موسیقی یافت نشد.\nموسیقی را به دستگاه اضافه کنید یا یک USB وصل کنید.</string>
@@ -61,7 +66,9 @@
     <string name="permission_storage_title">دسترسی به حافظه</string>
     <string name="permission_storage_message">نوا‌راید برای ساختن کتابخانه موسیقی به دسترسی فایل‌های موسیقی شما نیاز دارد.</string>
     <string name="permission_storage_grant">اعطای دسترسی</string>
+    <string name="permission_open_settings">باز کردن تنظیمات</string>
     <string name="permission_denied_message">دسترسی رد شد. برخی ویژگی‌ها ممکن است کار نکنند.</string>
+    <string name="permission_permanently_denied_message">دسترسی به حافظه به صورت دائمی رد شده است. لطفاً از تنظیمات برنامه دسترسی را اعطا کنید تا کتابخانه موسیقی اسکن شود.</string>
 
     <string name="action_delete_file">حذف فایل</string>
     <string name="action_remove_from_queue">حذف از صف پخش</string>

@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mnz.navaride.PermissionState
 import com.mnz.navaride.R
 import com.mnz.navaride.app.AppContainer
 import com.mnz.navaride.domain.playback.RepeatMode
@@ -66,7 +67,10 @@ enum class SettingsSubScreen {
 @Composable
 fun MainNavigationRoot(
     appContainer: AppContainer,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    permissionState: PermissionState = PermissionState.GRANTED,
+    onRequestPermission: () -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(NavTab.NOW_PLAYING) }
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
@@ -76,6 +80,7 @@ fun MainNavigationRoot(
     val queue by appContainer.playbackController.queue.collectAsState()
     val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
     val allTracks by appContainer.trackRepository.observeAllTracks().collectAsState(initial = emptyList())
+    val scanProgress by appContainer.mediaStoreScanner.scanProgress.collectAsState()
 
     Row(modifier = modifier.fillMaxSize()) {
         NavigationRail(
@@ -134,6 +139,15 @@ fun MainNavigationRoot(
                         onDeleteTrack = { track ->
                             scope.launch {
                                 appContainer.trackDeletionManager.deleteTrack(track)
+                            }
+                        },
+                        permissionState = permissionState,
+                        onRequestPermission = onRequestPermission,
+                        onOpenSettings = onOpenSettings,
+                        scanProgress = scanProgress,
+                        onRescan = {
+                            scope.launch(appContainer.dispatchers.io) {
+                                appContainer.mediaStoreScanner.scanMediaStore()
                             }
                         }
                     )

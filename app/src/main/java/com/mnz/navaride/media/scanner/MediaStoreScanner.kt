@@ -5,11 +5,14 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import com.mnz.navaride.data.local.dao.TrackDao
+import androidx.room.withTransaction
+import com.mnz.navaride.data.local.database.NavaRideDatabase
 import com.mnz.navaride.data.local.entity.TrackEntity
 import com.mnz.navaride.domain.model.SourceType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,8 +21,10 @@ import kotlinx.coroutines.withContext
 
 class MediaStoreScanner(
     private val context: Context,
-    private val trackDao: TrackDao
+    private val database: NavaRideDatabase
 ) {
+    private val trackDao = database.trackDao()
+
     private val _scanProgress = MutableStateFlow(ScanProgress())
     val scanProgress: StateFlow<ScanProgress> = _scanProgress.asStateFlow()
 
@@ -30,7 +35,8 @@ class MediaStoreScanner(
                 sourceId = sourceId,
                 scannedFilesCount = 0,
                 totalFoundCount = 0,
-                errorSummary = null
+                errorSummary = null,
+                errorCode = null
             )
         }
 
@@ -81,6 +87,7 @@ class MediaStoreScanner(
 
                 var count = 0
                 while (cursor.moveToNext()) {
+                    currentCoroutineContext().ensureActive()
                     val id = cursor.getLong(idColumn)
                     val displayName = cursor.getString(displayNameColumn) ?: ""
                     val title = cursor.getString(titleColumn) ?: displayName
@@ -133,34 +140,41 @@ class MediaStoreScanner(
                 }
             }
 
-            // Batch sync with Room
-            val existingUris = trackDao.getUrisBySourceId(sourceId).toSet()
-            val newUris = foundTracks.map { it.contentUri }.toSet()
-            for (uri in (existingUris - newUris)) {
-                trackDao.deleteTrackByUri(uri)
-            }
-            for (track in foundTracks) {
-                val existing = trackDao.getTrackByUriAndSource(track.sourceId, track.contentUri)
-                if (existing == null) {
-                    trackDao.insertTrack(track)
-                } else {
-                    trackDao.updateTrackMetadata(
-                        id = existing.id,
-                        title = track.title,
-                        artist = track.artist,
-                        album = track.album,
-                        albumArtist = track.albumArtist,
-                        genre = track.genre,
-                        year = track.year,
-                        trackNumber = track.trackNumber,
-                        discNumber = track.discNumber,
-                        durationMs = track.durationMs,
-                        mimeType = track.mimeType,
-                        sizeBytes = track.sizeBytes,
-                        modifiedAt = track.modifiedAt,
-                        albumArtCacheKey = track.albumArtCacheKey
-                    )
+            // Batch sync with Room inside transaction
+            database.withTransaction {
+                val existingMap = trackDao.getTracksBySourceId(sourceId).associateBy { it.contentUri }
+                val foundUriSet = foundTracks.map { it.contentUri }.toSet()
+
+                val newTracks = foundTracks.filter { it.contentUri !in existingMap }
+                val updatedTracks = foundTracks.mapNotNull { track ->
+                    val existing = existingMap[track.contentUri]
+                    if (existing != null && (existing.modifiedAt != track.modifiedAt || existing.sizeBytes != track.sizeBytes)) {
+                        track.copy(
+                            id = existing.id,
+                            isFavorite = existing.isFavorite,
+                            playCount = existing.playCount,
+                            lastPlayedAt = existing.lastPlayedAt
+                        )
+                    } else null
                 }
+                val missingUris = existingMap.keys - foundUriSet
+
+                newTracks.chunked(500).forEach { chunk ->
+                    currentCoroutineContext().ensureActive()
+                    trackDao.insertTracksIgnore(chunk)
+                }
+
+                updatedTracks.chunked(500).forEach { chunk ->
+                    currentCoroutineContext().ensureActive()
+                    trackDao.updateTracks(chunk)
+                }
+
+                missingUris.toList().chunked(500).forEach { chunkUris ->
+                    currentCoroutineContext().ensureActive()
+                    trackDao.deleteTracksByUris(sourceId, chunkUris)
+                }
+
+                trackDao.purgeOrphanedPlaylistTracks()
             }
 
             _scanProgress.update {
@@ -174,12 +188,32 @@ class MediaStoreScanner(
             foundTracks.size
 
         } catch (e: CancellationException) {
-            _scanProgress.update { it.copy(isScanning = false, errorSummary = "Scan cancelled") }
+            _scanProgress.update {
+                it.copy(
+                    isScanning = false,
+                    errorSummary = "Scan cancelled",
+                    errorCode = ScanErrorCode.CANCELLED
+                )
+            }
             throw e
+        } catch (e: SecurityException) {
+            _scanProgress.update {
+                it.copy(
+                    isScanning = false,
+                    errorSummary = e.localizedMessage ?: "Permission denied",
+                    errorCode = ScanErrorCode.PERMISSION_DENIED
+                )
+            }
+            0
         } catch (e: Exception) {
-            _scanProgress.update { it.copy(isScanning = false, errorSummary = e.localizedMessage) }
+            _scanProgress.update {
+                it.copy(
+                    isScanning = false,
+                    errorSummary = e.localizedMessage ?: "Scan error",
+                    errorCode = ScanErrorCode.UNKNOWN_ERROR
+                )
+            }
             0
         }
     }
 }
-

@@ -40,7 +40,9 @@ class AppContainer(private val context: Context) {
             context,
             NavaRideDatabase::class.java,
             NavaRideDatabase.DATABASE_NAME
-        ).fallbackToDestructiveMigration().build()
+        )
+            .addMigrations(NavaRideDatabase.MIGRATION_3_4)
+            .build()
     }
 
     val trackRepository: TrackRepository by lazy {
@@ -52,7 +54,7 @@ class AppContainer(private val context: Context) {
     }
 
     val mediaStoreScanner: MediaStoreScanner by lazy {
-        MediaStoreScanner(context, database.trackDao())
+        MediaStoreScanner(context, database)
     }
 
     val playbackController: PlaybackController by lazy {
