@@ -13,5 +13,10 @@
 | Audio Formats | MP3, AAC, FLAC, WAV, OGG, OPUS | Implemented (NOT VERIFIED ON HARDWARE) | Relies on ExoPlayer Media3 format support. |
 | Bluetooth | A2DP Sink, AVRCP Media Controls | Implemented (NOT VERIFIED ON HARDWARE) | Runtime permission flow implemented; hardware routing depends on OEM firmware. |
 | Physical Keys | Steering wheel / media buttons via key mapping | Implemented (unit-tested) | VehicleInputAdapter mapping unit tested; key propagation depends on OS dispatch. |
-| Storage & USB | MediaStore batch scanning, Room persistence | Implemented (unit-tested) | Batch scanning with transaction safety and Room migration (3->4) unit tested. |
-| Equalizer & DSP | 5-band Equalizer, BassBoost, LoudnessEnhancer | Implemented (NOT VERIFIED ON HARDWARE) | Capability detection implemented; effect binding depends on device audio session support. |
+| Storage & USB | MediaStore batch scanning, Room persistence | Implemented (unit-tested) | Batch scanning with transaction safety, unit tested. USB/SAF tree scanning: Not implemented. |
+| Equalizer | System Equalizer bound to player audio session | Implemented (NOT VERIFIED ON HARDWARE) | Unsupported shown if the device has no effect support. |
+| BassBoost / LoudnessEnhancer / Crossfade / ReplayGain / Balance / Fader | — | Not implemented | Removed from UI. |
+| Startup | Auto Resume | Implemented (NOT VERIFIED ON HARDWARE) | Resume last track/fade-in/boot auto-start: Not implemented. |
+| Sleep Timer | 15/30/60 min | Implemented (NOT VERIFIED ON HARDWARE) | |
+| Language / Theme | System/English/Persian, System/Dark/Light | Implemented (NOT VERIFIED ON HARDWARE) | |
+| Tag Editor, M3U, Online services, Backup | — | Not implemented | |

@@ -1566,17 +1566,11 @@ AudioProfile
 
 ## 11.1 Current Project Status
 
-- **Current phase:** `Phase 18 — Performance, Compatibility, Security & Release Hardening (Completed)`
-- **Last completed phase:** `Phase 18 — Performance, Compatibility, Security & Release Hardening`
-- **Last verified commit:** `HEAD`
-- **Current branch:** `master`
-- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL)`
-- **Tests status:** `PASS — 39 unit tests passed successfully`
-- **Known target device:** `Unknown — not provided`
-- **Known Android API levels:** `minSdk 24, targetSdk 37`
-- **Known hardware/OEM SDK:** `Unknown`
-- **Known blockers:** `None`
-- **Next action:** `All implementation phases (0 through 18) are fully implemented and verified.`
+- **Current phase:** `Core features complete — see NavaRide_Core_Remaining.md`
+- **Build status:** `PASS — ./gradlew test assembleDebug`
+- **Device verification:** `NOT VERIFIED ON HARDWARE` (app not yet run on a device)
+- **Known gaps:** Tag Editor, M3U, SAF/USB tree scan, Crossfade, ReplayGain, Bass/Loudness, Balance/Fader, Startup fade-in, Online/Backup, Voice/Widget/Screen Saver are not implemented (removed from UI).
+- **Known target device:** `Unknown`; **API levels:** `minSdk 24, targetSdk 37`
 
 ## 11.2 Phase Status Checklist
 
