@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mnz.navaride.R
+import com.mnz.navaride.ui.components.ArtworkImage
 import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
 import com.mnz.navaride.ui.theme.NavaBlue
@@ -96,11 +97,16 @@ fun NowPlayingScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(140.dp)
-                        .clip(CircleShape)
+                        .size(220.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(NavaSurface),
                     contentAlignment = Alignment.Center
                 ) {
+                    ArtworkImage(
+                        contentUri = playbackState.currentTrackUri,
+                        sizePx = 512,
+                        modifier = Modifier.size(220.dp)
+                    ) {
                     if (playbackState.title.isEmpty()) {
                         Icon(
                             imageVector = androidx.compose.material.icons.Icons.Default.MusicNote,
@@ -114,6 +120,7 @@ fun NowPlayingScreen(
                             style = MaterialTheme.typography.displayLarge,
                             color = NavaCyan
                         )
+                    }
                     }
                 }
 

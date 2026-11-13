@@ -67,7 +67,7 @@ fun TrackListItem(
                     else androidx.compose.ui.graphics.Color.Transparent
                 )
         )
-        // Thumbnail placeholder
+        // Thumbnail: artwork with a letter / state fallback
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -75,20 +75,32 @@ fun TrackListItem(
                 .background(NavaSurface),
             contentAlignment = Alignment.Center
         ) {
-            if (isCurrent) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Default.GraphicEq else Icons.Default.Pause,
-                    contentDescription = stringResource(
-                        if (isPlaying) R.string.state_now_playing else R.string.state_paused
-                    ),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            } else {
+            ArtworkImage(
+                contentUri = track.contentUri,
+                sizePx = 128,
+                modifier = Modifier.size(48.dp)
+            ) {
                 Text(
                     text = track.title.take(1).uppercase(),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
+            }
+            if (isCurrent) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Default.GraphicEq else Icons.Default.Pause,
+                        contentDescription = stringResource(
+                            if (isPlaying) R.string.state_now_playing else R.string.state_paused
+                        ),
+                        tint = androidx.compose.ui.graphics.Color.White
+                    )
+                }
             }
         }
 
