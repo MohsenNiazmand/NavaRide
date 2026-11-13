@@ -74,6 +74,8 @@ fun MainNavigationRoot(
     permissionState: PermissionState = PermissionState.GRANTED,
     onRequestPermission: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    snackbarHostState: androidx.compose.material3.SnackbarHostState? = null,
+    onExit: () -> Unit = {},
     onRequestBluetoothPermission: () -> Unit = {},
     onEnableBluetooth: () -> Unit = {},
     theme: AppTheme = AppTheme.DARK,
@@ -85,6 +87,27 @@ fun MainNavigationRoot(
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
 
     val scope = rememberCoroutineScope()
+    var lastBackPressMs by remember { mutableStateOf(0L) }
+    val exitMessage = stringResource(R.string.exit_press_back_again)
+    androidx.activity.compose.BackHandler(enabled = true) {
+        when {
+            selectedTab == NavTab.SETTINGS && settingsSubScreen != SettingsSubScreen.MAIN ->
+                settingsSubScreen = SettingsSubScreen.MAIN
+            selectedTab != NavTab.NOW_PLAYING -> selectedTab = NavTab.NOW_PLAYING
+            else -> {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (shouldExit(lastBackPressMs, now)) {
+                    onExit()
+                } else {
+                    lastBackPressMs = now
+                    scope.launch {
+                        snackbarHostState?.currentSnackbarData?.dismiss()
+                        snackbarHostState?.showSnackbar(exitMessage)
+                    }
+                }
+            }
+        }
+    }
     var sleepJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val playbackState by appContainer.playbackController.playbackState.collectAsState()
     val queue by appContainer.playbackController.queue.collectAsState()

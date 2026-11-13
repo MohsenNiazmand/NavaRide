@@ -226,4 +226,5 @@
     <string name="equalizer_gain_db">%+.1f dB</string>
     <string name="bluetooth_grant_permission">Grant Bluetooth permission</string>
     <string name="bluetooth_turn_on">Turn on Bluetooth</string>
+    <string name="exit_press_back_again">Press back again to exit</string>
 </resources>

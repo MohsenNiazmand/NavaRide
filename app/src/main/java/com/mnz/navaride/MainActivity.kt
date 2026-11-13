@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
@@ -109,12 +110,18 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             NavaRideTheme(appTheme = theme) {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) }
+                ) { innerPadding ->
                     MainNavigationRoot(
                         appContainer = appContainer,
                         permissionState = permissionState,
                         onRequestPermission = { requestStoragePermission() },
                         onOpenSettings = { openAppSettings() },
+                        snackbarHostState = snackbarHostState,
+                        onExit = { finish() },
                         onRequestBluetoothPermission = { requestBluetoothPermission() },
                         onEnableBluetooth = { requestEnableBluetooth() },
                         theme = theme,

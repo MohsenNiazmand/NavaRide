@@ -211,4 +211,5 @@
     <string name="equalizer_gain_db">%+.1f dB</string>
     <string name="bluetooth_grant_permission">اعطای مجوز بلوتوث</string>
     <string name="bluetooth_turn_on">روشن کردن بلوتوث</string>
+    <string name="exit_press_back_again">برای خروج، دوباره بازگشت را بزنید</string>
 </resources>
