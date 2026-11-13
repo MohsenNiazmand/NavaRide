@@ -13,10 +13,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,26 +100,29 @@ fun NowPlayingScreen(
             isPlaying = playbackState.isPlaying,
             modifier = Modifier.fillMaxSize()
         )
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 32.dp, vertical = 24.dp),
+                .padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 16.dp)
+        ) {
+        Row(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(40.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Artwork: as large as the available height allows
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(0.42f)
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
+                val side = minOf(maxWidth, maxHeight)
                 ArtworkImage(
                     contentUri = playbackState.currentTrackUri,
                     sizePx = 640,
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .size(side)
                         .shadow(24.dp, RoundedCornerShape(28.dp), ambientColor = accent, spotColor = accent)
                         .clip(RoundedCornerShape(28.dp))
                         .background(NavaSurface)
@@ -156,9 +159,7 @@ fun NowPlayingScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(Modifier.height(28.dp))
-                ProgressSection(playbackState, accent, onSeekTo)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(32.dp))
 
                 // Main transport controls
                 Row(
@@ -257,6 +258,8 @@ fun NowPlayingScreen(
                     }
                 }
             }
+        }
+        ProgressSection(playbackState, accent, onSeekTo)
         }
     }
 }
