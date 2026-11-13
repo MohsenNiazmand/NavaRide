@@ -15,9 +15,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.withFrameNanos
 import com.mnz.navaride.audio.visualizer.VisualizerBus
-import com.mnz.navaride.ui.theme.NavaBlue
-import com.mnz.navaride.ui.theme.NavaCyan
-import com.mnz.navaride.ui.theme.NavaPurple
+
+private val FireAmber = Color(0xFFFFB347)
+private val FireRed = Color(0xFFFF4B2B)
+private val FireBase = Color(0xFF873BFF)
 
 /**
  * Soft spectrum bars drawn behind the Home screen. The levels come from the player's audio
@@ -58,15 +59,23 @@ fun VisualizerBackground(isPlaying: Boolean, modifier: Modifier = Modifier) {
             if (level < 0.01f) continue
             val h = (level * level * 0.5f + level * 0.5f) * maxHeight
             val x = i * (barWidth + gap) + gap / 2
-            val accent = if (i % 8 == 7) NavaPurple else NavaBlue
+            val top = size.height - h
+            // Fire gradient: amber tip -> orange-red body -> deep purple base
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(NavaCyan.copy(alpha = 0.32f), accent.copy(alpha = 0.10f)),
-                    startY = size.height - h,
+                    colors = listOf(FireAmber.copy(alpha = 0.55f), FireRed.copy(alpha = 0.38f), FireBase.copy(alpha = 0.14f)),
+                    startY = top,
                     endY = size.height
                 ),
-                topLeft = Offset(x, size.height - h),
+                topLeft = Offset(x, top),
                 size = Size(barWidth, h),
+                cornerRadius = CornerRadius(barWidth / 2, barWidth / 2)
+            )
+            // Bright cap on the bar tip
+            drawRoundRect(
+                color = FireAmber.copy(alpha = 0.85f * level.coerceAtMost(1f)),
+                topLeft = Offset(x, top),
+                size = Size(barWidth, (barWidth * 0.45f).coerceAtMost(h)),
                 cornerRadius = CornerRadius(barWidth / 2, barWidth / 2)
             )
         }
