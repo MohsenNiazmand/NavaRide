@@ -39,15 +39,20 @@ class MediaStoreScanner(
     suspend fun scanMediaStore(sourceId: String = "internal_storage"): Int {
         if (!scanMutex.tryLock()) return 0
         try {
-            _scanProgress.update { it.copy(isScanning = true, sourceId = sourceId, errorCode = null) }
-            try {
+            // Songs MediaStore already knows appear first. Looking for unindexed files walks the
+            // storage tree, which is slow on weak head units, so it runs afterwards.
+            var count = syncFromMediaStore(sourceId)
+            _scanProgress.update { it.copy(isScanning = true, isIndexing = true) }
+            val indexed = try {
                 indexer.indexNewFiles()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Indexing is best effort; the MediaStore sync below still runs.
+                0 // Indexing is best effort.
             }
-            return syncFromMediaStore(sourceId)
+            if (indexed > 0) count = syncFromMediaStore(sourceId)
+            _scanProgress.update { it.copy(isScanning = false, isIndexing = false) }
+            return count
         } finally {
             scanMutex.unlock()
         }
@@ -153,7 +158,7 @@ class MediaStoreScanner(
                     foundTracks.add(track)
                     count++
 
-                    if (count % 25 == 0) {
+                    if (count % 250 == 0) {
                         _scanProgress.update {
                             it.copy(
                                 scannedFilesCount = count,

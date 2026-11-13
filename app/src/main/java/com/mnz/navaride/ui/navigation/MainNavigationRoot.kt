@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import com.mnz.navaride.ui.components.MiniPlayer
+import com.mnz.navaride.ui.components.ScanLoadingOverlay
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -318,6 +319,10 @@ fun MainNavigationRoot(
                     }
                 }
             }
+            }
+            // First launch: nothing to show yet, so make the wait obvious instead of looking frozen
+            if (scanProgress.isScanning && allTracks.isEmpty()) {
+                ScanLoadingOverlay(scanProgress)
             }
         }
 

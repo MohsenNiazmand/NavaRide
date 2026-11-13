@@ -9,6 +9,7 @@ enum class ScanErrorCode {
 
 data class ScanProgress(
     val isScanning: Boolean = false,
+    val isIndexing: Boolean = false,
     val sourceId: String = "",
     val scannedFilesCount: Int = 0,
     val totalFoundCount: Int = 0,
