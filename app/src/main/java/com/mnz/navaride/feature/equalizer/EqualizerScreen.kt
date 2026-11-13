@@ -15,10 +15,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,7 +29,9 @@ import com.mnz.navaride.audio.effects.EqualizerManager
 
 @Composable
 fun EqualizerScreen(manager: EqualizerManager) {
-    var selectedPreset by remember { mutableStateOf(manager.currentPreset) }
+    val capability by manager.capability.collectAsState()
+    val levels by manager.bandLevels.collectAsState()
+    val selectedPreset by manager.preset.collectAsState()
 
     Column(
         modifier = Modifier
@@ -45,7 +46,7 @@ fun EqualizerScreen(manager: EqualizerManager) {
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        when (val cap = manager.capability) {
+        when (val cap = capability) {
             is EqualizerCapability.Unsupported -> {
                 Text(
                     text = stringResource(R.string.equalizer_unsupported),
@@ -53,7 +54,6 @@ fun EqualizerScreen(manager: EqualizerManager) {
                 )
             }
             is EqualizerCapability.Available -> {
-                // Preset chips
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -63,10 +63,7 @@ fun EqualizerScreen(manager: EqualizerManager) {
                     EqPreset.values().forEach { preset ->
                         FilterChip(
                             selected = selectedPreset == preset,
-                            onClick = {
-                                selectedPreset = preset
-                                manager.applyPreset(preset)
-                            },
+                            onClick = { manager.applyPreset(preset) },
                             label = {
                                 val ctx = androidx.compose.ui.platform.LocalContext.current
                                 val resId = ctx.resources.getIdentifier(preset.nameKey, "string", ctx.packageName)
@@ -76,20 +73,25 @@ fun EqualizerScreen(manager: EqualizerManager) {
                     }
                 }
 
-                // Band sliders
                 cap.bands.forEachIndexed { index, band ->
-                    var gain by remember { mutableStateOf(0f) }
+                    val level = levels.getOrNull(index) ?: 0
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        Text(
-                            text = stringResource(R.string.equalizer_band_label, band.centerHz),
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.equalizer_band_label, band.centerHz),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.equalizer_gain_db, level / 100f),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
                         Slider(
-                            value = gain,
-                            onValueChange = {
-                                gain = it
-                                manager.setBandGain(index, it.toInt())
-                            },
+                            value = level.toFloat(),
+                            onValueChange = { manager.setBandGain(index, it.roundToInt()) },
                             valueRange = band.minMilliBel.toFloat()..band.maxMilliBel.toFloat(),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -97,10 +99,7 @@ fun EqualizerScreen(manager: EqualizerManager) {
                 }
 
                 Button(
-                    onClick = {
-                        selectedPreset = EqPreset.FLAT
-                        manager.applyPreset(EqPreset.FLAT)
-                    },
+                    onClick = { manager.reset() },
                     modifier = Modifier
                         .align(Alignment.End)
                         .padding(top = 8.dp)

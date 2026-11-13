@@ -90,7 +90,7 @@ class AppContainer(private val context: Context) {
     }
 
     val equalizerManager: EqualizerManager by lazy {
-        EqualizerManager()
+        EqualizerManager(context)
     }
 
     val appSettings: AppSettings by lazy { AppSettings(context) }

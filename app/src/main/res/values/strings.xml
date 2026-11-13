@@ -223,4 +223,5 @@
         <item quantity="one">%d track</item>
         <item quantity="other">%d tracks</item>
     </plurals>
+    <string name="equalizer_gain_db">%+.1f dB</string>
 </resources>
