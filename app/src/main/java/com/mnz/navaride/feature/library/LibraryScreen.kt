@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -56,7 +56,7 @@ enum class LibraryTab {
 @Composable
 fun LibraryScreen(
     tracks: List<Track>,
-    onTrackClick: (Track) -> Unit,
+    onTrackClick: (tracks: List<Track>, index: Int) -> Unit,
     onFavoriteToggle: (Track) -> Unit,
     onDeleteTrack: ((Track) -> Unit)? = null,
     permissionState: PermissionState = PermissionState.GRANTED,
@@ -263,13 +263,13 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 4.dp)
             ) {
-                items(
+                itemsIndexed(
                     items = filteredTracks,
-                    key = { it.id }
-                ) { track ->
+                    key = { _, t -> t.id }
+                ) { index, track ->
                     TrackListItem(
                         track = track,
-                        onClick = { onTrackClick(track) },
+                        onClick = { onTrackClick(filteredTracks, index) },
                         onFavoriteToggle = { onFavoriteToggle(track) },
                         onDeleteClick = onDeleteTrack?.let { { it(track) } }
                     )

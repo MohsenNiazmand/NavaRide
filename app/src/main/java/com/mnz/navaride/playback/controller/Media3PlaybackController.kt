@@ -271,9 +271,19 @@ class Media3PlaybackController(
     }
 
     override fun playTracks(tracks: List<Track>, startIndex: Int) {
+        val controller = mediaController ?: return
+        if (isSameQueue(_queue.value.map { it.contentUri }, tracks) &&
+            controller.mediaItemCount == tracks.size
+        ) {
+            _currentIndex.value = startIndex
+            controller.seekToDefaultPosition(startIndex)
+            controller.prepare()
+            controller.play()
+            saveSnapshot()
+            return
+        }
         _queue.value = tracks
         _currentIndex.value = startIndex
-        val controller = mediaController ?: return
         val mediaItems = tracks.map { it.toMediaItem() }
 
         controller.setMediaItems(mediaItems, startIndex, 0L)
@@ -363,4 +373,13 @@ class Media3PlaybackController(
             .setMediaMetadata(metadata)
             .build()
     }
+}
+
+/** True when [newTracks] has exactly the same URIs in the same order as [currentUris]. */
+internal fun isSameQueue(currentUris: List<String>, newTracks: List<Track>): Boolean {
+    if (currentUris.size != newTracks.size) return false
+    for (i in currentUris.indices) {
+        if (currentUris[i] != newTracks[i].contentUri) return false
+    }
+    return true
 }

@@ -230,6 +230,7 @@ fun NowPlayingScreen(
                 // Previous (Large 60dp)
                 FilledIconButton(
                     onClick = onSkipPrevious,
+                    enabled = playbackState.hasPrevious || playbackState.repeatMode == RepeatMode.ALL,
                     modifier = Modifier.size(60.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaNavy)
                 ) {
@@ -256,6 +257,7 @@ fun NowPlayingScreen(
                 // Next (Large 60dp)
                 FilledIconButton(
                     onClick = onSkipNext,
+                    enabled = playbackState.hasNext || playbackState.repeatMode == RepeatMode.ALL,
                     modifier = Modifier.size(60.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaNavy)
                 ) {
