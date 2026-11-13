@@ -14,6 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -115,12 +118,14 @@ fun TrackListItem(
         // Favorite Toggle Button
         IconButton(
             onClick = onFavoriteToggle,
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(48.dp)
         ) {
-            Text(
-                text = if (track.isFavorite) "★" else "☆",
-                style = MaterialTheme.typography.titleLarge,
-                color = if (track.isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(
+                imageVector = if (track.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                contentDescription = stringResource(
+                    if (track.isFavorite) R.string.action_unfavorite else R.string.action_favorite
+                ),
+                tint = if (track.isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -128,12 +133,12 @@ fun TrackListItem(
         if (onDeleteClick != null) {
             IconButton(
                 onClick = onDeleteClick,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(48.dp)
             ) {
-                Text(
-                    text = "✕",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.action_delete_file),
+                    tint = MaterialTheme.colorScheme.error
                 )
             }
         }
