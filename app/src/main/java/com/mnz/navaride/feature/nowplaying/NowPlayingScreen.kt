@@ -50,6 +50,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -105,67 +109,86 @@ fun NowPlayingScreen(
                 .fillMaxSize()
                 .padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 16.dp)
         ) {
-            // Top area: artwork + track info, with the visualizer behind it
+            // Cover area: the visualizer rises behind a glassy cover (bars never touch the title)
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 VisualizerBackground(
                     isPlaying = playbackState.isPlaying,
                     accent = accent,
-                    // keep a clear gap between the bars and the seek bar below
-                    modifier = Modifier.fillMaxSize().padding(bottom = 24.dp)
+                    modifier = Modifier.fillMaxSize()
                 )
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(40.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    BoxWithConstraints(
+                    val side = minOf(maxHeight, maxWidth * 0.6f)
+                    // Soft glow behind the cover (a shadow would show through the translucent cover)
+                    Box(
                         modifier = Modifier
-                            .weight(0.42f)
-                            .fillMaxHeight(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val side = minOf(maxWidth, maxHeight)
-                        ArtworkImage(
-                            contentUri = playbackState.currentTrackUri,
-                            sizePx = 640,
-                            modifier = Modifier
-                                .size(side)
-                                .shadow(24.dp, RoundedCornerShape(28.dp), ambientColor = accent, spotColor = accent)
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(NavaSurface)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MusicNote,
-                                contentDescription = null,
-                                tint = accent,
-                                modifier = Modifier.size(96.dp)
+                            .size(side * 1.25f)
+                            .background(
+                                Brush.radialGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))
                             )
-                        }
-                    }
-
-                    Column(
+                    )
+                    ArtworkImage(
+                        contentUri = playbackState.currentTrackUri,
+                        sizePx = 640,
                         modifier = Modifier
-                            .weight(0.58f)
-                            .fillMaxHeight(),
-                        verticalArrangement = Arrangement.Center
+                            .size(side)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(accent.copy(alpha = 0.28f), NavaSurface.copy(alpha = 0.6f))
+                                )
+                            )
+                            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(28.dp))
+                            // Glass fade: the lower half becomes translucent so the bars behind it show
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        0f to Color.Black,
+                                        0.45f to Color.Black,
+                                        1f to Color.Black.copy(alpha = 0.18f)
+                                    ),
+                                    blendMode = BlendMode.DstIn
+                                )
+                            }
                     ) {
-                        Text(
-                            text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
-                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, fontWeight = FontWeight.Bold),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            color = onBackground
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(96.dp)
                         )
                     }
                 }
+            }
+
+            // Title block on its own clean strip with a soft dark scrim for readability
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))
+                    )
+                    .padding(top = 12.dp, bottom = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = onBackground
+                )
+                Text(
+                    text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // Bottom dock: seek bar with the controls directly beneath it, across the full width
