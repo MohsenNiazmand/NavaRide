@@ -25,8 +25,6 @@ import com.mnz.navaride.app.startup.StartupPreferences
 @Composable
 fun StartupSettingsScreen(prefs: StartupPreferences) {
     var autoResume by remember { mutableStateOf(prefs.autoResume) }
-    var resumeLastTrack by remember { mutableStateOf(prefs.resumeLastTrack) }
-    var startupFadeIn by remember { mutableStateOf(prefs.startupFadeIn) }
 
     Column(
         modifier = Modifier
@@ -48,26 +46,6 @@ fun StartupSettingsScreen(prefs: StartupPreferences) {
             onCheckedChange = {
                 autoResume = it
                 prefs.autoResume = it
-            }
-        )
-
-        SettingToggleRow(
-            title = stringResource(R.string.startup_resume_last_track),
-            description = stringResource(R.string.startup_resume_last_track_desc),
-            checked = resumeLastTrack,
-            onCheckedChange = {
-                resumeLastTrack = it
-                prefs.resumeLastTrack = it
-            }
-        )
-
-        SettingToggleRow(
-            title = stringResource(R.string.startup_fade_in),
-            description = stringResource(R.string.startup_fade_in_desc),
-            checked = startupFadeIn,
-            onCheckedChange = {
-                startupFadeIn = it
-                prefs.startupFadeIn = it
             }
         )
 

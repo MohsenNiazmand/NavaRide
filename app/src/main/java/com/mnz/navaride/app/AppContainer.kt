@@ -60,7 +60,8 @@ class AppContainer(private val context: Context) {
             context = context,
             coroutineScope = appScope,
             persistenceManager = playbackPersistenceManager,
-            trackRepository = trackRepository
+            trackRepository = trackRepository,
+            autoResume = { startupPreferences.autoResume }
         )
     }
 

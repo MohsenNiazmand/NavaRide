@@ -32,7 +32,8 @@ class Media3PlaybackController(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
     private val persistenceManager: PlaybackPersistenceManager? = null,
-    private val trackRepository: TrackRepository? = null
+    private val trackRepository: TrackRepository? = null,
+    private val autoResume: () -> Boolean = { true }
 ) : PlaybackController {
 
     private val _playbackState = MutableStateFlow(PlaybackState())
@@ -99,7 +100,7 @@ class Media3PlaybackController(
                 controller.addListener(playerListener)
                 updateStateFromPlayer(controller)
                 startProgressTracker()
-                restoreSession()
+                if (autoResume()) restoreSession()
             } catch (e: Exception) {
                 _playbackState.update { it.copy(errorMessage = e.localizedMessage) }
             }

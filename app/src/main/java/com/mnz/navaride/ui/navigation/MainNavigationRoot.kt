@@ -48,9 +48,7 @@ import com.mnz.navaride.feature.equalizer.EqualizerScreen
 import com.mnz.navaride.feature.library.LibraryScreen
 import com.mnz.navaride.feature.nowplaying.NowPlayingScreen
 import com.mnz.navaride.feature.queue.QueueScreen
-import com.mnz.navaride.feature.settings.AdvancedPlaybackScreen
 import com.mnz.navaride.feature.settings.DrivingUxScreen
-import com.mnz.navaride.feature.settings.OnlineServicesScreen
 import com.mnz.navaride.feature.settings.StartupSettingsScreen
 import com.mnz.navaride.feature.settings.VehicleKeysScreen
 import kotlinx.coroutines.launch
@@ -69,8 +67,6 @@ enum class SettingsSubScreen {
     DRIVING_UX,
     STARTUP,
     VEHICLE_KEYS,
-    ADVANCED_PLAYBACK,
-    ONLINE_SERVICES,
     APPEARANCE
 }
 
@@ -90,6 +86,7 @@ fun MainNavigationRoot(
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
 
     val scope = rememberCoroutineScope()
+    var sleepJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val playbackState by appContainer.playbackController.playbackState.collectAsState()
     val queue by appContainer.playbackController.queue.collectAsState()
     val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
@@ -244,7 +241,17 @@ fun MainNavigationRoot(
                                 onNavigate = { sub -> settingsSubScreen = sub }
                             )
                         }
-                        SettingsSubScreen.DRIVING_UX -> DrivingUxScreen()
+                        SettingsSubScreen.DRIVING_UX -> DrivingUxScreen(
+                            onSleepTimerSelected = { ms ->
+                                sleepJob?.cancel()
+                                sleepJob = ms?.let {
+                                    scope.launch {
+                                        kotlinx.coroutines.delay(it)
+                                        appContainer.playbackController.pause()
+                                    }
+                                }
+                            }
+                        )
                         SettingsSubScreen.STARTUP -> StartupSettingsScreen(
                             prefs = appContainer.startupPreferences
                         )
@@ -252,8 +259,6 @@ fun MainNavigationRoot(
                             adapter = appContainer.vehicleInputAdapter as com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter,
                             onReset = { appContainer.vehicleInputAdapter.resetMappings() }
                         )
-                        SettingsSubScreen.ADVANCED_PLAYBACK -> AdvancedPlaybackScreen()
-                        SettingsSubScreen.ONLINE_SERVICES -> OnlineServicesScreen()
                         SettingsSubScreen.APPEARANCE -> AppearanceScreen(
                             languageTag = languageTag,
                             theme = theme,
@@ -304,18 +309,6 @@ fun SettingsMenu(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.vehicle_keys_title)) },
                 modifier = Modifier.clickable { onNavigate(SettingsSubScreen.VEHICLE_KEYS) }
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.advanced_playback_title)) },
-                modifier = Modifier.clickable { onNavigate(SettingsSubScreen.ADVANCED_PLAYBACK) }
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.online_services_title)) },
-                modifier = Modifier.clickable { onNavigate(SettingsSubScreen.ONLINE_SERVICES) }
             )
         }
     }

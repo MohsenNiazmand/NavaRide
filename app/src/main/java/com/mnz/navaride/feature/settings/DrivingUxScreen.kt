@@ -33,7 +33,6 @@ private enum class SleepOption(val labelRes: Int, val durationMs: Long?) {
 fun DrivingUxScreen(
     onSleepTimerSelected: (Long?) -> Unit = {}
 ) {
-    var drivingMode by remember { mutableStateOf(false) }
     var selectedSleep by remember { mutableStateOf(SleepOption.OFF) }
 
     Column(
@@ -48,22 +47,6 @@ fun DrivingUxScreen(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 16.dp)
         )
-
-        // Driving Mode toggle
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.driving_mode_title), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = stringResource(R.string.driving_mode_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(checked = drivingMode, onCheckedChange = { drivingMode = it })
-        }
 
         // Sleep Timer
         Text(
