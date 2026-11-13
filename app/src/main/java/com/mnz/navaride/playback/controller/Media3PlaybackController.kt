@@ -52,7 +52,19 @@ class Media3PlaybackController(
     private var playCountIncrementedForCurrentTrack = false
     private var consecutiveErrorCount = 0
 
+    /**
+     * "Off" is not a selectable play order: normal and shuffle loop the whole list, so playback
+     * wraps from the last track back to the first instead of stopping.
+     */
+    private fun enforceLoopingPlayOrder(player: Player) {
+        if (player.repeatMode == Player.REPEAT_MODE_OFF) player.repeatMode = Player.REPEAT_MODE_ALL
+    }
+
     private val playerListener = object : Player.Listener {
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            mediaController?.let { enforceLoopingPlayOrder(it) }
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             updateStateFromPlayer(player)
         }
@@ -98,6 +110,7 @@ class Media3PlaybackController(
                 val controller = future.get()
                 mediaController = controller
                 controller.addListener(playerListener)
+                enforceLoopingPlayOrder(controller)
                 updateStateFromPlayer(controller)
                 startProgressTracker()
                 if (autoResume()) restoreSession()
