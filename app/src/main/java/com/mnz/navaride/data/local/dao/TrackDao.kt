@@ -24,6 +24,29 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE contentUri = :uri LIMIT 1")
     fun getTrackByUri(uri: String): TrackEntity?
 
+    @Query("SELECT * FROM tracks WHERE sourceId = :sourceId AND contentUri = :uri LIMIT 1")
+    fun getTrackByUriAndSource(sourceId: String, uri: String): TrackEntity?
+
+    @Query("UPDATE tracks SET title = :title, artist = :artist, album = :album, albumArtist = :albumArtist, genre = :genre, year = :year, trackNumber = :trackNumber, discNumber = :discNumber, durationMs = :durationMs, mimeType = :mimeType, sizeBytes = :sizeBytes, modifiedAt = :modifiedAt, albumArtCacheKey = :albumArtCacheKey WHERE id = :id")
+    fun updateTrackMetadata(
+        id: Long,
+        title: String,
+        artist: String,
+        album: String,
+        albumArtist: String,
+        genre: String,
+        year: Int?,
+        trackNumber: Int?,
+        discNumber: Int?,
+        durationMs: Long,
+        mimeType: String,
+        sizeBytes: Long,
+        modifiedAt: Long,
+        albumArtCacheKey: String?
+    ): Int
+
+
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertTrack(track: TrackEntity): Long
 
@@ -50,6 +73,9 @@ interface TrackDao {
 
     @Query("SELECT contentUri FROM tracks WHERE sourceId = :sourceId")
     fun getUrisBySourceId(sourceId: String): List<String>
+
+    @Query("SELECT * FROM tracks WHERE sourceId = :sourceId")
+    fun getTracksBySourceId(sourceId: String): List<TrackEntity>
 
     // Folder rules
     @Query("SELECT * FROM folder_rules")

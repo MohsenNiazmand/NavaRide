@@ -139,7 +139,29 @@ class MediaStoreScanner(
             for (uri in (existingUris - newUris)) {
                 trackDao.deleteTrackByUri(uri)
             }
-            trackDao.insertTracks(foundTracks)
+            for (track in foundTracks) {
+                val existing = trackDao.getTrackByUriAndSource(track.sourceId, track.contentUri)
+                if (existing == null) {
+                    trackDao.insertTrack(track)
+                } else {
+                    trackDao.updateTrackMetadata(
+                        id = existing.id,
+                        title = track.title,
+                        artist = track.artist,
+                        album = track.album,
+                        albumArtist = track.albumArtist,
+                        genre = track.genre,
+                        year = track.year,
+                        trackNumber = track.trackNumber,
+                        discNumber = track.discNumber,
+                        durationMs = track.durationMs,
+                        mimeType = track.mimeType,
+                        sizeBytes = track.sizeBytes,
+                        modifiedAt = track.modifiedAt,
+                        albumArtCacheKey = track.albumArtCacheKey
+                    )
+                }
+            }
 
             _scanProgress.update {
                 it.copy(

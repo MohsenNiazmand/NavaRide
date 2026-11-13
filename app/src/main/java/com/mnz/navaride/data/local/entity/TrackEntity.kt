@@ -1,9 +1,13 @@
 package com.mnz.navaride.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "tracks")
+@Entity(
+    tableName = "tracks",
+    indices = [Index(value = ["sourceId", "contentUri"], unique = true)]
+)
 data class TrackEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,
