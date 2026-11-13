@@ -1,5 +1,12 @@
 package com.mnz.navaride.ui.navigation
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.mnz.navaride.domain.model.SourceType
+import com.mnz.navaride.domain.model.Track
+import com.mnz.navaride.media.deletion.DeleteTrackResult
+import com.mnz.navaride.ui.components.ConfirmDeleteDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -82,6 +89,49 @@ fun MainNavigationRoot(
     val allTracks by appContainer.trackRepository.observeAllTracks().collectAsState(initial = emptyList())
     val scanProgress by appContainer.mediaStoreScanner.scanProgress.collectAsState()
 
+    var pendingDelete by remember { mutableStateOf<Track?>(null) }
+    var consentTrack by remember { mutableStateOf<Track?>(null) }
+
+    fun removeFromPlayerQueue(track: Track) {
+        val idx = queue.indexOfFirst { it.contentUri == track.contentUri }
+        if (idx >= 0) appContainer.playbackController.removeFromQueue(idx)
+    }
+
+    val consentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val track = consentTrack
+        consentTrack = null
+        if (track != null && result.resultCode == Activity.RESULT_OK) {
+            scope.launch {
+                appContainer.trackDeletionManager.onSystemConsentGranted(track.id)
+                removeFromPlayerQueue(track)
+            }
+        }
+    }
+
+    pendingDelete?.let { track ->
+        ConfirmDeleteDialog(
+            itemName = track.title.ifEmpty { track.displayName },
+            onConfirm = {
+                pendingDelete = null
+                scope.launch {
+                    when (val r = appContainer.trackDeletionManager.deleteTrack(track)) {
+                        is DeleteTrackResult.Deleted -> removeFromPlayerQueue(track)
+                        is DeleteTrackResult.RequiresUserConsent -> {
+                            consentTrack = track
+                            consentLauncher.launch(r.intentSenderRequest)
+                        }
+                        is DeleteTrackResult.Error -> Unit
+                    }
+                }
+            },
+            onDismiss = { pendingDelete = null }
+        )
+    }
+
+    val currentTrack = queue.getOrNull(currentIndex)
+
     Row(modifier = modifier.fillMaxSize()) {
         NavigationRail(
             modifier = Modifier.fillMaxHeight()
@@ -125,7 +175,9 @@ fun MainNavigationRoot(
                             }
                             appContainer.playbackController.setRepeatMode(nextMode)
                         },
-                        onDeleteClick = null,
+                        onDeleteClick = currentTrack
+                            ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
+                            ?.let { t -> { pendingDelete = t } },
                         onOpenQueue = { selectedTab = NavTab.QUEUE }
                     )
                 }
@@ -134,13 +186,11 @@ fun MainNavigationRoot(
                         tracks = allTracks,
                         onTrackClick = { track -> appContainer.playbackController.playTrack(track) },
                         onFavoriteToggle = { track ->
-                            // toggle favorite
-                        },
-                        onDeleteTrack = { track ->
                             scope.launch {
-                                appContainer.trackDeletionManager.deleteTrack(track)
+                                appContainer.trackRepository.setFavorite(track.id, !track.isFavorite)
                             }
                         },
+                        onDeleteTrack = { track -> pendingDelete = track },
                         permissionState = permissionState,
                         onRequestPermission = onRequestPermission,
                         onOpenSettings = onOpenSettings,
