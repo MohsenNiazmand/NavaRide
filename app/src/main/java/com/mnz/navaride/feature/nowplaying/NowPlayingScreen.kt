@@ -12,6 +12,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import com.mnz.navaride.domain.playback.PlayOrderMode
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -58,8 +67,7 @@ fun NowPlayingScreen(
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSeekTo: (Long) -> Unit,
-    onShuffleToggle: () -> Unit,
-    onRepeatToggle: () -> Unit,
+    onPlayOrderClick: () -> Unit,
     onFavoriteToggle: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -213,16 +221,37 @@ fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Shuffle
+                // Play order: normal -> shuffle -> repeat one
+                val orderMode = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode)
                 IconButton(
-                    onClick = onShuffleToggle,
-                    modifier = Modifier.size(52.dp)
+                    onClick = onPlayOrderClick,
+                    modifier = Modifier.size(56.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Shuffle,
-                        contentDescription = stringResource(R.string.action_shuffle),
-                        tint = if (playbackState.shuffleMode) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    AnimatedContent(
+                        targetState = orderMode,
+                        transitionSpec = {
+                            (fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f)) togetherWith
+                                (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.6f))
+                        },
+                        label = "playOrder"
+                    ) { mode ->
+                        Icon(
+                            imageVector = when (mode) {
+                                PlayOrderMode.NORMAL -> Icons.AutoMirrored.Filled.PlaylistPlay
+                                PlayOrderMode.SHUFFLE -> Icons.Default.Shuffle
+                                PlayOrderMode.REPEAT_ONE -> Icons.Default.RepeatOne
+                            },
+                            contentDescription = stringResource(
+                                when (mode) {
+                                    PlayOrderMode.NORMAL -> R.string.play_order_normal
+                                    PlayOrderMode.SHUFFLE -> R.string.play_order_shuffle
+                                    PlayOrderMode.REPEAT_ONE -> R.string.play_order_repeat_one
+                                }
+                            ),
+                            tint = if (mode == PlayOrderMode.NORMAL) MaterialTheme.colorScheme.onSurfaceVariant else NavaCyan,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                 }
 
                 // Previous (Large 60dp)
@@ -263,22 +292,6 @@ fun NowPlayingScreen(
                         imageVector = Icons.Default.SkipNext,
                         contentDescription = stringResource(R.string.action_next),
                         tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                // Repeat
-                IconButton(
-                    onClick = onRepeatToggle,
-                    modifier = Modifier.size(52.dp)
-                ) {
-                    val repeatIcon = when (playbackState.repeatMode) {
-                        RepeatMode.ONE -> Icons.Default.RepeatOne
-                        else -> Icons.Default.Repeat
-                    }
-                    Icon(
-                        imageVector = repeatIcon,
-                        contentDescription = stringResource(R.string.action_repeat),
-                        tint = if (playbackState.repeatMode != RepeatMode.OFF) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

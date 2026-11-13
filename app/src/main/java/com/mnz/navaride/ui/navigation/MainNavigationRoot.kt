@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.mnz.navaride.PermissionState
 import com.mnz.navaride.R
 import com.mnz.navaride.app.AppContainer
-import com.mnz.navaride.domain.playback.RepeatMode
+import com.mnz.navaride.domain.playback.PlayOrderMode
 import com.mnz.navaride.feature.bluetooth.BluetoothScreen
 import com.mnz.navaride.feature.equalizer.EqualizerScreen
 import com.mnz.navaride.feature.library.LibraryScreen
@@ -165,16 +165,10 @@ fun MainNavigationRoot(
                         onSkipNext = { appContainer.playbackController.skipToNext() },
                         onSkipPrevious = { appContainer.playbackController.skipToPrevious() },
                         onSeekTo = { pos -> appContainer.playbackController.seekTo(pos) },
-                        onShuffleToggle = {
-                            appContainer.playbackController.setShuffle(!playbackState.shuffleMode)
-                        },
-                        onRepeatToggle = {
-                            val nextMode = when (playbackState.repeatMode) {
-                                RepeatMode.OFF -> RepeatMode.ALL
-                                RepeatMode.ALL -> RepeatMode.ONE
-                                RepeatMode.ONE -> RepeatMode.OFF
-                            }
-                            appContainer.playbackController.setRepeatMode(nextMode)
+                        onPlayOrderClick = {
+                            val next = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode).next()
+                            appContainer.playbackController.setShuffle(next.shuffle)
+                            appContainer.playbackController.setRepeatMode(next.repeatMode)
                         },
                         onDeleteClick = currentTrack
                             ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }

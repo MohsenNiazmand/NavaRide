@@ -214,4 +214,7 @@
     <string name="theme_light">Light</string>
     <string name="state_now_playing">Now playing</string>
     <string name="state_paused">Paused</string>
+    <string name="play_order_normal">Play in list order</string>
+    <string name="play_order_shuffle">Shuffle</string>
+    <string name="play_order_repeat_one">Repeat one track</string>
 </resources>

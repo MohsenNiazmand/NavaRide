@@ -199,4 +199,7 @@
     <string name="theme_light">روشن</string>
     <string name="state_now_playing">در حال پخش</string>
     <string name="state_paused">متوقف</string>
+    <string name="play_order_normal">پخش به ترتیب لیست</string>
+    <string name="play_order_shuffle">پخش تصادفی</string>
+    <string name="play_order_repeat_one">تکرار یک آهنگ</string>
 </resources>
