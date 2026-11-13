@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import java.util.Locale
+import android.view.KeyEvent
+import com.mnz.navaride.vehicle.keys.VehicleAction
 import com.mnz.navaride.app.AppSettings
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -116,6 +118,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val controller = appContainer.playbackController
+            val handled = when (appContainer.vehicleInputAdapter.mapKeyEvent(event.keyCode, event)) {
+                VehicleAction.PLAY_PAUSE -> { controller.playPause(); true }
+                VehicleAction.NEXT -> { controller.skipToNext(); true }
+                VehicleAction.PREVIOUS -> { controller.skipToPrevious(); true }
+                else -> false
+            }
+            if (handled) return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onResume() {

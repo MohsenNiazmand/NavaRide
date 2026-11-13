@@ -12,6 +12,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -22,7 +24,8 @@ import com.mnz.navaride.vehicle.keys.VehicleAction
 
 @Composable
 fun VehicleKeysScreen(adapter: DefaultVehicleInputAdapter, onReset: () -> Unit) {
-    val effectiveMappings = adapter.getEffectiveMappings()
+    var refresh by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val effectiveMappings = androidx.compose.runtime.remember(refresh) { adapter.getEffectiveMappings() }
     val actionLabels = mapOf(
         VehicleAction.PLAY_PAUSE to stringResource(R.string.vehicle_key_play_pause),
         VehicleAction.NEXT to stringResource(R.string.vehicle_key_next),
@@ -72,7 +75,10 @@ fun VehicleKeysScreen(adapter: DefaultVehicleInputAdapter, onReset: () -> Unit) 
         }
 
         Button(
-            onClick = onReset,
+            onClick = {
+                onReset()
+                refresh++
+            },
             modifier = Modifier.padding(top = 16.dp)
         ) {
             Text(stringResource(R.string.vehicle_key_reset))

@@ -250,7 +250,7 @@ fun MainNavigationRoot(
                         )
                         SettingsSubScreen.VEHICLE_KEYS -> VehicleKeysScreen(
                             adapter = appContainer.vehicleInputAdapter as com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter,
-                            onReset = {}
+                            onReset = { appContainer.vehicleInputAdapter.resetMappings() }
                         )
                         SettingsSubScreen.ADVANCED_PLAYBACK -> AdvancedPlaybackScreen()
                         SettingsSubScreen.ONLINE_SERVICES -> OnlineServicesScreen()
