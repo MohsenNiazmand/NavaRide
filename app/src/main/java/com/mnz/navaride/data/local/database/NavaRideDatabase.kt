@@ -9,6 +9,7 @@ import com.mnz.navaride.data.local.entity.FolderRuleEntity
 import com.mnz.navaride.data.local.entity.PlaylistEntity
 import com.mnz.navaride.data.local.entity.PlaylistTrackEntity
 import com.mnz.navaride.data.local.entity.TrackEntity
+import com.mnz.navaride.playback.persistence.PlaybackQueueItemEntity
 import com.mnz.navaride.playback.persistence.PlaybackSnapshotEntity
 
 @Database(
@@ -17,7 +18,8 @@ import com.mnz.navaride.playback.persistence.PlaybackSnapshotEntity
         FolderRuleEntity::class,
         PlaylistEntity::class,
         PlaylistTrackEntity::class,
-        PlaybackSnapshotEntity::class
+        PlaybackSnapshotEntity::class,
+        PlaybackQueueItemEntity::class
     ],
     version = 4,
     exportSchema = true

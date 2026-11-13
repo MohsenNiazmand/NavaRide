@@ -157,12 +157,16 @@ fun MainNavigationRoot(
                         queueTracks = queue,
                         currentTrackIndex = currentIndex,
                         onTrackClick = { index ->
-                            if (queue.isNotEmpty()) {
-                                appContainer.playbackController.playTracks(queue, index)
-                            }
+                            appContainer.playbackController.seekToQueueItem(index)
                         },
                         onRemoveFromQueue = { index ->
                             appContainer.playbackController.removeFromQueue(index)
+                        },
+                        onMoveItem = { from, to ->
+                            appContainer.playbackController.moveQueueItem(from, to)
+                        },
+                        onClearQueue = {
+                            appContainer.playbackController.clearQueue()
                         }
                     )
                 }

@@ -1,8 +1,8 @@
 package com.mnz.navaride.playback.persistence
 
 import com.mnz.navaride.data.local.dao.PlaybackSnapshotDao
+import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.domain.playback.PlaybackState
-import com.mnz.navaride.domain.playback.RepeatMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -12,11 +12,12 @@ class PlaybackPersistenceManager(
 
     suspend fun saveSnapshot(
         state: PlaybackState,
+        queue: List<Track>,
         currentIndex: Int,
         lastSourceId: String = "internal_storage"
     ) = withContext(Dispatchers.IO) {
         val entity = PlaybackSnapshotEntity(
-            currentTrackUri = state.currentTrackUri,
+            currentTrackUri = state.currentTrackUri ?: queue.getOrNull(currentIndex)?.contentUri,
             positionMs = state.currentPositionMs,
             currentIndex = currentIndex,
             shuffleEnabled = state.shuffleMode,
@@ -24,15 +25,27 @@ class PlaybackPersistenceManager(
             lastSourceId = lastSourceId,
             updatedAt = System.currentTimeMillis()
         )
-        snapshotDao.saveSnapshot(entity)
+        val queueItems = queue.mapIndexed { index, track ->
+            PlaybackQueueItemEntity(
+                queueIndex = index,
+                trackUri = track.contentUri,
+                sourceId = track.sourceId
+            )
+        }
+        snapshotDao.saveSnapshotWithQueue(entity, queueItems)
     }
 
     suspend fun updatePositionCheckpoint(positionMs: Long) = withContext(Dispatchers.IO) {
-        snapshotDao.updatePosition(positionMs, System.currentTimeMillis())
+        if (positionMs > 0) {
+            snapshotDao.updatePosition(positionMs, System.currentTimeMillis())
+        }
     }
 
     suspend fun loadSnapshot(): PlaybackSnapshotEntity? = withContext(Dispatchers.IO) {
         snapshotDao.getSnapshot()
     }
-}
 
+    suspend fun loadQueueItems(): List<PlaybackQueueItemEntity> = withContext(Dispatchers.IO) {
+        snapshotDao.getQueueItems()
+    }
+}

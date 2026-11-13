@@ -56,7 +56,12 @@ class AppContainer(private val context: Context) {
     }
 
     val playbackController: PlaybackController by lazy {
-        Media3PlaybackController(context, appScope)
+        Media3PlaybackController(
+            context = context,
+            coroutineScope = appScope,
+            persistenceManager = playbackPersistenceManager,
+            trackRepository = trackRepository
+        )
     }
 
     val mediaSourceRepository: MediaSourceRepository by lazy {

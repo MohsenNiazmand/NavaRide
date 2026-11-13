@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
+import com.mnz.navaride.playback.persistence.PlaybackQueueItemEntity
 import com.mnz.navaride.playback.persistence.PlaybackSnapshotEntity
 
 @Dao
@@ -17,5 +19,22 @@ interface PlaybackSnapshotDao {
 
     @Query("UPDATE playback_snapshot SET positionMs = :positionMs, updatedAt = :timestamp WHERE id = 1")
     fun updatePosition(positionMs: Long, timestamp: Long): Int
-}
 
+    @Query("SELECT * FROM playback_queue_items ORDER BY queueIndex ASC")
+    fun getQueueItems(): List<PlaybackQueueItemEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertQueueItems(items: List<PlaybackQueueItemEntity>)
+
+    @Query("DELETE FROM playback_queue_items")
+    fun clearQueueItems()
+
+    @Transaction
+    fun saveSnapshotWithQueue(snapshot: PlaybackSnapshotEntity, queueItems: List<PlaybackQueueItemEntity>) {
+        saveSnapshot(snapshot)
+        clearQueueItems()
+        if (queueItems.isNotEmpty()) {
+            insertQueueItems(queueItems)
+        }
+    }
+}

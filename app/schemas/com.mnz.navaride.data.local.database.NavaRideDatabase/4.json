@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "d45a30be98d56da3a3404cd3f188295e",
+    "identityHash": "73c904a8caf97e824d42a80b0813ad71",
     "entities": [
       {
         "tableName": "tracks",
@@ -349,12 +349,44 @@
         },
         "indices": [],
         "foreignKeys": []
+      },
+      {
+        "tableName": "playback_queue_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`queueIndex` INTEGER NOT NULL, `trackUri` TEXT NOT NULL, `sourceId` TEXT NOT NULL, PRIMARY KEY(`queueIndex`))",
+        "fields": [
+          {
+            "fieldPath": "queueIndex",
+            "columnName": "queueIndex",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trackUri",
+            "columnName": "trackUri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceId",
+            "columnName": "sourceId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "queueIndex"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd45a30be98d56da3a3404cd3f188295e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '73c904a8caf97e824d42a80b0813ad71')"
     ]
   }
 }

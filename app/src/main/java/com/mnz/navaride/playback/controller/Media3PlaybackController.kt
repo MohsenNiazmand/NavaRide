@@ -13,6 +13,8 @@ import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
+import com.mnz.navaride.domain.repository.TrackRepository
+import com.mnz.navaride.playback.persistence.PlaybackPersistenceManager
 import com.mnz.navaride.playback.service.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -27,7 +30,9 @@ import kotlinx.coroutines.launch
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class Media3PlaybackController(
     private val context: Context,
-    private val coroutineScope: CoroutineScope
+    private val coroutineScope: CoroutineScope,
+    private val persistenceManager: PlaybackPersistenceManager? = null,
+    private val trackRepository: TrackRepository? = null
 ) : PlaybackController {
 
     private val _playbackState = MutableStateFlow(PlaybackState())
@@ -43,6 +48,9 @@ class Media3PlaybackController(
     private var mediaController: MediaController? = null
     private var progressUpdateJob: Job? = null
 
+    private var playCountIncrementedForCurrentTrack = false
+    private var consecutiveErrorCount = 0
+
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             updateStateFromPlayer(player)
@@ -51,10 +59,25 @@ class Media3PlaybackController(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val controller = mediaController ?: return
             _currentIndex.update { controller.currentMediaItemIndex }
+            playCountIncrementedForCurrentTrack = false
+            saveSnapshot()
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            consecutiveErrorCount++
             _playbackState.update { it.copy(errorMessage = error.localizedMessage) }
+
+            if (consecutiveErrorCount < 3 && hasNextMediaItem()) {
+                skipToNext()
+            } else {
+                pause()
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackStateInt: Int) {
+            if (playbackStateInt == Player.STATE_READY) {
+                consecutiveErrorCount = 0
+            }
         }
     }
 
@@ -76,10 +99,15 @@ class Media3PlaybackController(
                 controller.addListener(playerListener)
                 updateStateFromPlayer(controller)
                 startProgressTracker()
+                restoreSession()
             } catch (e: Exception) {
                 _playbackState.update { it.copy(errorMessage = e.localizedMessage) }
             }
         }, MoreExecutors.directExecutor())
+    }
+
+    private fun hasNextMediaItem(): Boolean {
+        return mediaController?.hasNextMediaItem() == true || _currentIndex.value < _queue.value.size - 1
     }
 
     private fun updateStateFromPlayer(player: Player) {
@@ -115,14 +143,31 @@ class Media3PlaybackController(
     private fun startProgressTracker() {
         progressUpdateJob?.cancel()
         progressUpdateJob = coroutineScope.launch {
+            var tickCounter = 0
             while (isActive) {
                 val controller = mediaController
                 if (controller != null && controller.isPlaying) {
+                    val pos = controller.currentPosition.coerceAtLeast(0L)
+                    val dur = controller.duration.coerceAtLeast(0L)
+
                     _playbackState.update {
                         it.copy(
-                            currentPositionMs = controller.currentPosition.coerceAtLeast(0L),
-                            durationMs = controller.duration.coerceAtLeast(0L)
+                            currentPositionMs = pos,
+                            durationMs = dur
                         )
+                    }
+
+                    // Increment play count if threshold passed (30s or 50% of track)
+                    if (!playCountIncrementedForCurrentTrack && (pos >= 30_000L || (dur > 0 && pos >= dur / 2))) {
+                        playCountIncrementedForCurrentTrack = true
+                        incrementCurrentTrackPlayCount()
+                    }
+
+                    // Periodic position checkpoint every 10 seconds (20 ticks of 500ms)
+                    tickCounter++
+                    if (tickCounter >= 20) {
+                        tickCounter = 0
+                        persistenceManager?.updatePositionCheckpoint(pos)
                     }
                 }
                 delay(500)
@@ -130,33 +175,94 @@ class Media3PlaybackController(
         }
     }
 
+    private fun incrementCurrentTrackPlayCount() {
+        val currentTrack = _queue.value.getOrNull(_currentIndex.value) ?: return
+        coroutineScope.launch {
+            trackRepository?.incrementPlayCount(currentTrack.id)
+        }
+    }
+
+    private fun saveSnapshot() {
+        val pm = persistenceManager ?: return
+        val state = _playbackState.value
+        val queueList = _queue.value
+        val index = _currentIndex.value
+        coroutineScope.launch {
+            pm.saveSnapshot(state, queueList, index)
+        }
+    }
+
+    override fun restoreSession() {
+        val pm = persistenceManager ?: return
+        val repo = trackRepository ?: return
+        coroutineScope.launch {
+            val snapshot = pm.loadSnapshot() ?: return@launch
+            val queueItems = pm.loadQueueItems()
+            if (queueItems.isEmpty()) return@launch
+
+            val allTracks = repo.observeAllTracks().firstOrNull() ?: emptyList()
+            val trackMap = allTracks.associateBy { it.contentUri }
+
+            val restoredQueue = queueItems.mapNotNull { item -> trackMap[item.trackUri] }
+            if (restoredQueue.isEmpty()) return@launch
+
+            val restoredIndex = snapshot.currentIndex.coerceIn(restoredQueue.indices)
+            val restoredPosition = snapshot.positionMs
+
+            _queue.value = restoredQueue
+            _currentIndex.value = restoredIndex
+
+            val controller = mediaController ?: return@launch
+            val mediaItems = restoredQueue.map { it.toMediaItem() }
+
+            controller.setMediaItems(mediaItems, restoredIndex, restoredPosition)
+            controller.prepare()
+        }
+    }
+
     override fun play() {
         mediaController?.play()
+        saveSnapshot()
     }
 
     override fun pause() {
         mediaController?.pause()
+        saveSnapshot()
     }
 
     override fun playPause() {
         val controller = mediaController ?: return
         if (controller.isPlaying) controller.pause() else controller.play()
+        saveSnapshot()
     }
 
     override fun stop() {
         mediaController?.stop()
+        saveSnapshot()
     }
 
     override fun seekTo(positionMs: Long) {
         mediaController?.seekTo(positionMs)
+        saveSnapshot()
+    }
+
+    override fun seekToQueueItem(index: Int, positionMs: Long) {
+        val controller = mediaController ?: return
+        if (index in _queue.value.indices) {
+            _currentIndex.value = index
+            controller.seekTo(index, positionMs)
+            saveSnapshot()
+        }
     }
 
     override fun skipToNext() {
         mediaController?.seekToNextMediaItem()
+        saveSnapshot()
     }
 
     override fun skipToPrevious() {
         mediaController?.seekToPreviousMediaItem()
+        saveSnapshot()
     }
 
     override fun playTrack(track: Track) {
@@ -172,11 +278,13 @@ class Media3PlaybackController(
         controller.setMediaItems(mediaItems, startIndex, 0L)
         controller.prepare()
         controller.play()
+        saveSnapshot()
     }
 
     override fun addToQueue(track: Track) {
         _queue.update { it + track }
         mediaController?.addMediaItem(track.toMediaItem())
+        saveSnapshot()
     }
 
     override fun playNext(track: Track) {
@@ -185,12 +293,14 @@ class Media3PlaybackController(
             list.toMutableList().apply { add(nextIdx, track) }
         }
         mediaController?.addMediaItem(nextIdx, track.toMediaItem())
+        saveSnapshot()
     }
 
     override fun removeFromQueue(index: Int) {
         if (index in _queue.value.indices) {
             _queue.update { list -> list.filterIndexed { i, _ -> i != index } }
             mediaController?.removeMediaItem(index)
+            saveSnapshot()
         }
     }
 
@@ -201,6 +311,7 @@ class Media3PlaybackController(
             list.add(toIndex, item)
             _queue.value = list
             mediaController?.moveMediaItem(fromIndex, toIndex)
+            saveSnapshot()
         }
     }
 
@@ -209,10 +320,12 @@ class Media3PlaybackController(
         _currentIndex.value = 0
         mediaController?.clearMediaItems()
         mediaController?.stop()
+        saveSnapshot()
     }
 
     override fun setShuffle(enabled: Boolean) {
         mediaController?.shuffleModeEnabled = enabled
+        saveSnapshot()
     }
 
     override fun setRepeatMode(repeatMode: RepeatMode) {
@@ -222,6 +335,7 @@ class Media3PlaybackController(
             RepeatMode.ALL -> Player.REPEAT_MODE_ALL
         }
         mediaController?.repeatMode = mode
+        saveSnapshot()
     }
 
     override fun release() {
@@ -237,6 +351,9 @@ class Media3PlaybackController(
             .setTitle(title.ifEmpty { displayName })
             .setArtist(artist)
             .setAlbumTitle(album)
+            .setAlbumArtist(albumArtist)
+            .setTrackNumber(trackNumber)
+            .setGenre(genre)
             .build()
 
         return MediaItem.Builder()

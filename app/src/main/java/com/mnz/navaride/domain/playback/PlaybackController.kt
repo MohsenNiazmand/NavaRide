@@ -13,6 +13,7 @@ interface PlaybackController {
     fun playPause()
     fun stop()
     fun seekTo(positionMs: Long)
+    fun seekToQueueItem(index: Int, positionMs: Long = 0L)
     fun skipToNext()
     fun skipToPrevious()
     fun playTrack(track: Track)
@@ -24,5 +25,6 @@ interface PlaybackController {
     fun clearQueue()
     fun setShuffle(enabled: Boolean)
     fun setRepeatMode(repeatMode: RepeatMode)
+    fun restoreSession()
     fun release()
 }
