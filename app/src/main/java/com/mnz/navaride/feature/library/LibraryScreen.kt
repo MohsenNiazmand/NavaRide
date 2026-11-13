@@ -57,6 +57,8 @@ enum class LibraryTab {
 fun LibraryScreen(
     tracks: List<Track>,
     onTrackClick: (tracks: List<Track>, index: Int) -> Unit,
+    currentTrackUri: String? = null,
+    isPlaying: Boolean = false,
     onFavoriteToggle: (Track) -> Unit,
     onDeleteTrack: ((Track) -> Unit)? = null,
     permissionState: PermissionState = PermissionState.GRANTED,
@@ -259,7 +261,14 @@ fun LibraryScreen(
                 }
             )
         } else {
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            androidx.compose.runtime.LaunchedEffect(currentTrackUri) {
+                val idx = filteredTracks.indexOfFirst { it.contentUri == currentTrackUri }
+                val visible = listState.layoutInfo.visibleItemsInfo
+                if (idx >= 0 && visible.none { it.index == idx }) listState.animateScrollToItem(idx)
+            }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 4.dp)
             ) {
@@ -270,6 +279,8 @@ fun LibraryScreen(
                     TrackListItem(
                         track = track,
                         onClick = { onTrackClick(filteredTracks, index) },
+                        isCurrent = track.contentUri == currentTrackUri,
+                        isPlaying = isPlaying,
                         onFavoriteToggle = { onFavoriteToggle(track) },
                         onDeleteClick = onDeleteTrack?.let { { it(track) } }
                     )

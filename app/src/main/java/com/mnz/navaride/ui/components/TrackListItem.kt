@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,16 +38,32 @@ fun TrackListItem(
     onClick: () -> Unit,
     onFavoriteToggle: () -> Unit,
     onDeleteClick: (() -> Unit)? = null,
+    isCurrent: Boolean = false,
+    isPlaying: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
+            .background(
+                if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else androidx.compose.ui.graphics.Color.Transparent
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier
+                .padding(end = 8.dp)
+                .width(4.dp)
+                .height(40.dp)
+                .background(
+                    if (isCurrent) MaterialTheme.colorScheme.primary
+                    else androidx.compose.ui.graphics.Color.Transparent
+                )
+        )
         // Thumbnail placeholder
         Box(
             modifier = Modifier
@@ -52,11 +72,21 @@ fun TrackListItem(
                 .background(NavaSurface),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = track.title.take(1).uppercase(),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            if (isCurrent) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Default.GraphicEq else Icons.Default.Pause,
+                    contentDescription = stringResource(
+                        if (isPlaying) R.string.state_now_playing else R.string.state_paused
+                    ),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Text(
+                    text = track.title.take(1).uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(12.dp))
@@ -68,9 +98,10 @@ fun TrackListItem(
             Text(
                 text = track.title.ifEmpty { track.displayName },
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.Bold else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface
+                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = track.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },

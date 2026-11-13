@@ -188,6 +188,8 @@ fun MainNavigationRoot(
                 NavTab.LIBRARY -> {
                     LibraryScreen(
                         tracks = allTracks,
+                        currentTrackUri = playbackState.currentTrackUri,
+                        isPlaying = playbackState.isPlaying,
                         onTrackClick = { list, index -> appContainer.playbackController.playTracks(list, index) },
                         onFavoriteToggle = { track ->
                             scope.launch {

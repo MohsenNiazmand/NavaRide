@@ -198,4 +198,6 @@
     <string name="theme_system">سیستم</string>
     <string name="theme_dark">تیره</string>
     <string name="theme_light">روشن</string>
+    <string name="state_now_playing">در حال پخش</string>
+    <string name="state_paused">متوقف</string>
 </resources>
