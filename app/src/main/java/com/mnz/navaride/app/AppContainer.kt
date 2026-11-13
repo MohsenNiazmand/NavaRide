@@ -10,6 +10,7 @@ import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.repository.MediaSourceRepository
 import com.mnz.navaride.domain.repository.PlaylistRepository
 import com.mnz.navaride.domain.repository.TrackRepository
+import com.mnz.navaride.media.deletion.TrackDeletionManager
 import com.mnz.navaride.media.scanner.MediaStoreScanner
 import com.mnz.navaride.media.source.StorageMediaSourceManager
 import com.mnz.navaride.playback.controller.Media3PlaybackController
@@ -55,5 +56,9 @@ class AppContainer(private val context: Context) {
 
     val playbackPersistenceManager: PlaybackPersistenceManager by lazy {
         PlaybackPersistenceManager(database.playbackSnapshotDao())
+    }
+
+    val trackDeletionManager: TrackDeletionManager by lazy {
+        TrackDeletionManager(context, trackRepository)
     }
 }
