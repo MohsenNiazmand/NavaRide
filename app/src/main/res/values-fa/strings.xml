@@ -214,4 +214,8 @@
     <string name="exit_press_back_again">برای خروج، دوباره بازگشت را بزنید</string>
     <string name="search_hint">جست‌وجوی آهنگ، هنرمند، آلبوم</string>
     <string name="action_clear_search">پاک کردن جست‌وجو</string>
+    <string name="settings_appearance_desc">زبان و پوسته</string>
+    <string name="settings_driving_desc">تایمر خواب و گزینه‌های نمایش</string>
+    <string name="settings_startup_desc">رفتار برنامه هنگام شروع</string>
+    <string name="settings_keys_desc">نگاشت کلیدهای رسانه و فرمان</string>
 </resources>

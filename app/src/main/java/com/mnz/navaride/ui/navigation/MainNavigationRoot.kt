@@ -10,6 +10,15 @@ import com.mnz.navaride.ui.components.ConfirmDeleteDialog
 import com.mnz.navaride.feature.settings.AppearanceScreen
 import com.mnz.navaride.ui.theme.AppTheme
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -332,44 +341,76 @@ fun MainNavigationRoot(
     }
 }
 
+private data class SettingsEntry(
+    val target: SettingsSubScreen,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val titleRes: Int,
+    val descRes: Int
+)
+
 @Composable
 fun SettingsMenu(
     onNavigate: (SettingsSubScreen) -> Unit
 ) {
+    val entries = listOf(
+        SettingsEntry(SettingsSubScreen.APPEARANCE, Icons.Default.Palette, R.string.appearance_title, R.string.settings_appearance_desc),
+        SettingsEntry(SettingsSubScreen.DRIVING_UX, Icons.Default.DirectionsCar, R.string.driving_ux_title, R.string.settings_driving_desc),
+        SettingsEntry(SettingsSubScreen.STARTUP, Icons.Default.PowerSettingsNew, R.string.startup_settings_title, R.string.settings_startup_desc),
+        SettingsEntry(SettingsSubScreen.VEHICLE_KEYS, Icons.Default.Keyboard, R.string.vehicle_keys_title, R.string.settings_keys_desc)
+    )
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp)
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 20.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
     ) {
         item {
             Text(
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = 6.dp),
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.appearance_title)) },
-                modifier = Modifier.clickable { onNavigate(SettingsSubScreen.APPEARANCE) }
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.driving_ux_title)) },
-                modifier = Modifier.clickable { onNavigate(SettingsSubScreen.DRIVING_UX) }
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.startup_settings_title)) },
-                modifier = Modifier.clickable { onNavigate(SettingsSubScreen.STARTUP) }
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.vehicle_keys_title)) },
-                modifier = Modifier.clickable { onNavigate(SettingsSubScreen.VEHICLE_KEYS) }
-            )
+        items(entries.size) { i ->
+            val e = entries[i]
+            androidx.compose.material3.Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .androidx_clip(20.dp)
+                    .clickable { onNavigate(e.target) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f), androidx.compose.foundation.shape.CircleShape),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        Icon(e.icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(30.dp))
+                    }
+                    Spacer(Modifier.width(20.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(e.titleRes), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(e.descRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
+
+private fun Modifier.androidx_clip(radius: androidx.compose.ui.unit.Dp): Modifier =
+    this.clip(androidx.compose.foundation.shape.RoundedCornerShape(radius))

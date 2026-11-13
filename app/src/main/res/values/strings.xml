@@ -229,4 +229,8 @@
     <string name="exit_press_back_again">Press back again to exit</string>
     <string name="search_hint">Search songs, artists, albums</string>
     <string name="action_clear_search">Clear search</string>
+    <string name="settings_appearance_desc">Language and theme</string>
+    <string name="settings_driving_desc">Sleep timer and display options</string>
+    <string name="settings_startup_desc">What happens when the app starts</string>
+    <string name="settings_keys_desc">Media and steering wheel key mapping</string>
 </resources>

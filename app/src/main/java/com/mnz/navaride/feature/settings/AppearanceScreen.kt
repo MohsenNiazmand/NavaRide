@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,7 +37,7 @@ fun AppearanceScreen(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 16.dp)
         )
-        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleLarge)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(vertical = 8.dp)
@@ -49,7 +50,8 @@ fun AppearanceScreen(
                 FilterChip(
                     selected = languageTag == tag,
                     onClick = { onLanguageChange(tag) },
-                    label = { Text(stringResource(label)) }
+                    modifier = Modifier.height(56.dp),
+                    label = { Text(stringResource(label), style = MaterialTheme.typography.titleMedium) }
                 )
             }
         }
@@ -70,7 +72,8 @@ fun AppearanceScreen(
                 FilterChip(
                     selected = theme == t,
                     onClick = { onThemeChange(t) },
-                    label = { Text(stringResource(label)) }
+                    modifier = Modifier.height(56.dp),
+                    label = { Text(stringResource(label), style = MaterialTheme.typography.titleMedium) }
                 )
             }
         }
