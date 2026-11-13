@@ -217,4 +217,10 @@
     <string name="play_order_normal">Play in list order</string>
     <string name="play_order_shuffle">Shuffle</string>
     <string name="play_order_repeat_one">Repeat one track</string>
+    <string name="action_play_all">Play all</string>
+    <string name="action_back">Back</string>
+    <plurals name="library_track_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
 </resources>

@@ -13,7 +13,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import com.mnz.navaride.ui.components.ArtworkImage
+import com.mnz.navaride.ui.theme.NavaSurface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -68,8 +80,9 @@ fun LibraryScreen(
     onRescan: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
-    var searchQuery by remember { mutableStateOf("") }
+    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var openedGroupKey by rememberSaveable { mutableStateOf<String?>(null) }
 
     val tabs = listOf(
         stringResource(R.string.tab_songs),
@@ -78,22 +91,36 @@ fun LibraryScreen(
         stringResource(R.string.nav_favorites)
     )
 
-    val filteredTracks = remember(tracks, selectedTabIndex, searchQuery) {
-        val baseList = when (selectedTabIndex) {
-            3 -> tracks.filter { it.isFavorite }
-            else -> tracks
-        }
-        if (searchQuery.isBlank()) {
-            baseList
-        } else {
-            val q = searchQuery.trim().lowercase()
-            baseList.filter {
-                it.title.lowercase().contains(q) ||
-                it.artist.lowercase().contains(q) ||
-                it.album.lowercase().contains(q)
-            }
-        }
+    val artistGroups = remember(tracks) { groupByArtist(tracks) }
+    val albumGroups = remember(tracks) { groupByAlbum(tracks) }
+    val query = searchQuery.trim().lowercase()
+
+    fun List<Track>.matching(): List<Track> = if (query.isEmpty()) this else filter {
+        it.title.lowercase().contains(query) ||
+            it.artist.lowercase().contains(query) ||
+            it.album.lowercase().contains(query) ||
+            it.displayName.lowercase().contains(query)
     }
+
+    val groupSource = when (selectedTabIndex) {
+        1 -> artistGroups
+        2 -> albumGroups
+        else -> emptyList()
+    }
+    val openedGroup = groupSource.firstOrNull { it.key == openedGroupKey }
+
+    // Tracks shown as rows (null while a group list is shown instead)
+    val filteredTracks: List<Track>? = when {
+        selectedTabIndex == 0 -> tracks.matching()
+        selectedTabIndex == 3 -> tracks.filter { it.isFavorite }.matching()
+        openedGroup != null -> openedGroup.tracks.matching()
+        else -> null
+    }
+    val visibleGroups: List<LibraryGroup> = if (filteredTracks == null) {
+        groupSource.filter { query.isEmpty() || (it.name ?: "").lowercase().contains(query) }
+    } else emptyList()
+
+    BackHandler(enabled = openedGroup != null) { openedGroupKey = null }
 
     Column(
         modifier = modifier
@@ -243,7 +270,10 @@ fun LibraryScreen(
             tabs.forEachIndexed { index, title ->
                 Tab(
                     selected = selectedTabIndex == index,
-                    onClick = { selectedTabIndex = index },
+                    onClick = {
+                        selectedTabIndex = index
+                        openedGroupKey = null
+                    },
                     text = { Text(title, style = MaterialTheme.typography.titleMedium) }
                 )
             }
@@ -251,8 +281,46 @@ fun LibraryScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // List
-        if (filteredTracks.isEmpty()) {
+        if (openedGroup != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { openedGroupKey = null }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back)
+                    )
+                }
+                Text(
+                    text = openedGroup.name ?: stringResource(
+                        if (selectedTabIndex == 1) R.string.label_unknown_artist else R.string.label_unknown_album
+                    ),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = { onTrackClick(openedGroup.tracks, 0) },
+                    enabled = openedGroup.tracks.isNotEmpty()
+                ) {
+                    Text(stringResource(R.string.action_play_all))
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        val listState = rememberLazyListState()
+        val rows = filteredTracks
+        if (rows != null) {
+            LaunchedEffect(currentTrackUri) {
+                val idx = rows.indexOfFirst { it.contentUri == currentTrackUri }
+                val visible = listState.layoutInfo.visibleItemsInfo
+                if (idx >= 0 && visible.none { it.index == idx }) listState.animateScrollToItem(idx)
+            }
+        }
+
+        if (rows != null && rows.isEmpty() || rows == null && visibleGroups.isEmpty()) {
             EmptyState(
                 message = if (selectedTabIndex == 3) {
                     stringResource(R.string.state_empty_favorites)
@@ -261,31 +329,83 @@ fun LibraryScreen(
                 }
             )
         } else {
-            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-            androidx.compose.runtime.LaunchedEffect(currentTrackUri) {
-                val idx = filteredTracks.indexOfFirst { it.contentUri == currentTrackUri }
-                val visible = listState.layoutInfo.visibleItemsInfo
-                if (idx >= 0 && visible.none { it.index == idx }) listState.animateScrollToItem(idx)
-            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(vertical = 4.dp)
             ) {
-                itemsIndexed(
-                    items = filteredTracks,
-                    key = { _, t -> t.id }
-                ) { index, track ->
-                    TrackListItem(
-                        track = track,
-                        onClick = { onTrackClick(filteredTracks, index) },
-                        isCurrent = track.contentUri == currentTrackUri,
-                        isPlaying = isPlaying,
-                        onFavoriteToggle = { onFavoriteToggle(track) },
-                        onDeleteClick = onDeleteTrack?.let { { it(track) } }
-                    )
+                if (rows != null) {
+                    itemsIndexed(
+                        items = rows,
+                        key = { _, t -> t.id }
+                    ) { index, track ->
+                        TrackListItem(
+                            track = track,
+                            onClick = { onTrackClick(rows, index) },
+                            isCurrent = track.contentUri == currentTrackUri,
+                            isPlaying = isPlaying,
+                            onFavoriteToggle = { onFavoriteToggle(track) },
+                            onDeleteClick = onDeleteTrack?.let { { it(track) } }
+                        )
+                    }
+                } else {
+                    items(items = visibleGroups, key = { it.key }) { group ->
+                        GroupRow(
+                            group = group,
+                            unknownLabel = stringResource(
+                                if (selectedTabIndex == 1) R.string.label_unknown_artist else R.string.label_unknown_album
+                            ),
+                            onClick = { openedGroupKey = group.key }
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GroupRow(group: LibraryGroup, unknownLabel: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ArtworkImage(
+            contentUri = group.tracks.firstOrNull()?.contentUri,
+            sizePx = 128,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(NavaSurface)
+        ) {
+            Text(
+                text = (group.name ?: unknownLabel).take(1).uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = group.name ?: unknownLabel,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = listOfNotNull(
+                    group.subtitle,
+                    pluralStringResource(R.plurals.library_track_count, group.tracks.size, group.tracks.size)
+                ).joinToString(" • "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
