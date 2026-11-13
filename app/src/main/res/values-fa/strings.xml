@@ -212,4 +212,6 @@
     <string name="bluetooth_grant_permission">اعطای مجوز بلوتوث</string>
     <string name="bluetooth_turn_on">روشن کردن بلوتوث</string>
     <string name="exit_press_back_again">برای خروج، دوباره بازگشت را بزنید</string>
+    <string name="search_hint">جست‌وجوی آهنگ، هنرمند، آلبوم</string>
+    <string name="action_clear_search">پاک کردن جست‌وجو</string>
 </resources>

@@ -18,6 +18,14 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +47,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -245,14 +251,24 @@ fun LibraryScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
-                modifier = Modifier.weight(1f),
-                placeholder = { Text(stringResource(R.string.label_playlist_name_hint)) },
+                modifier = Modifier.weight(1f).height(60.dp),
+                placeholder = { Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { onSearchChange("") }) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_search))
+                        }
+                    }
+                },
+                textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(30.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(
                 onClick = onRescan,
+                modifier = Modifier.size(56.dp),
                 enabled = !scanProgress.isScanning && permissionState == PermissionState.GRANTED
             ) {
                 Icon(
@@ -265,20 +281,32 @@ fun LibraryScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         // Navigation Tabs
-        TabRow(
-            selectedTabIndex = selectedTabIndex,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary
-        ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTabIndex == index,
-                    onClick = {
-                        onTabSelected(index)
-                        onOpenedGroupChange(null)
-                    },
-                    text = { Text(title, style = MaterialTheme.typography.titleMedium) }
-                )
+                val selected = selectedTabIndex == index
+                Box(
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.secondary.copy(alpha = 0.20f)
+                            else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
+                        )
+                        .clickable {
+                            onTabSelected(index)
+                            onOpenedGroupChange(null)
+                        }
+                        .padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) MaterialTheme.colorScheme.secondary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -343,12 +371,13 @@ fun LibraryScreen(
                 }
             )
         } else {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 4.dp)
-            ) {
-                if (rows != null) {
+            if (rows != null) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     itemsIndexed(
                         items = rows,
                         key = { _, t -> t.id }
@@ -362,13 +391,23 @@ fun LibraryScreen(
                             onDeleteClick = onDeleteTrack?.let { { it(track) } }
                         )
                     }
-                } else {
-                    items(items = visibleGroups, key = { it.key }) { group ->
-                        GroupRow(
+                }
+            } else {
+                val unknownLabel = stringResource(
+                    if (selectedTabIndex == 1) R.string.label_unknown_artist else R.string.label_unknown_album
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(190.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    gridItems(items = visibleGroups, key = { it.key }) { group ->
+                        GroupCard(
                             group = group,
-                            unknownLabel = stringResource(
-                                if (selectedTabIndex == 1) R.string.label_unknown_artist else R.string.label_unknown_album
-                            ),
+                            unknownLabel = unknownLabel,
+                            round = selectedTabIndex == 1,
                             onClick = { onOpenedGroupChange(group.key) }
                         )
                     }
@@ -379,47 +418,47 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun GroupRow(group: LibraryGroup, unknownLabel: String, onClick: () -> Unit) {
-    Row(
+private fun GroupCard(group: LibraryGroup, unknownLabel: String, round: Boolean, onClick: () -> Unit) {
+    val shape = if (round) CircleShape else RoundedCornerShape(18.dp)
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(8.dp),
+        horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start
     ) {
         ArtworkImage(
             contentUri = group.tracks.firstOrNull()?.contentUri,
-            sizePx = 128,
+            sizePx = 384,
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(shape)
                 .background(NavaSurface)
         ) {
             Text(
                 text = (group.name ?: unknownLabel).take(1).uppercase(),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.displayMedium,
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = group.name ?: unknownLabel,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = listOfNotNull(
-                    group.subtitle,
-                    pluralStringResource(R.plurals.library_track_count, group.tracks.size, group.tracks.size)
-                ).joinToString(" • "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = group.name ?: unknownLabel,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = listOfNotNull(
+                group.subtitle,
+                pluralStringResource(R.plurals.library_track_count, group.tracks.size, group.tracks.size)
+            ).joinToString(" • "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

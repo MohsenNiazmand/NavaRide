@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mnz.navaride.R
 import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.ui.theme.NavaNavy
@@ -54,14 +55,14 @@ fun TrackListItem(
                 else androidx.compose.ui.graphics.Color.Transparent
             )
             .clickable(onClick = onClick)
-            .padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
+            .padding(end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .padding(end = 8.dp)
                 .width(4.dp)
-                .height(40.dp)
+                .height(56.dp)
                 .background(
                     if (isCurrent) MaterialTheme.colorScheme.primary
                     else androidx.compose.ui.graphics.Color.Transparent
@@ -70,15 +71,15 @@ fun TrackListItem(
         // Thumbnail: artwork with a letter / state fallback
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .size(64.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(NavaSurface),
             contentAlignment = Alignment.Center
         ) {
             ArtworkImage(
                 contentUri = track.contentUri,
-                sizePx = 128,
-                modifier = Modifier.size(48.dp)
+                sizePx = 192,
+                modifier = Modifier.size(64.dp)
             ) {
                 Text(
                     text = track.title.take(1).uppercase(),
@@ -89,7 +90,7 @@ fun TrackListItem(
             if (isCurrent) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(64.dp)
                         .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -112,7 +113,7 @@ fun TrackListItem(
         ) {
             Text(
                 text = track.title.ifEmpty { track.displayName },
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                 fontWeight = if (isCurrent) androidx.compose.ui.text.font.FontWeight.Bold else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -120,7 +121,7 @@ fun TrackListItem(
             )
             Text(
                 text = track.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -130,9 +131,10 @@ fun TrackListItem(
         // Favorite Toggle Button
         IconButton(
             onClick = onFavoriteToggle,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier.size(56.dp)
         ) {
             Icon(
+                modifier = Modifier.size(30.dp),
                 imageVector = if (track.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
                 contentDescription = stringResource(
                     if (track.isFavorite) R.string.action_unfavorite else R.string.action_favorite
@@ -141,11 +143,12 @@ fun TrackListItem(
             )
         }
 
-        // Delete File Button
+        // Delete File Button, separated from Favorite to avoid accidental taps
         if (onDeleteClick != null) {
+            Spacer(modifier = Modifier.width(16.dp))
             IconButton(
                 onClick = onDeleteClick,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(64.dp)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,

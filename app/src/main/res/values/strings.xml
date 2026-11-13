@@ -227,4 +227,6 @@
     <string name="bluetooth_grant_permission">Grant Bluetooth permission</string>
     <string name="bluetooth_turn_on">Turn on Bluetooth</string>
     <string name="exit_press_back_again">Press back again to exit</string>
+    <string name="search_hint">Search songs, artists, albums</string>
+    <string name="action_clear_search">Clear search</string>
 </resources>
