@@ -22,7 +22,12 @@ import com.mnz.navaride.media.bluetooth.BluetoothAudioSourceAdapter
 import com.mnz.navaride.media.bluetooth.BluetoothSupportState
 
 @Composable
-fun BluetoothScreen(adapter: BluetoothAudioSourceAdapter) {
+fun BluetoothScreen(
+    adapter: BluetoothAudioSourceAdapter,
+    onRequestPermission: () -> Unit = {},
+    onEnableBluetooth: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {}
+) {
     val status by adapter.status.collectAsState(initial = null)
     val context = LocalContext.current
 
@@ -58,6 +63,12 @@ fun BluetoothScreen(adapter: BluetoothAudioSourceAdapter) {
                     modifier = Modifier.padding(top = 16.dp)
                 )
                 Button(
+                    onClick = onEnableBluetooth,
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    Text(stringResource(R.string.bluetooth_turn_on))
+                }
+                Button(
                     onClick = {
                         context.startActivity(
                             Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
@@ -74,6 +85,18 @@ fun BluetoothScreen(adapter: BluetoothAudioSourceAdapter) {
                     text = stringResource(R.string.bluetooth_permission_required),
                     modifier = Modifier.padding(top = 16.dp)
                 )
+                Button(
+                    onClick = onRequestPermission,
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    Text(stringResource(R.string.bluetooth_grant_permission))
+                }
+                Button(
+                    onClick = onOpenAppSettings,
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    Text(stringResource(R.string.permission_open_settings))
+                }
             }
             BluetoothSupportState.READY -> {
                 val deviceName = currentStatus.connectedDeviceName

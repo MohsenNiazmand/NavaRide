@@ -74,6 +74,8 @@ fun MainNavigationRoot(
     permissionState: PermissionState = PermissionState.GRANTED,
     onRequestPermission: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onRequestBluetoothPermission: () -> Unit = {},
+    onEnableBluetooth: () -> Unit = {},
     theme: AppTheme = AppTheme.DARK,
     onThemeChange: (AppTheme) -> Unit = {},
     languageTag: String = "",
@@ -205,7 +207,10 @@ fun MainNavigationRoot(
                 }
                 NavTab.BLUETOOTH -> {
                     BluetoothScreen(
-                        adapter = appContainer.bluetoothAudioAdapter
+                        adapter = appContainer.bluetoothAudioAdapter,
+                        onRequestPermission = onRequestBluetoothPermission,
+                        onEnableBluetooth = onEnableBluetooth,
+                        onOpenAppSettings = onOpenSettings
                     )
                 }
                 NavTab.SETTINGS -> {

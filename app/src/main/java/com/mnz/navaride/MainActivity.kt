@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
         if (isGranted) {
             permissionState = PermissionState.GRANTED
             triggerScan()
+            promptBluetoothOnce()
         } else {
             val permission = getStoragePermission()
             val showRationale = ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
@@ -78,8 +79,20 @@ class MainActivity : ComponentActivity() {
             } else {
                 PermissionState.DENIED
             }
+            promptBluetoothOnce()
         }
     }
+
+    private val bluetoothPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        appContainer.bluetoothAudioAdapter.refreshState()
+        maybeRequestEnableBluetooth()
+    }
+
+    private val enableBluetoothLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { appContainer.bluetoothAudioAdapter.refreshState() }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -102,6 +115,8 @@ class MainActivity : ComponentActivity() {
                         permissionState = permissionState,
                         onRequestPermission = { requestStoragePermission() },
                         onOpenSettings = { openAppSettings() },
+                        onRequestBluetoothPermission = { requestBluetoothPermission() },
+                        onEnableBluetooth = { requestEnableBluetooth() },
                         theme = theme,
                         onThemeChange = {
                             theme = it
@@ -136,6 +151,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        appContainer.bluetoothAudioAdapter.refreshState()
         if (permissionState != PermissionState.GRANTED) {
             val permission = getStoragePermission()
             if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
@@ -158,6 +174,7 @@ class MainActivity : ComponentActivity() {
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
             permissionState = PermissionState.GRANTED
             triggerScan()
+            promptBluetoothOnce()
         } else {
             requestStoragePermission()
         }
@@ -165,6 +182,42 @@ class MainActivity : ComponentActivity() {
 
     fun requestStoragePermission() {
         permissionLauncher.launch(getStoragePermission())
+    }
+
+    /** Asks for Bluetooth permission and enablement once, right after the storage prompt. */
+    private fun promptBluetoothOnce() {
+        val prefs = getSharedPreferences("app_prompts", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("bluetooth_prompted", false)) return
+        prefs.edit().putBoolean("bluetooth_prompted", true).apply()
+        if (!appContainer.bluetoothAudioAdapter.isSupported()) return
+        if (appContainer.bluetoothAudioAdapter.hasPermission()) {
+            maybeRequestEnableBluetooth()
+        } else {
+            requestBluetoothPermission()
+        }
+    }
+
+    fun requestBluetoothPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+    }
+
+    private fun maybeRequestEnableBluetooth() {
+        val adapter = appContainer.bluetoothAudioAdapter
+        if (adapter.isSupported() && adapter.hasPermission() &&
+            android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled == false
+        ) {
+            requestEnableBluetooth()
+        }
+    }
+
+    fun requestEnableBluetooth() {
+        try {
+            enableBluetoothLauncher.launch(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
     }
 
     fun requestNotificationPermission() {

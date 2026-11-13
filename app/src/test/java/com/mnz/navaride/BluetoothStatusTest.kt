@@ -39,3 +39,23 @@ class BluetoothStatusTest {
         assertEquals("Car Stereo", status.connectedDeviceName)
     }
 }
+
+class ComputeBluetoothStatusTest {
+    private fun s(adapter: Boolean, perm: Boolean, on: Boolean, name: String?) =
+        com.mnz.navaride.media.bluetooth.computeBluetoothStatus(adapter, perm, on, name)
+
+    @Test fun noAdapterIsUnsupported() =
+        assertEquals(BluetoothSupportState.UNSUPPORTED, s(false, true, true, null).supportState)
+
+    @Test fun missingPermissionComesBeforeDisabled() =
+        assertEquals(BluetoothSupportState.PERMISSION_REQUIRED, s(true, false, false, null).supportState)
+
+    @Test fun offIsDisabled() =
+        assertEquals(BluetoothSupportState.DISABLED, s(true, true, false, null).supportState)
+
+    @Test fun connectedDeviceIsReported() {
+        val st = s(true, true, true, "Phone")
+        assertEquals(BluetoothReceiverState.CONNECTED, st.receiverState)
+        assertEquals("Phone", st.connectedDeviceName)
+    }
+}
