@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.RepeatOne
@@ -63,7 +62,6 @@ fun NowPlayingScreen(
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
-    onOpenQueue: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -282,20 +280,6 @@ fun NowPlayingScreen(
                         contentDescription = stringResource(R.string.action_repeat),
                         tint = if (playbackState.repeatMode != RepeatMode.OFF) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-
-                // Queue shortcut
-                if (onOpenQueue != null) {
-                    IconButton(
-                        onClick = onOpenQueue,
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QueueMusic,
-                            contentDescription = stringResource(R.string.action_queue),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
         }

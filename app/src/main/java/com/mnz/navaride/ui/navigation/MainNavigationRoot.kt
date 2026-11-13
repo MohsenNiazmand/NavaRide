@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -47,7 +46,6 @@ import com.mnz.navaride.feature.bluetooth.BluetoothScreen
 import com.mnz.navaride.feature.equalizer.EqualizerScreen
 import com.mnz.navaride.feature.library.LibraryScreen
 import com.mnz.navaride.feature.nowplaying.NowPlayingScreen
-import com.mnz.navaride.feature.queue.QueueScreen
 import com.mnz.navaride.feature.settings.DrivingUxScreen
 import com.mnz.navaride.feature.settings.StartupSettingsScreen
 import com.mnz.navaride.feature.settings.VehicleKeysScreen
@@ -56,7 +54,6 @@ import kotlinx.coroutines.launch
 enum class NavTab(val labelRes: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
     NOW_PLAYING(R.string.nav_home, Icons.Default.MusicNote),
     LIBRARY(R.string.nav_library, Icons.Default.LibraryMusic),
-    QUEUE(R.string.action_queue, Icons.Default.QueueMusic),
     EQUALIZER(R.string.equalizer_title, Icons.Default.Equalizer),
     BLUETOOTH(R.string.source_bluetooth, Icons.Default.Bluetooth),
     SETTINGS(R.string.settings_title, Icons.Default.Settings)
@@ -181,8 +178,7 @@ fun MainNavigationRoot(
                         },
                         onDeleteClick = currentTrack
                             ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
-                            ?.let { t -> { pendingDelete = t } },
-                        onOpenQueue = { selectedTab = NavTab.QUEUE }
+                            ?.let { t -> { pendingDelete = t } }
                     )
                 }
                 NavTab.LIBRARY -> {
@@ -205,24 +201,6 @@ fun MainNavigationRoot(
                             scope.launch(appContainer.dispatchers.io) {
                                 appContainer.mediaStoreScanner.scanMediaStore()
                             }
-                        }
-                    )
-                }
-                NavTab.QUEUE -> {
-                    QueueScreen(
-                        queueTracks = queue,
-                        currentTrackIndex = currentIndex,
-                        onTrackClick = { index ->
-                            appContainer.playbackController.seekToQueueItem(index)
-                        },
-                        onRemoveFromQueue = { index ->
-                            appContainer.playbackController.removeFromQueue(index)
-                        },
-                        onMoveItem = { from, to ->
-                            appContainer.playbackController.moveQueueItem(from, to)
-                        },
-                        onClearQueue = {
-                            appContainer.playbackController.clearQueue()
                         }
                     )
                 }

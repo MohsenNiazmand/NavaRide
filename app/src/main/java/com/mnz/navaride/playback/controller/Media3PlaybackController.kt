@@ -292,46 +292,12 @@ class Media3PlaybackController(
         saveSnapshot()
     }
 
-    override fun addToQueue(track: Track) {
-        _queue.update { it + track }
-        mediaController?.addMediaItem(track.toMediaItem())
-        saveSnapshot()
-    }
-
-    override fun playNext(track: Track) {
-        val nextIdx = (_currentIndex.value + 1).coerceAtMost(_queue.value.size)
-        _queue.update { list ->
-            list.toMutableList().apply { add(nextIdx, track) }
-        }
-        mediaController?.addMediaItem(nextIdx, track.toMediaItem())
-        saveSnapshot()
-    }
-
     override fun removeFromQueue(index: Int) {
         if (index in _queue.value.indices) {
             _queue.update { list -> list.filterIndexed { i, _ -> i != index } }
             mediaController?.removeMediaItem(index)
             saveSnapshot()
         }
-    }
-
-    override fun moveQueueItem(fromIndex: Int, toIndex: Int) {
-        val list = _queue.value.toMutableList()
-        if (fromIndex in list.indices && toIndex in list.indices) {
-            val item = list.removeAt(fromIndex)
-            list.add(toIndex, item)
-            _queue.value = list
-            mediaController?.moveMediaItem(fromIndex, toIndex)
-            saveSnapshot()
-        }
-    }
-
-    override fun clearQueue() {
-        _queue.value = emptyList()
-        _currentIndex.value = 0
-        mediaController?.clearMediaItems()
-        mediaController?.stop()
-        saveSnapshot()
     }
 
     override fun setShuffle(enabled: Boolean) {
