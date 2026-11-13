@@ -310,12 +310,12 @@
 
 ## 4. Progress
 
-- **Current phase:** `Phase 32 — Queue, Resume & Playback Reliability`
+- **Current phase:** `Phase 33 — Settings Foundation: DataStore, Language, Theme, Splash`
 - **Baseline commit:** `4564023`
 - **Build at re-audit:** `PASS — ./gradlew test assembleDebug lint`
 
 - [x] Phase 31 — Hotfix: Database Integrity, Scan Pipeline & Docs Truth
-- [ ] Phase 32 — Queue, Resume & Playback Reliability
+- [x] Phase 32 — Queue, Resume & Playback Reliability
 - [ ] Phase 33 — Settings Foundation: DataStore, Language, Theme, Splash
 - [ ] Phase 34 — Library, Search, Favorites & Playlists
 - [ ] Phase 35 — Safe Delete, Now Playing Completion & Tag Editor
@@ -332,6 +332,11 @@
 - **Commit:** `a724605eba15b229a47e577f36c80a8d9e17e5f4`
 - **Summary:** Enabled Room schema export (schema version 4), implemented `MIGRATION_3_4` resolving duplicates prior to adding unique index `(sourceId, contentUri)`, removed `fallbackToDestructiveMigration()`, rewritten `MediaStoreScanner` to perform batch sync within Room `database.withTransaction`, scope cleanup in `MainActivity`, updated `PermissionState` UX with rationale banner & auto-rescan on `onResume`, added `ScanProgress` & rescan button to `LibraryScreen`, updated docs (`DEVICE_COMPATIBILITY.md` and `RELEASE_NOTES.md`), added `.kotlin/` to `.gitignore`, and added unit tests for migration, scanner batching, and permission states.
 - **Git Stat:** 21 files changed, 1351 insertions(+), 88 deletions(-)
+
+#### [Phase 32] — 2026-11-13 — Queue, Resume & Playback Reliability
+- **Commit:** `52b94c9b2f2eaa1261958d50d415322cdfe12695`
+- **Summary:** Implemented editable queue UI in `QueueScreen` (reorder items up/down, clear queue with confirmation dialog), updated track click to use `seekToQueueItem(index)` without resetting player items, implemented session persistence (`PlaybackPersistenceManager` with `playback_queue_items` table and snapshot), implemented session restore on startup, automatic play count incrementing upon playback thresholds, and improved MediaSession metadata with artwork URI and album artist.
+- **Git Stat:** 10 files changed, 310 insertions(+), 25 deletions(-)
 
 
 ---
