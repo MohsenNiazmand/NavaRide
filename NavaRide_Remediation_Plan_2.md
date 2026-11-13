@@ -83,18 +83,18 @@
 
 ### Tasks
 
-- [ ] **Room:** `exportSchema = true` + `room.schemaLocation` در Gradle (KSP arg) و Commit فایل `app/schemas/**`. Version را به 4 افزایش بده و **Migration واقعی 3→4** (ساخت Unique Index با حذف قبلی ردیف‌های تکراری `(sourceId, contentUri)` با نگه‌داشتن ردیفی که `isFavorite/playCount` دارد) بنویس. حذف `fallbackToDestructiveMigration()` (فقط در صورت ADR صریح و فقط برای Debug).
-- [ ] تست Migration با `MigrationTestHelper` (3→4) شامل داده تکراری و Favorite.
-- [ ] **Scanner:** بازنویسی Sync به صورت Batch داخل `database.withTransaction { }`: یک Query برای خواندن همه ردیف‌های Source (Map از URI → Entity)، سپس Insert دسته‌ای (`@Insert(onConflict = IGNORE)`) برای جدیدها، Update دسته‌ای فقط برای تغییرکرده‌ها (`modifiedAt/sizeBytes`) و حذف دسته‌ای (`DELETE ... WHERE sourceId=? AND contentUri IN (:uris)` در Chunkهای ≤ 500) با درنظرگرفتن `sourceId`.
-- [ ] Chunk-commit حین اسکن (هر 300–500 آیتم) تا Cancel، نتایج جزئی ایمن را حفظ کند؛ بررسی `ensureActive()` در حلقه.
-- [ ] پاک‌سازی ارجاعات Trackهای حذف‌شده: `playlist_tracks` و Queue snapshot (Foreign Key با `CASCADE` یا حذف صریح در همان Transaction).
-- [ ] **Scope اسکن:** حذف `CoroutineScope(Dispatchers.IO)` از Activity؛ اسکن از طریق `appContainer.appScope`/Use case یا `lifecycleScope` (و `AppDispatchers.io`) اجرا شود؛ حذف `catch (_: Exception) {}`: خطا به `ScanProgress.error` (کد خطا، نه متن خام) برود و در UI ترجمه شود.
-- [ ] **Permission UX:** `PermissionState` (Granted/Denied/PermanentlyDenied)، Banner/Screen با Rationale دو‌زبانه، دکمه «Grant» و «Open Settings»، اسکن خودکار پس از اعطای Permission (در `onResume`)، و `POST_NOTIFICATIONS` (API 33+) با درخواست به‌موقع (هنگام اولین پخش).
-- [ ] نمایش `ScanProgress` و دکمه Rescan در Library (Strings در `values` و `values-fa`).
-- [ ] **مستندات:** بازنویسی `docs/DEVICE_COMPATIBILITY.md` فقط با وضعیت‌های مجاز (قانون 2) و `Unknown` برای سخت‌افزار؛ حذف ادعای Android Auto/AAOS و «Verified».
-- [ ] اصلاح `docs/RELEASE_NOTES.md` تا فقط آنچه واقعاً هست را بگوید.
-- [ ] افزودن `.kotlin/` به `.gitignore`.
-- [ ] تست‌ها: Scanner با Fake ContentResolver/Dao (Duplicate نشدن، حفظ Favorite، حذف ناموجودها فقط در همان Source، Cancel وسط اسکن، 5k آیتم زیر یک آستانه زمانی معقول)، Migration، Permission state.
+- [x] **Room:** `exportSchema = true` + `room.schemaLocation` در Gradle (KSP arg) و Commit فایل `app/schemas/**`. Version را به 4 افزایش بده و **Migration واقعی 3→4** (ساخت Unique Index با حذف قبلی ردیف‌های تکراری `(sourceId, contentUri)` با نگه‌داشتن ردیفی که `isFavorite/playCount` دارد) بنویس. حذف `fallbackToDestructiveMigration()` (فقط در صورت ADR صریح و فقط برای Debug).
+- [x] تست Migration با `MigrationTestHelper` (3→4) شامل داده تکراری و Favorite.
+- [x] **Scanner:** بازنویسی Sync به صورت Batch داخل `database.withTransaction { }`: یک Query برای خواندن همه ردیف‌های Source (Map از URI → Entity)، سپس Insert دسته‌ای (`@Insert(onConflict = IGNORE)`) برای جدیدها، Update دسته‌ای فقط برای تغییرکرده‌ها (`modifiedAt/sizeBytes`) و حذف دسته‌ای (`DELETE ... WHERE sourceId=? AND contentUri IN (:uris)` در Chunkهای ≤ 500) با درنظرگرفتن `sourceId`.
+- [x] Chunk-commit حین اسکن (هر 300–500 آیتم) تا Cancel، نتایج جزئی ایمن را حفظ کند؛ بررسی `ensureActive()` در حلقه.
+- [x] پاک‌سازی ارجاعات Trackهای حذف‌شده: `playlist_tracks` و Queue snapshot (Foreign Key با `CASCADE` یا حذف صریح در همان Transaction).
+- [x] **Scope اسکن:** حذف `CoroutineScope(Dispatchers.IO)` از Activity؛ اسکن از طریق `appContainer.appScope`/Use case یا `lifecycleScope` (و `AppDispatchers.io`) اجرا شود؛ حذف `catch (_: Exception) {}`: خطا به `ScanProgress.error` (کد خطا، نه متن خام) برود و در UI ترجمه شود.
+- [x] **Permission UX:** `PermissionState` (Granted/Denied/PermanentlyDenied)، Banner/Screen با Rationale دو‌زبانه، دکمه «Grant» و «Open Settings»، اسکن خودکار پس از اعطای Permission (در `onResume`)، و `POST_NOTIFICATIONS` (API 33+) با درخواست به‌موقع (هنگام اولین پخش).
+- [x] نمایش `ScanProgress` و دکمه Rescan در Library (Strings در `values` و `values-fa`).
+- [x] **مستندات:** بازنویسی `docs/DEVICE_COMPATIBILITY.md` فقط با وضعیت‌های مجاز (قانون 2) و `Unknown` برای سخت‌افزار؛ حذف ادعای Android Auto/AAOS و «Verified».
+- [x] اصلاح `docs/RELEASE_NOTES.md` تا فقط آنچه واقعاً هست را بگوید.
+- [x] افزودن `.kotlin/` به `.gitignore`.
+- [x] تست‌ها: Scanner با Fake ContentResolver/Dao (Duplicate نشدن، حفظ Favorite، حذف ناموجودها فقط در همان Source، Cancel وسط اسکن، 5k آیتم زیر یک آستانه زمانی معقول)، Migration، Permission state.
 
 ### Acceptance Criteria
 
@@ -310,11 +310,11 @@
 
 ## 4. Progress
 
-- **Current phase:** `Phase 31 — Not started`
+- **Current phase:** `Phase 32 — Queue, Resume & Playback Reliability`
 - **Baseline commit:** `4564023`
 - **Build at re-audit:** `PASS — ./gradlew test assembleDebug lint`
 
-- [ ] Phase 31 — Hotfix: Database Integrity, Scan Pipeline & Docs Truth
+- [x] Phase 31 — Hotfix: Database Integrity, Scan Pipeline & Docs Truth
 - [ ] Phase 32 — Queue, Resume & Playback Reliability
 - [ ] Phase 33 — Settings Foundation: DataStore, Language, Theme, Splash
 - [ ] Phase 34 — Library, Search, Favorites & Playlists
@@ -328,7 +328,11 @@
 
 ### Handoff Log
 
-> مدخل‌های جدید را اینجا اضافه کنید (قالب بخش 11.3 سند اصلی، با Hash و `git show --stat` واقعی).
+#### [Phase 31] — 2026-11-13 — Hotfix: Database Integrity, Scan Pipeline & Docs Truth
+- **Commit:** `a724605eba15b229a47e577f36c80a8d9e17e5f4`
+- **Summary:** Enabled Room schema export (schema version 4), implemented `MIGRATION_3_4` resolving duplicates prior to adding unique index `(sourceId, contentUri)`, removed `fallbackToDestructiveMigration()`, rewritten `MediaStoreScanner` to perform batch sync within Room `database.withTransaction`, scope cleanup in `MainActivity`, updated `PermissionState` UX with rationale banner & auto-rescan on `onResume`, added `ScanProgress` & rescan button to `LibraryScreen`, updated docs (`DEVICE_COMPATIBILITY.md` and `RELEASE_NOTES.md`), added `.kotlin/` to `.gitignore`, and added unit tests for migration, scanner batching, and permission states.
+- **Git Stat:** 21 files changed, 1351 insertions(+), 88 deletions(-)
+
 
 ---
 
