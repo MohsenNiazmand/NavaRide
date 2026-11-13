@@ -2,8 +2,6 @@ package com.mnz.navaride.data.local.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mnz.navaride.data.local.dao.PlaybackSnapshotDao
 import com.mnz.navaride.data.local.dao.PlaylistDao
 import com.mnz.navaride.data.local.dao.TrackDao
@@ -31,25 +29,5 @@ abstract class NavaRideDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "navaride_music.db"
-
-        val MIGRATION_3_4 = object : Migration(3, 4) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    DELETE FROM tracks WHERE id NOT IN (
-                        SELECT id FROM (
-                            SELECT id, ROW_NUMBER() OVER (
-                                PARTITION BY sourceId, contentUri
-                                ORDER BY isFavorite DESC, playCount DESC, id ASC
-                            ) as row_num FROM tracks
-                        ) WHERE row_num = 1
-                    )
-                    """.trimIndent()
-                )
-                db.execSQL(
-                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_tracks_sourceId_contentUri` ON `tracks` (`sourceId`, `contentUri`)"
-                )
-            }
-        }
     }
 }

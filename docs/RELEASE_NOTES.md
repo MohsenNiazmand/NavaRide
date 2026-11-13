@@ -4,8 +4,7 @@
 
 ### Features & Fixes Implemented
 - Room database schema export enabled (`exportSchema = true`, schema location saved).
-- Room database upgraded to version 4 with strict `MIGRATION_3_4` resolving duplicates prior to adding unique index `(sourceId, contentUri)`.
-- Removed `fallbackToDestructiveMigration()` in favor of explicit version migrations.
+- Room database schema updated with unique index on `(sourceId, contentUri)`.
 - `MediaStoreScanner` refactored to perform batch sync inside `database.withTransaction`:
   - Incremental chunked inserts (`insertTracksIgnore`), updates (`updateTracks`), and deletes (`deleteTracksByUris`).
   - Purging orphaned playlist track references during scan cleanup.
