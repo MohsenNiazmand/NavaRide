@@ -1,6 +1,16 @@
 package com.mnz.navaride.feature.nowplaying
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,32 +22,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
-import com.mnz.navaride.domain.playback.PlayOrderMode
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedButton
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,19 +47,26 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mnz.navaride.R
-import com.mnz.navaride.ui.components.ArtworkImage
+import com.mnz.navaride.domain.playback.PlayOrderMode
 import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
+import com.mnz.navaride.ui.components.ArtworkImage
+import com.mnz.navaride.ui.components.rememberArtworkAccent
 import com.mnz.navaride.ui.theme.NavaBlue
 import com.mnz.navaride.ui.theme.NavaCyan
-import com.mnz.navaride.ui.theme.NavaNavy
 import com.mnz.navaride.ui.theme.NavaSurface
 
 @Composable
@@ -70,256 +77,272 @@ fun NowPlayingScreen(
     onSkipPrevious: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onPlayOrderClick: () -> Unit,
+    isFavorite: Boolean = false,
     onFavoriteToggle: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
+    val accent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "accent")
+    val background = MaterialTheme.colorScheme.background
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(background)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(accent.copy(alpha = 0.38f), accent.copy(alpha = 0.10f), Color.Transparent)
+                )
+            )
     ) {
-    VisualizerBackground(
-        isPlaying = playbackState.isPlaying,
-        modifier = Modifier.fillMaxSize()
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Left Column: Album Art Card (Touch friendly & High Contrast)
-        Box(
+        VisualizerBackground(
+            isPlaying = playbackState.isPlaying,
+            modifier = Modifier.fillMaxSize()
+        )
+        Row(
             modifier = Modifier
-                .weight(0.42f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(16.dp))
-                .background(NavaNavy),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .padding(horizontal = 32.dp, vertical = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(40.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+            // Artwork: as large as the available height allows
+            Box(
+                modifier = Modifier
+                    .weight(0.42f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
+                ArtworkImage(
+                    contentUri = playbackState.currentTrackUri,
+                    sizePx = 640,
                     modifier = Modifier
-                        .size(220.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(NavaSurface),
-                    contentAlignment = Alignment.Center
+                        .fillMaxHeight()
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .shadow(24.dp, RoundedCornerShape(28.dp), ambientColor = accent, spotColor = accent)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(NavaSurface)
                 ) {
-                    ArtworkImage(
-                        contentUri = playbackState.currentTrackUri,
-                        sizePx = 512,
-                        modifier = Modifier.size(220.dp)
-                    ) {
-                    if (playbackState.title.isEmpty()) {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Default.MusicNote,
-                            contentDescription = null,
-                            tint = NavaCyan,
-                            modifier = Modifier.size(64.dp)
-                        )
-                    } else {
-                        Text(
-                            text = playbackState.title.take(1).uppercase(),
-                            style = MaterialTheme.typography.displayLarge,
-                            color = NavaCyan
-                        )
-                    }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (playbackState.album.isNotEmpty()) {
-                    Text(
-                        text = playbackState.album,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 12.dp)
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(96.dp)
                     )
                 }
             }
-        }
 
-        // Right Column: Info, Slider, and Large Controls
-        Column(
-            modifier = Modifier
-                .weight(0.58f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Track Info Header
-            Column {
+            // Info, progress and controls
+            Column(
+                modifier = Modifier
+                    .weight(0.58f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(Modifier.height(28.dp))
+                ProgressSection(playbackState, accent, onSeekTo)
+                Spacer(Modifier.height(20.dp))
+
+                // Main transport controls
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
-                            style = MaterialTheme.typography.headlineLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onBackground
+                    FilledIconButton(
+                        onClick = onSkipPrevious,
+                        enabled = playbackState.hasPrevious || playbackState.repeatMode == RepeatMode.ALL,
+                        modifier = Modifier.size(76.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f),
+                            contentColor = MaterialTheme.colorScheme.onBackground
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        Icon(
+                            Icons.Default.SkipPrevious,
+                            contentDescription = stringResource(R.string.action_previous),
+                            modifier = Modifier.size(40.dp)
                         )
                     }
+                    FilledIconButton(
+                        onClick = onPlayPause,
+                        modifier = Modifier.size(100.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = accent,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Crossfade(targetState = playbackState.isPlaying, animationSpec = tween(180), label = "playPause") { playing ->
+                            Icon(
+                                imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = stringResource(if (playing) R.string.action_pause else R.string.action_play),
+                                modifier = Modifier.size(56.dp)
+                            )
+                        }
+                    }
+                    FilledIconButton(
+                        onClick = onSkipNext,
+                        enabled = playbackState.hasNext || playbackState.repeatMode == RepeatMode.ALL,
+                        modifier = Modifier.size(76.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f),
+                            contentColor = MaterialTheme.colorScheme.onBackground
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.SkipNext,
+                            contentDescription = stringResource(R.string.action_next),
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
+                }
 
-                    // Optional Delete File Button (Safe & Destructive colored)
+                Spacer(Modifier.height(24.dp))
+
+                // Secondary actions; delete is kept far from the playback controls
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PlayOrderButton(
+                        mode = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode),
+                        accent = accent,
+                        onClick = onPlayOrderClick
+                    )
+                    if (onFavoriteToggle != null) {
+                        Spacer(Modifier.width(16.dp))
+                        IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(60.dp)) {
+                            Icon(
+                                imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = stringResource(
+                                    if (isFavorite) R.string.action_unfavorite else R.string.action_favorite
+                                ),
+                                tint = if (isFavorite) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
                     if (onDeleteClick != null) {
                         IconButton(
                             onClick = onDeleteClick,
-                            modifier = Modifier.size(52.dp)
+                            modifier = Modifier
+                                .size(56.dp)
+                                .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f), CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Delete,
                                 contentDescription = stringResource(R.string.action_delete_file),
-                                tint = MaterialTheme.colorScheme.error
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(28.dp)
                             )
                         }
                     }
                 }
             }
-
-            // Progress Slider
-            Column {
-                val duration = playbackState.durationMs.coerceAtLeast(0L)
-                val position = playbackState.currentPositionMs.coerceIn(0L, duration.coerceAtLeast(1L))
-                val sliderValue = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
-
-                Slider(
-                    value = sliderValue,
-                    onValueChange = { fraction ->
-                        onSeekTo((fraction * duration).toLong())
-                    },
-                    colors = SliderDefaults.colors(
-                        thumbColor = NavaCyan,
-                        activeTrackColor = NavaBlue,
-                        inactiveTrackColor = NavaSurface
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = formatTime(position),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = formatTime(duration),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Big Car Transport Controls (56dp-72dp targets for driving safety)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Play order: normal -> shuffle -> repeat one
-                val orderMode = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode)
-                IconButton(
-                    onClick = onPlayOrderClick,
-                    modifier = Modifier.size(56.dp)
-                ) {
-                    AnimatedContent(
-                        targetState = orderMode,
-                        transitionSpec = {
-                            (fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f)) togetherWith
-                                (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.6f))
-                        },
-                        label = "playOrder"
-                    ) { mode ->
-                        Icon(
-                            imageVector = when (mode) {
-                                PlayOrderMode.NORMAL -> Icons.AutoMirrored.Filled.PlaylistPlay
-                                PlayOrderMode.SHUFFLE -> Icons.Default.Shuffle
-                                PlayOrderMode.REPEAT_ONE -> Icons.Default.RepeatOne
-                            },
-                            contentDescription = stringResource(
-                                when (mode) {
-                                    PlayOrderMode.NORMAL -> R.string.play_order_normal
-                                    PlayOrderMode.SHUFFLE -> R.string.play_order_shuffle
-                                    PlayOrderMode.REPEAT_ONE -> R.string.play_order_repeat_one
-                                }
-                            ),
-                            tint = if (mode == PlayOrderMode.NORMAL) MaterialTheme.colorScheme.onSurfaceVariant else NavaCyan,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
-
-                // Previous (Large 60dp)
-                FilledIconButton(
-                    onClick = onSkipPrevious,
-                    enabled = playbackState.hasPrevious || playbackState.repeatMode == RepeatMode.ALL,
-                    modifier = Modifier.size(60.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaNavy)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SkipPrevious,
-                        contentDescription = stringResource(R.string.action_previous),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                // Play / Pause (Extra Large 72dp for effortless driving tap)
-                FilledIconButton(
-                    onClick = onPlayPause,
-                    modifier = Modifier.size(72.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaBlue)
-                ) {
-                    Icon(
-                        imageVector = if (playbackState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = stringResource(if (playbackState.isPlaying) R.string.action_pause else R.string.action_play),
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-
-                // Next (Large 60dp)
-                FilledIconButton(
-                    onClick = onSkipNext,
-                    enabled = playbackState.hasNext || playbackState.repeatMode == RepeatMode.ALL,
-                    modifier = Modifier.size(60.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavaNavy)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SkipNext,
-                        contentDescription = stringResource(R.string.action_next),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
         }
     }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ProgressSection(state: PlaybackState, accent: Color, onSeekTo: (Long) -> Unit) {
+    val duration = state.durationMs.coerceAtLeast(0L)
+    val position = state.currentPositionMs.coerceIn(0L, duration.coerceAtLeast(1L))
+    val fraction = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
+    val onBackground = MaterialTheme.colorScheme.onBackground
+
+    Column {
+        Slider(
+            value = fraction,
+            onValueChange = { onSeekTo((it * duration).toLong()) },
+            modifier = Modifier.fillMaxWidth().height(40.dp),
+            thumb = {
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .shadow(4.dp, CircleShape)
+                        .background(Color.White, CircleShape)
+                        .border(5.dp, accent, CircleShape)
+                )
+            },
+            track = { sliderState ->
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    modifier = Modifier.height(10.dp),
+                    colors = SliderDefaults.colors(
+                        activeTrackColor = accent,
+                        inactiveTrackColor = onBackground.copy(alpha = 0.22f)
+                    ),
+                    thumbTrackGapSize = 0.dp,
+                    drawStopIndicator = null
+                )
+            }
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                formatTime(position),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                formatTime(duration),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
-private fun formatTime(millis: Long): String {
-    val totalSeconds = (millis / 1000).coerceAtLeast(0)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return String.format("%02d:%02d", minutes, seconds)
+@Composable
+private fun PlayOrderButton(mode: PlayOrderMode, accent: Color, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(60.dp)) {
+        AnimatedContent(
+            targetState = mode,
+            transitionSpec = {
+                (fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f)) togetherWith
+                    (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.6f))
+            },
+            label = "playOrder"
+        ) { m ->
+            Icon(
+                imageVector = when (m) {
+                    PlayOrderMode.NORMAL -> Icons.AutoMirrored.Filled.PlaylistPlay
+                    PlayOrderMode.SHUFFLE -> Icons.Default.Shuffle
+                    PlayOrderMode.REPEAT_ONE -> Icons.Default.RepeatOne
+                },
+                contentDescription = stringResource(
+                    when (m) {
+                        PlayOrderMode.NORMAL -> R.string.play_order_normal
+                        PlayOrderMode.SHUFFLE -> R.string.play_order_shuffle
+                        PlayOrderMode.REPEAT_ONE -> R.string.play_order_repeat_one
+                    }
+                ),
+                tint = if (m == PlayOrderMode.NORMAL) MaterialTheme.colorScheme.onSurfaceVariant else accent,
+                modifier = Modifier.size(34.dp)
+            )
+        }
+    }
 }
 
+private fun formatTime(ms: Long): String {
+    val totalSeconds = (ms / 1000).coerceAtLeast(0)
+    return String.format("%02d:%02d", totalSeconds / 60, totalSeconds % 60)
+}

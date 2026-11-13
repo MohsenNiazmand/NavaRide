@@ -27,6 +27,15 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import com.mnz.navaride.ui.components.MiniPlayer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -161,16 +170,37 @@ fun MainNavigationRoot(
     }
 
     val currentTrack = queue.getOrNull(currentIndex)
+    // Library rows carry the live favorite flag; queue items are snapshots taken at play time.
+    val liveCurrentTrack = allTracks.firstOrNull { it.contentUri == playbackState.currentTrackUri } ?: currentTrack
 
     Row(modifier = modifier.fillMaxSize()) {
         NavigationRail(
-            modifier = Modifier.fillMaxHeight()
+            modifier = Modifier.fillMaxHeight().width(104.dp),
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
+            Spacer(Modifier.weight(1f))
             NavTab.values().forEach { tab ->
                 NavigationRailItem(
-                    icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
-                    label = { Text(stringResource(tab.labelRes)) },
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    icon = {
+                        Icon(
+                            tab.icon,
+                            contentDescription = stringResource(tab.labelRes),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            stringResource(tab.labelRes),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    },
                     selected = selectedTab == tab,
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.secondary,
+                        selectedTextColor = MaterialTheme.colorScheme.secondary,
+                        indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
+                    ),
                     onClick = {
                         selectedTab = tab
                         if (tab == NavTab.SETTINGS) {
@@ -179,14 +209,17 @@ fun MainNavigationRoot(
                     }
                 )
             }
+            Spacer(Modifier.weight(1f))
         }
 
+        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
+                .fillMaxWidth()
         ) {
-            when (selectedTab) {
+            Crossfade(targetState = selectedTab, animationSpec = tween(200), label = "tab") { tab ->
+            when (tab) {
                 NavTab.NOW_PLAYING -> {
                     NowPlayingScreen(
                         playbackState = playbackState,
@@ -194,6 +227,10 @@ fun MainNavigationRoot(
                         onSkipNext = { appContainer.playbackController.skipToNext() },
                         onSkipPrevious = { appContainer.playbackController.skipToPrevious() },
                         onSeekTo = { pos -> appContainer.playbackController.seekTo(pos) },
+                        isFavorite = liveCurrentTrack?.isFavorite == true,
+                        onFavoriteToggle = liveCurrentTrack?.let { t ->
+                            { scope.launch { appContainer.trackRepository.setFavorite(t.id, !t.isFavorite) } }
+                        },
                         onPlayOrderClick = {
                             val next = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode).next()
                             appContainer.playbackController.setShuffle(next.shuffle)
@@ -280,6 +317,17 @@ fun MainNavigationRoot(
                     }
                 }
             }
+            }
+        }
+
+        if (selectedTab != NavTab.NOW_PLAYING && playbackState.title.isNotEmpty()) {
+            MiniPlayer(
+                playbackState = playbackState,
+                onPlayPause = { appContainer.playbackController.playPause() },
+                onNext = { appContainer.playbackController.skipToNext() },
+                onOpen = { selectedTab = NavTab.NOW_PLAYING }
+            )
+        }
         }
     }
 }

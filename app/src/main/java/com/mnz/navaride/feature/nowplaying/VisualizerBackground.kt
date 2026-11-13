@@ -53,7 +53,7 @@ fun VisualizerBackground(isPlaying: Boolean, modifier: Modifier = Modifier) {
         frame // read to redraw on every update
         val gap = size.width / bands * 0.35f
         val barWidth = size.width / bands - gap
-        val maxHeight = size.height * 0.6f
+        val maxHeight = size.height * 0.38f
         for (i in 0 until bands) {
             val level = smoothed[i]
             if (level < 0.01f) continue
