@@ -73,6 +73,8 @@ fun MainNavigationRoot(
 
     val scope = rememberCoroutineScope()
     val playbackState by appContainer.playbackController.playbackState.collectAsState()
+    val queue by appContainer.playbackController.queue.collectAsState()
+    val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
     val allTracks by appContainer.trackRepository.observeAllTracks().collectAsState(initial = emptyList())
 
     Row(modifier = modifier.fillMaxSize()) {
@@ -138,15 +140,15 @@ fun MainNavigationRoot(
                 }
                 NavTab.QUEUE -> {
                     QueueScreen(
-                        queueTracks = allTracks,
-                        currentTrackIndex = 0,
+                        queueTracks = queue,
+                        currentTrackIndex = currentIndex,
                         onTrackClick = { index ->
-                            if (allTracks.isNotEmpty()) {
-                                appContainer.playbackController.playTracks(allTracks, index)
+                            if (queue.isNotEmpty()) {
+                                appContainer.playbackController.playTracks(queue, index)
                             }
                         },
                         onRemoveFromQueue = { index ->
-                            // remove from queue logic if needed
+                            appContainer.playbackController.removeFromQueue(index)
                         }
                     )
                 }

@@ -33,6 +33,12 @@ class Media3PlaybackController(
     private val _playbackState = MutableStateFlow(PlaybackState())
     override val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
+    private val _queue = MutableStateFlow<List<Track>>(emptyList())
+    override val queue: StateFlow<List<Track>> = _queue.asStateFlow()
+
+    private val _currentIndex = MutableStateFlow(0)
+    override val currentIndex: StateFlow<Int> = _currentIndex.asStateFlow()
+
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
     private var progressUpdateJob: Job? = null
@@ -40,6 +46,11 @@ class Media3PlaybackController(
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             updateStateFromPlayer(player)
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val controller = mediaController ?: return
+            _currentIndex.update { controller.currentMediaItemIndex }
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -79,6 +90,8 @@ class Media3PlaybackController(
             Player.REPEAT_MODE_ALL -> RepeatMode.ALL
             else -> RepeatMode.OFF
         }
+
+        _currentIndex.update { player.currentMediaItemIndex }
 
         _playbackState.update {
             it.copy(
@@ -151,24 +164,51 @@ class Media3PlaybackController(
     }
 
     override fun playTracks(tracks: List<Track>, startIndex: Int) {
+        _queue.value = tracks
+        _currentIndex.value = startIndex
         val controller = mediaController ?: return
-        val mediaItems = tracks.map { track ->
-            val metadata = MediaMetadata.Builder()
-                .setTitle(track.title.ifEmpty { track.displayName })
-                .setArtist(track.artist)
-                .setAlbumTitle(track.album)
-                .build()
-
-            MediaItem.Builder()
-                .setMediaId(track.contentUri)
-                .setUri(track.contentUri)
-                .setMediaMetadata(metadata)
-                .build()
-        }
+        val mediaItems = tracks.map { it.toMediaItem() }
 
         controller.setMediaItems(mediaItems, startIndex, 0L)
         controller.prepare()
         controller.play()
+    }
+
+    override fun addToQueue(track: Track) {
+        _queue.update { it + track }
+        mediaController?.addMediaItem(track.toMediaItem())
+    }
+
+    override fun playNext(track: Track) {
+        val nextIdx = (_currentIndex.value + 1).coerceAtMost(_queue.value.size)
+        _queue.update { list ->
+            list.toMutableList().apply { add(nextIdx, track) }
+        }
+        mediaController?.addMediaItem(nextIdx, track.toMediaItem())
+    }
+
+    override fun removeFromQueue(index: Int) {
+        if (index in _queue.value.indices) {
+            _queue.update { list -> list.filterIndexed { i, _ -> i != index } }
+            mediaController?.removeMediaItem(index)
+        }
+    }
+
+    override fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        val list = _queue.value.toMutableList()
+        if (fromIndex in list.indices && toIndex in list.indices) {
+            val item = list.removeAt(fromIndex)
+            list.add(toIndex, item)
+            _queue.value = list
+            mediaController?.moveMediaItem(fromIndex, toIndex)
+        }
+    }
+
+    override fun clearQueue() {
+        _queue.value = emptyList()
+        _currentIndex.value = 0
+        mediaController?.clearMediaItems()
+        mediaController?.stop()
     }
 
     override fun setShuffle(enabled: Boolean) {
@@ -190,5 +230,19 @@ class Media3PlaybackController(
         controllerFuture?.let { MediaController.releaseFuture(it) }
         mediaController = null
         controllerFuture = null
+    }
+
+    private fun Track.toMediaItem(): MediaItem {
+        val metadata = MediaMetadata.Builder()
+            .setTitle(title.ifEmpty { displayName })
+            .setArtist(artist)
+            .setAlbumTitle(album)
+            .build()
+
+        return MediaItem.Builder()
+            .setMediaId(contentUri)
+            .setUri(contentUri)
+            .setMediaMetadata(metadata)
+            .build()
     }
 }
