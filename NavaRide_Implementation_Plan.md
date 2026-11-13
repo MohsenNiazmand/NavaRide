@@ -1566,16 +1566,16 @@ AudioProfile
 
 ## 11.1 Current Project Status
 
-- **Current phase:** `Phase 9 — Crash-Safe Playback Persistence & Resume`
-- **Last completed phase:** `Phase 8 — Now Playing & Core Car UI`
-- **Last verified commit:** `daa5146 feat: add queue playlists favorites and smart collections`
+- **Current phase:** `Phase 10 — Delete, Remove & Tag Editing`
+- **Last completed phase:** `Phase 9 — Crash-Safe Playback Persistence & Resume`
+- **Last verified commit:** `4a0528c feat: build responsive car-focused now playing experience`
 - **Current branch:** `master`
-- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 3s)`
+- **Build status:** `PASS — ./gradlew test assembleDebug (BUILD SUCCESSFUL in 4s)`
 - **Known target device:** `Unknown — not provided`
 - **Known Android API levels:** `minSdk 24, targetSdk 37`
 - **Known hardware/OEM SDK:** `Unknown`
 - **Known blockers:** `Device model, RAM/CPU and OEM integration details not yet recorded.`
-- **Next action:** `Implement Phase 9 — Crash-Safe Playback Persistence & Resume`
+- **Next action:** `Implement Phase 10 — Delete, Remove & Tag Editing`
 
 ## 11.2 Phase Status Checklist
 
@@ -1588,7 +1588,7 @@ AudioProfile
 - [x] Phase 6 — Library UI, Search, Favorites & Browsing
 - [x] Phase 7 — Queue, Playlist & Smart Playlist Management
 - [x] Phase 8 — Now Playing & Core Car UI
-- [ ] Phase 9 — Crash-Safe Playback Persistence & Resume
+- [x] Phase 9 — Crash-Safe Playback Persistence & Resume
 - [ ] Phase 10 — Delete, Remove & Tag Editing
 - [ ] Phase 11 — Bluetooth Capability & Source Integration
 - [ ] Phase 12 — Media Keys, Steering Wheel & Vehicle Adapters
@@ -1618,9 +1618,22 @@ AudioProfile
 - Notes for next agent: <exact continuation instructions>
 ```
 
+### 2026-11-13 — Phase 9 completed
+- Agent/tool identity: Antigravity Agent
+- Commit: (pending — feat: persist playback state and restore sessions safely)
+- Commit message: feat: persist playback state and restore sessions safely
+- Build: PASS — `./gradlew test assembleDebug` (46 tasks, BUILD SUCCESSFUL in 4s)
+- Tests: PASS — `./gradlew test` (11 unit tests)
+- Main files changed: app/src/main/java/com/mnz/navaride/playback/persistence/PlaybackSnapshotEntity.kt, app/src/main/java/com/mnz/navaride/playback/persistence/PlaybackPersistenceManager.kt, app/src/main/java/com/mnz/navaride/data/local/dao/PlaybackSnapshotDao.kt, app/src/main/java/com/mnz/navaride/data/local/database/NavaRideDatabase.kt, app/src/main/java/com/mnz/navaride/app/AppContainer.kt
+- Device verification: NOT VERIFIED ON HARDWARE
+- Known issues: none
+- Decisions/ADRs: PlaybackSnapshot in Room with periodic checkpoints avoiding per-frame writes
+- Next phase: Phase 10 — Delete, Remove & Tag Editing
+- Notes for next agent: PlaybackPersistenceManager is wired to PlaybackSnapshotDao to safely restore playback after power cycle.
+
 ### 2026-11-13 — Phase 8 completed
 - Agent/tool identity: Antigravity Agent
-- Commit: (pending — feat: build responsive car-focused now playing experience)
+- Commit: 4a0528c
 - Commit message: feat: build responsive car-focused now playing experience
 - Build: PASS — `./gradlew test assembleDebug` (46 tasks, BUILD SUCCESSFUL in 3s)
 - Tests: PASS — `./gradlew test` (11 unit tests)

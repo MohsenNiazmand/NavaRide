@@ -13,6 +13,7 @@ import com.mnz.navaride.domain.repository.TrackRepository
 import com.mnz.navaride.media.scanner.MediaStoreScanner
 import com.mnz.navaride.media.source.StorageMediaSourceManager
 import com.mnz.navaride.playback.controller.Media3PlaybackController
+import com.mnz.navaride.playback.persistence.PlaybackPersistenceManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
@@ -50,5 +51,9 @@ class AppContainer(private val context: Context) {
 
     val mediaSourceRepository: MediaSourceRepository by lazy {
         StorageMediaSourceManager(context)
+    }
+
+    val playbackPersistenceManager: PlaybackPersistenceManager by lazy {
+        PlaybackPersistenceManager(database.playbackSnapshotDao())
     }
 }
