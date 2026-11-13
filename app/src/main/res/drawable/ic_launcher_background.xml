@@ -13,19 +13,19 @@
                 android:startY="0"
                 android:endX="108"
                 android:endY="108">
-                <item android:offset="0" android:color="#FF18264A" />
-                <item android:offset="1" android:color="#FF060B18" />
+                <item android:offset="0" android:color="#FF141F3A" />
+                <item android:offset="1" android:color="#FF050912" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- soft cyan glow in the lower right -->
+    <!-- soft glow behind the monogram -->
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:type="radial"
-                android:centerX="86"
-                android:centerY="94"
-                android:gradientRadius="58">
+                android:centerX="54"
+                android:centerY="50"
+                android:gradientRadius="46">
                 <item android:offset="0" android:color="#4000D5F2" />
                 <item android:offset="1" android:color="#0000D5F2" />
             </gradient>

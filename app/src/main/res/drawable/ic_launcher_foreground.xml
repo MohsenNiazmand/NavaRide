@@ -5,39 +5,45 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- N monogram -->
-    <path
-        android:pathData="M40,62 L40,30 L68,62 L68,30"
-        android:strokeWidth="9"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round">
+    <!-- soft glow of the ring -->
+    <path android:pathData="M35.62,72.38 A26,26 0 1 1 72.38,72.38" android:strokeWidth="10" android:strokeAlpha="0.16" android:strokeLineCap="round">
         <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="40"
-                android:startY="30"
-                android:endX="68"
-                android:endY="62">
+            <gradient android:type="sweep" android:centerX="54" android:centerY="54">
                 <item android:offset="0" android:color="#FF00D5F2" />
-                <item android:offset="1" android:color="#FF087CFF" />
+                <item android:offset="0.125" android:color="#FF00D5F2" />
+                <item android:offset="0.375" android:color="#FF873BFF" />
+                <item android:offset="0.75" android:color="#FF087CFF" />
+                <item android:offset="1" android:color="#FF00D5F2" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- sound wave bars -->
-    <path
-        android:pathData="M41,74.5 L41,79.5 M47.5,72.5 L47.5,81.5 M54,71.0 L54,83.0 M60.5,73.0 L60.5,81.0 M67,75.0 L67,79.0"
-        android:strokeWidth="4"
-        android:strokeLineCap="round">
+    <!-- gauge ring, open at the bottom -->
+    <path android:pathData="M35.62,72.38 A26,26 0 1 1 72.38,72.38" android:strokeWidth="5" android:strokeLineCap="round">
         <aapt:attr name="android:strokeColor">
-            <gradient
-                android:type="linear"
-                android:startX="41"
-                android:startY="0"
-                android:endX="67"
-                android:endY="0">
-                <item android:offset="0" android:color="#FF087CFF" />
-                <item android:offset="0.55" android:color="#FF00D5F2" />
-                <item android:offset="1" android:color="#FF873BFF" />
+            <gradient android:type="sweep" android:centerX="54" android:centerY="54">
+                <item android:offset="0" android:color="#FF00D5F2" />
+                <item android:offset="0.125" android:color="#FF00D5F2" />
+                <item android:offset="0.375" android:color="#FF873BFF" />
+                <item android:offset="0.75" android:color="#FF087CFF" />
+                <item android:offset="1" android:color="#FF00D5F2" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- N monogram -->
+    <path android:pathData="M44.5,65 V43 L63.5,65 V43" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="0" android:startY="43" android:endX="0" android:endY="65">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#FFB7F3FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- sound bars filling the gap of the ring -->
+    <path android:pathData="M47.5,73.5 L47.5,79.5 M54,71.0 L54,82.0 M60.5,73.5 L60.5,79.5" android:strokeWidth="4" android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="47" android:startY="0" android:endX="61" android:endY="0">
+                <item android:offset="0" android:color="#FF00D5F2" />
+                <item android:offset="1" android:color="#FF087CFF" />
             </gradient>
         </aapt:attr>
     </path>
