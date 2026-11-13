@@ -165,6 +165,9 @@ class MainActivity : ComponentActivity() {
                 permissionState = PermissionState.GRANTED
                 triggerScan()
             }
+        } else {
+            // Pick up songs added to storage while the app was in the background.
+            triggerScan()
         }
     }
 

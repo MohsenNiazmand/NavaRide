@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
 class MediaStoreScanner(
@@ -28,7 +29,31 @@ class MediaStoreScanner(
     private val _scanProgress = MutableStateFlow(ScanProgress())
     val scanProgress: StateFlow<ScanProgress> = _scanProgress.asStateFlow()
 
-    suspend fun scanMediaStore(sourceId: String = "internal_storage"): Int = withContext(Dispatchers.IO) {
+    private val indexer = MediaFileIndexer(context)
+    private val scanMutex = Mutex()
+
+    /**
+     * Indexes any unindexed audio files, then syncs MediaStore into Room.
+     * Returns 0 immediately if a scan is already running.
+     */
+    suspend fun scanMediaStore(sourceId: String = "internal_storage"): Int {
+        if (!scanMutex.tryLock()) return 0
+        try {
+            _scanProgress.update { it.copy(isScanning = true, sourceId = sourceId, errorCode = null) }
+            try {
+                indexer.indexNewFiles()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Indexing is best effort; the MediaStore sync below still runs.
+            }
+            return syncFromMediaStore(sourceId)
+        } finally {
+            scanMutex.unlock()
+        }
+    }
+
+    private suspend fun syncFromMediaStore(sourceId: String): Int = withContext(Dispatchers.IO) {
         _scanProgress.update {
             it.copy(
                 isScanning = true,
