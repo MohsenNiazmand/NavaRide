@@ -128,7 +128,7 @@ fun EqualizerScreen(manager: EqualizerManager) {
                 // Sliders with the response curve drawn through the thumbs
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val pad = 18.dp.toPx()
+                        val pad = 14.dp.toPx()
                         val n = cap.bands.size
                         if (n >= 2) {
                             val path = Path()
@@ -140,7 +140,7 @@ fun EqualizerScreen(manager: EqualizerManager) {
                             drawPath(
                                 path,
                                 color = active.copy(alpha = 0.55f),
-                                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
                             )
                         }
                     }

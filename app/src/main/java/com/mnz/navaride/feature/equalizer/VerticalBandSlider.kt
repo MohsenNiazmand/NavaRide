@@ -41,7 +41,7 @@ fun VerticalBandSlider(
     activeColor: Color,
     trackColor: Color,
     modifier: Modifier = Modifier,
-    thumbRadius: Dp = 16.dp,
+    thumbRadius: Dp = 14.dp,
     trackWidth: Dp = 12.dp,
     width: Dp = 52.dp
 ) {
@@ -87,7 +87,30 @@ fun VerticalBandSlider(
             size = Size(tw * 2, 3f),
             cornerRadius = CornerRadius(1.5f, 1.5f)
         )
-        drawCircle(Color.White, radius = thumbRadius.toPx(), center = Offset(cx, thumbY))
-        drawCircle(activeColor, radius = thumbRadius.toPx() * 0.55f, center = Offset(cx, thumbY))
+        // Console-style fader cap: dark body, light edge and a neon line across the middle
+        val capW = tw * 3.2f
+        val capH = thumbRadius.toPx() * 2f
+        val capCorner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+        val capTopLeft = Offset(cx - capW / 2, thumbY - capH / 2)
+        drawRoundRect(
+            color = activeColor.copy(alpha = 0.22f),
+            topLeft = Offset(capTopLeft.x - 3.dp.toPx(), capTopLeft.y - 3.dp.toPx()),
+            size = Size(capW + 6.dp.toPx(), capH + 6.dp.toPx()),
+            cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx())
+        )
+        drawRoundRect(color = Color(0xFF1C2740), topLeft = capTopLeft, size = Size(capW, capH), cornerRadius = capCorner)
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.22f),
+            topLeft = capTopLeft,
+            size = Size(capW, capH),
+            cornerRadius = capCorner,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+        )
+        drawRoundRect(
+            color = activeColor,
+            topLeft = Offset(cx - capW * 0.36f, thumbY - 1.5.dp.toPx()),
+            size = Size(capW * 0.72f, 3.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+        )
     }
 }
