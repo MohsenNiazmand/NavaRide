@@ -1566,8 +1566,8 @@ AudioProfile
 
 ## 11.1 Current Project Status
 
-- **Current phase:** `Phase 1 — Project Foundation & App Architecture`
-- **Last completed phase:** `Phase 0 — Repository Audit, Requirements Lock & Baseline`
+- **Current phase:** `Phase 2 — Localization, RTL & Design System`
+- **Last completed phase:** `Phase 1 — Project Foundation & App Architecture`
 - **Last verified commit:** `653dfef Add initial project configurations`
 - **Current branch:** `master`
 - **Build status:** `PASS — ./gradlew assembleDebug --no-configuration-cache (configuration-cache disabled due to IDE JRE path conflict)`
@@ -1580,7 +1580,7 @@ AudioProfile
 ## 11.2 Phase Status Checklist
 
 - [x] Phase 0 — Repository Audit, Requirements Lock & Baseline
-- [ ] Phase 1 — Project Foundation & App Architecture
+- [x] Phase 1 — Project Foundation & App Architecture
 - [ ] Phase 2 — Localization, RTL & Design System
 - [ ] Phase 3 — Media3 Playback Core & Background Service
 - [ ] Phase 4 — Storage Access & Media Source Abstraction
@@ -1617,6 +1617,19 @@ AudioProfile
 - Next phase: <phase number and title>
 - Notes for next agent: <exact continuation instructions>
 ```
+
+### 2026-11-13 — Phase 1 completed
+- Agent/tool identity: Gemini subagent
+- Commit: (see below — chore: establish app foundation and clean dependency boundaries)
+- Commit message: chore: establish app foundation and clean dependency boundaries
+- Build: PASS — `./gradlew assembleDebug` (36 tasks, BUILD SUCCESSFUL in 24s)
+- Tests: PASS — `./gradlew test` (3 unit tests: AppResultTest, BUILD SUCCESSFUL)
+- Main files changed: core/result/Result.kt, core/coroutine/AppDispatchers.kt, domain/model/Track.kt, domain/model/MediaSource.kt, domain/repository/TrackRepository.kt, domain/repository/MediaSourceRepository.kt, app/AppContainer.kt, app/CarMusicApplication.kt, AndroidManifest.xml, ExampleUnitTest.kt, libs.versions.toml, app/build.gradle.kts
+- Device verification: NOT VERIFIED ON HARDWARE
+- Known issues: kotlin-android plugin alias added to libs.versions.toml but NOT applied in app/build.gradle.kts (already on classpath via kotlin-compose plugin). Explicit import of `map` extension needed in test file.
+- Decisions/ADRs: ADR-005 (manual DI container)
+- Next phase: Phase 2 — Localization, RTL & Design System
+- Notes for next agent: kotlin-android plugin is already on classpath via kotlin-compose; do not add it to plugins{} block in build.gradle.kts or build will fail.
 
 ### 2026-11-13 — Phase 0 completed
 - Agent/tool identity: Gemini subagent
