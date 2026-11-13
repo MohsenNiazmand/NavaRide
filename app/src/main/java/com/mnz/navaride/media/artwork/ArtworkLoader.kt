@@ -29,6 +29,9 @@ object ArtworkLoader {
         return sample
     }
 
+    /** Cached bitmap, if already loaded. Never touches storage, so it is safe on the main thread. */
+    fun peek(uriString: String, sizePx: Int): Bitmap? = cache.get("$uriString#$sizePx")
+
     suspend fun load(context: Context, uriString: String, sizePx: Int): Bitmap? {
         val key = "$uriString#$sizePx"
         cache.get(key)?.let { return it }

@@ -119,11 +119,13 @@ fun LibraryScreen(
     val openedGroup = groupSource.firstOrNull { it.key == openedGroupKey }
 
     // Tracks shown as rows (null while a group list is shown instead)
-    val filteredTracks: List<Track>? = when {
-        selectedTabIndex == 0 -> tracks.matching()
-        selectedTabIndex == 3 -> tracks.filter { it.isFavorite }.matching()
-        openedGroup != null -> openedGroup.tracks.matching()
-        else -> null
+    val filteredTracks: List<Track>? = remember(tracks, selectedTabIndex, openedGroup, query) {
+        when {
+            selectedTabIndex == 0 -> tracks.matching()
+            selectedTabIndex == 3 -> tracks.filter { it.isFavorite }.matching()
+            openedGroup != null -> openedGroup.tracks.matching()
+            else -> null
+        }
     }
     val visibleGroups: List<LibraryGroup> = if (filteredTracks == null) {
         groupSource.filter { query.isEmpty() || (it.name ?: "").lowercase().contains(query) }
@@ -380,13 +382,15 @@ fun LibraryScreen(
                 ) {
                     itemsIndexed(
                         items = rows,
-                        key = { _, t -> t.id }
+                        key = { _, t -> t.id },
+                        contentType = { _, _ -> "track" }
                     ) { index, track ->
                         TrackListItem(
                             track = track,
                             onClick = { onTrackClick(rows, index) },
                             isCurrent = track.contentUri == currentTrackUri,
                             isPlaying = isPlaying,
+                            loadArtwork = !listState.isScrollInProgress,
                             onFavoriteToggle = { onFavoriteToggle(track) },
                             onDeleteClick = onDeleteTrack?.let { { it(track) } }
                         )

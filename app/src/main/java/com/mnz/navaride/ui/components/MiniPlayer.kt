@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +42,7 @@ import com.mnz.navaride.ui.theme.NavaSurface
 @Composable
 fun MiniPlayer(
     playbackState: PlaybackState,
+    positionFlow: kotlinx.coroutines.flow.Flow<Long>,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onOpen: () -> Unit,
@@ -51,9 +54,10 @@ fun MiniPlayer(
         tonalElevation = 4.dp
     ) {
         Column {
+            val positionMs by positionFlow.collectAsState(initial = 0L)
             val duration = playbackState.durationMs.coerceAtLeast(1L)
             LinearProgressIndicator(
-                progress = { (playbackState.currentPositionMs.toFloat() / duration).coerceIn(0f, 1f) },
+                progress = { (positionMs.toFloat() / duration).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(3.dp),
                 color = NavaCyan,
                 trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)

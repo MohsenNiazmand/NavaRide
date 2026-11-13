@@ -44,6 +44,7 @@ fun TrackListItem(
     onDeleteClick: (() -> Unit)? = null,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
+    loadArtwork: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -78,7 +79,8 @@ fun TrackListItem(
         ) {
             ArtworkImage(
                 contentUri = track.contentUri,
-                sizePx = 192,
+                sizePx = 128,
+                loadEnabled = loadArtwork,
                 modifier = Modifier.size(64.dp)
             ) {
                 Text(

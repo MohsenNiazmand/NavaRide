@@ -39,6 +39,10 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.animation.Crossfade
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.mnz.navaride.domain.playback.PlaybackState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
@@ -132,10 +136,22 @@ fun MainNavigationRoot(
         }
     }
     var sleepJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    val playbackState by appContainer.playbackController.playbackState.collectAsState()
+    // The playback position ticks every 500 ms. It is split out of the state that drives this
+    // screen, so only the progress bars recompose on a tick instead of the whole UI (important
+    // on slow head units with long song lists).
+    val controller = appContainer.playbackController
+    val playbackState by remember(controller) {
+        controller.playbackState.map { it.copy(currentPositionMs = 0L) }.distinctUntilChanged()
+    }.collectAsState(initial = PlaybackState())
+    val positionFlow = remember(controller) {
+        controller.playbackState.map { it.currentPositionMs }.distinctUntilChanged()
+    }
     val queue by appContainer.playbackController.queue.collectAsState()
     val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
-    val allTracks by appContainer.trackRepository.observeAllTracks().collectAsState(initial = emptyList())
+    // Debounced so a scan that commits in several chunks does not rebuild the whole list each time
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    val allTracks by remember { appContainer.trackRepository.observeAllTracks().debounce(400) }
+        .collectAsState(initial = emptyList())
     val scanProgress by appContainer.mediaStoreScanner.scanProgress.collectAsState()
 
     var pendingDelete by remember { mutableStateOf<Track?>(null) }
@@ -181,7 +197,9 @@ fun MainNavigationRoot(
 
     val currentTrack = queue.getOrNull(currentIndex)
     // Library rows carry the live favorite flag; queue items are snapshots taken at play time.
-    val liveCurrentTrack = allTracks.firstOrNull { it.contentUri == playbackState.currentTrackUri } ?: currentTrack
+    val liveCurrentTrack = remember(allTracks, playbackState.currentTrackUri, currentTrack) {
+        allTracks.firstOrNull { it.contentUri == playbackState.currentTrackUri } ?: currentTrack
+    }
 
     val realDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     // The rail stays on the physical right in every language: the head unit's own hardware
@@ -205,6 +223,7 @@ fun MainNavigationRoot(
                 NavTab.NOW_PLAYING -> {
                     NowPlayingScreen(
                         playbackState = playbackState,
+                        positionFlow = positionFlow,
                         onPlayPause = { appContainer.playbackController.playPause() },
                         onSkipNext = { appContainer.playbackController.skipToNext() },
                         onSkipPrevious = { appContainer.playbackController.skipToPrevious() },
@@ -305,6 +324,7 @@ fun MainNavigationRoot(
         if (selectedTab != NavTab.NOW_PLAYING && playbackState.title.isNotEmpty()) {
             MiniPlayer(
                 playbackState = playbackState,
+                positionFlow = positionFlow,
                 onPlayPause = { appContainer.playbackController.playPause() },
                 onNext = { appContainer.playbackController.skipToNext() },
                 onOpen = { selectedTab = NavTab.NOW_PLAYING }

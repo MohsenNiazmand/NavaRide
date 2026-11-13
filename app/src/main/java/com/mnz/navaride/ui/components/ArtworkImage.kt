@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -21,10 +22,16 @@ fun ArtworkImage(
     contentUri: String?,
     modifier: Modifier = Modifier,
     sizePx: Int = 256,
+    loadEnabled: Boolean = true,
     fallback: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(initialValue = null, contentUri, sizePx) {
+    // Cached artwork shows immediately; loading new artwork can be paused (e.g. during a fling)
+    val cached = remember(contentUri, sizePx) {
+        contentUri?.takeIf { it.isNotEmpty() }?.let { ArtworkLoader.peek(it, sizePx)?.asImageBitmap() }
+    }
+    val image by produceState<ImageBitmap?>(initialValue = cached, contentUri, sizePx, loadEnabled) {
+        if (value != null || !loadEnabled) return@produceState
         value = if (contentUri.isNullOrEmpty()) null else withContext(Dispatchers.IO) {
             ArtworkLoader.load(context, contentUri, sizePx)?.asImageBitmap()
         }

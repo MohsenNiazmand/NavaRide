@@ -47,6 +47,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +78,7 @@ import com.mnz.navaride.ui.theme.NavaSurface
 @Composable
 fun NowPlayingScreen(
     playbackState: PlaybackState,
+    positionFlow: kotlinx.coroutines.flow.Flow<Long>,
     onPlayPause: () -> Unit,
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
@@ -192,7 +194,7 @@ fun NowPlayingScreen(
             }
 
             // Bottom dock: seek bar with the controls directly beneath it, across the full width
-            ProgressSection(playbackState, accent, onSeekTo)
+            ProgressSection(playbackState, positionFlow, accent, onSeekTo)
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -302,9 +304,15 @@ fun NowPlayingScreen(
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ProgressSection(state: PlaybackState, accent: Color, onSeekTo: (Long) -> Unit) {
+private fun ProgressSection(
+    state: PlaybackState,
+    positionFlow: kotlinx.coroutines.flow.Flow<Long>,
+    accent: Color,
+    onSeekTo: (Long) -> Unit
+) {
+    val positionMs by positionFlow.collectAsState(initial = 0L)
     val duration = state.durationMs.coerceAtLeast(0L)
-    val position = state.currentPositionMs.coerceIn(0L, duration.coerceAtLeast(1L))
+    val position = positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
     val fraction = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
     val onBackground = MaterialTheme.colorScheme.onBackground
 
