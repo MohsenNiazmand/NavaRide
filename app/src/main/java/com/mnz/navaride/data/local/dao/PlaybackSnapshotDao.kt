@@ -18,3 +18,4 @@ interface PlaybackSnapshotDao {
     @Query("UPDATE playback_snapshot SET positionMs = :positionMs, updatedAt = :timestamp WHERE id = 1")
     fun updatePosition(positionMs: Long, timestamp: Long): Int
 }
+

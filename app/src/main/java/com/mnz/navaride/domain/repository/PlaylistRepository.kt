@@ -14,3 +14,4 @@ interface PlaylistRepository {
     suspend fun addTrackToPlaylist(playlistId: Long, trackId: Long): AppResult<Unit>
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: Long): AppResult<Unit>
 }
+

@@ -10,6 +10,15 @@ import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.repository.MediaSourceRepository
 import com.mnz.navaride.domain.repository.PlaylistRepository
 import com.mnz.navaride.domain.repository.TrackRepository
+import com.mnz.navaride.media.bluetooth.BluetoothAudioSourceAdapter
+import com.mnz.navaride.media.bluetooth.SystemBluetoothAudioAdapter
+import com.mnz.navaride.audio.effects.AudioCapabilitiesProvider
+import com.mnz.navaride.audio.effects.EqualizerManager
+import com.mnz.navaride.app.startup.StartupPreferences
+import com.mnz.navaride.vehicle.ignition.DefaultIgnitionStateProvider
+import com.mnz.navaride.vehicle.ignition.IgnitionStateProvider
+import com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter
+import com.mnz.navaride.vehicle.keys.VehicleInputAdapter
 import com.mnz.navaride.media.deletion.TrackDeletionManager
 import com.mnz.navaride.media.scanner.MediaStoreScanner
 import com.mnz.navaride.media.source.StorageMediaSourceManager
@@ -60,5 +69,29 @@ class AppContainer(private val context: Context) {
 
     val trackDeletionManager: TrackDeletionManager by lazy {
         TrackDeletionManager(context, trackRepository)
+    }
+
+    val bluetoothAudioAdapter: BluetoothAudioSourceAdapter by lazy {
+        SystemBluetoothAudioAdapter(context)
+    }
+
+    val vehicleInputAdapter: VehicleInputAdapter by lazy {
+        DefaultVehicleInputAdapter(context)
+    }
+
+    val audioCapabilitiesProvider: AudioCapabilitiesProvider by lazy {
+        AudioCapabilitiesProvider()
+    }
+
+    val equalizerManager: EqualizerManager by lazy {
+        EqualizerManager()
+    }
+
+    val startupPreferences: StartupPreferences by lazy {
+        StartupPreferences(context)
+    }
+
+    val ignitionStateProvider: IgnitionStateProvider by lazy {
+        DefaultIgnitionStateProvider()
     }
 }

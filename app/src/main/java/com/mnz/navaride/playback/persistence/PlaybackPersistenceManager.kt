@@ -35,3 +35,4 @@ class PlaybackPersistenceManager(
         snapshotDao.getSnapshot()
     }
 }
+

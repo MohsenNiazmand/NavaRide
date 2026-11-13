@@ -45,3 +45,4 @@ interface PlaylistDao {
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_tracks WHERE playlistId = :playlistId")
     fun getNextPosition(playlistId: Long): Int
 }
+

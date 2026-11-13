@@ -108,16 +108,78 @@
     <string name="preset_acoustic">آکوستیک</string>
     <string name="preset_custom_1">سفارشی ۱</string>
     <string name="preset_custom_2">سفارشی ۲</string>
+    <string name="equalizer_unsupported">اکوالایزر روی این دستگاه پشتیبانی نمی‌شود.</string>
+    <string name="equalizer_reset">بازنشانی</string>
+    <string name="equalizer_band_label">%d هرتز</string>
 
     <string name="bluetooth_unsupported">بلوتوث روی این دستگاه در دسترس نیست.</string>
     <string name="bluetooth_disabled">بلوتوث خاموش است. آن را در تنظیمات روشن کنید.</string>
     <string name="bluetooth_open_settings">باز کردن تنظیمات بلوتوث</string>
+    <string name="bluetooth_permission_required">مجوز بلوتوث لازم است.</string>
+    <string name="bluetooth_connected">متصل: %s</string>
+    <string name="bluetooth_disconnected">بلوتوث آماده است. دستگاهی متصل نیست.</string>
+    <string name="bluetooth_source_title">منبع صوتی بلوتوث</string>
 
     <string name="feature_unsupported">این ویژگی روی دستگاه شما پشتیبانی نمی‌شود.</string>
     <string name="feature_not_verified">روی سخت‌افزار تأیید نشده.</string>
+
+    <!-- Vehicle Keys -->
+    <string name="vehicle_keys_title">کلیدهای فرمان</string>
+    <string name="vehicle_key_play_pause">پخش / توقف</string>
+    <string name="vehicle_key_next">آهنگ بعدی</string>
+    <string name="vehicle_key_previous">آهنگ قبلی</string>
+    <string name="vehicle_key_vol_up">افزایش صدا</string>
+    <string name="vehicle_key_vol_down">کاهش صدا</string>
+    <string name="vehicle_key_reset">بازگشت به پیش‌فرض</string>
+    <string name="vehicle_key_not_assigned">تخصیص داده نشده</string>
 
     <string name="cd_album_art">تصویر آلبوم برای %s</string>
     <string name="cd_album_art_placeholder">تصویر آلبوم ندارد</string>
     <string name="cd_track_favorite">موردعلاقه: %s</string>
     <string name="cd_source_badge">منبع: %s</string>
+
+    <!-- Advanced Playback -->
+    <string name="advanced_playback_title">پخش پیشرفته</string>
+    <string name="crossfade_enabled">فید متقاطع بین آهنگ‌ها</string>
+    <string name="crossfade_duration">مدت فید متقاطع: %d ثانیه</string>
+    <string name="gapless_title">پخش بدون وقفه</string>
+    <string name="gapless_description">به‌طور پیش‌فرض توسط ExoPlayer پشتیبانی می‌شود.</string>
+    <string name="replaygain_title">ری‌پلی‌گین</string>
+    <string name="replaygain_description">متادیتای REPLAYGAIN_TRACK_GAIN را در صورت وجود می‌خواند.</string>
+    <string name="advanced_playback_hw_note">برخی ویژگی‌ها نیاز به تأیید سخت‌افزاری دارند.</string>
+
+    <!-- Startup Settings -->
+    <string name="startup_settings_title">تنظیمات راه‌اندازی</string>
+    <string name="startup_auto_resume">ازسرگیری خودکار</string>
+    <string name="startup_auto_resume_desc">پخش را هنگام باز شدن برنامه ادامه بده.</string>
+    <string name="startup_resume_last_track">ادامه از آهنگ آخر</string>
+    <string name="startup_resume_last_track_desc">از جایی که متوقف شدی ادامه بده.</string>
+    <string name="startup_fade_in">فید ورودی هنگام شروع</string>
+    <string name="startup_fade_in_desc">صدا را به تدریج در هنگام شروع افزایش بده.</string>
+    <string name="startup_boot_note">شروع خودکار با بوت ممکن است توسط اندروید محدود شود. این برنامه محدودیت‌های سیستم را رعایت می‌کند.</string>
+
+    <!-- Driving UX -->
+    <string name="driving_ux_title">رانندگی و نمایشگر</string>
+    <string name="driving_mode_title">حالت رانندگی</string>
+    <string name="driving_mode_desc">کنترل‌های ساده‌شده برای رانندگی ایمن‌تر نشان بده.</string>
+    <string name="sleep_timer_title">تایمر خواب</string>
+    <string name="sleep_timer_off">خاموش</string>
+    <string name="sleep_timer_15min">۱۵ دقیقه</string>
+    <string name="sleep_timer_30min">۳۰ دقیقه</string>
+    <string name="sleep_timer_60min">۱ ساعت</string>
+    <string name="anti_burnin_note">محافظ صفحه و پیشگیری از سوختگی به سخت‌افزار نمایشگر بستگی دارد.</string>
+    <string name="speed_volume_unsupported">صدای وابسته به سرعت نیاز به API داده خودروی OEM دارد — روی این دستگاه پشتیبانی نمی‌شود.</string>
+    <string name="voice_command_note">دستورات صوتی از دستیار صوتی سیستم در صورت در دسترس بودن استفاده می‌کنند.</string>
+
+    <!-- Online Services -->
+    <string name="online_services_title">خدمات آنلاین</string>
+    <string name="online_services_offline_note">تمام ویژگی‌های اصلی بدون اینترنت کار می‌کنند.</string>
+    <string name="backup_section_title">پشتیبان‌گیری و بازیابی</string>
+    <string name="backup_export">خروجی تنظیمات</string>
+    <string name="backup_import">وارد کردن تنظیمات</string>
+    <string name="backup_coming_soon">به‌زودی.</string>
+    <string name="online_radio_title">رادیو آنلاین</string>
+    <string name="online_radio_unavailable">رادیو آنلاین به اینترنت و منبع پخش دارای مجوز نیاز دارد. در این نسخه در دسترس نیست.</string>
+    <string name="mobile_sync_title">همگام‌سازی موبایل</string>
+    <string name="mobile_sync_unavailable">همگام‌سازی دستگاه برای به‌روزرسانی آینده برنامه‌ریزی شده است.</string>
 </resources>

@@ -17,3 +17,4 @@ data class PlaybackSnapshotEntity(
     val lastSourceId: String = "internal_storage",
     val updatedAt: Long = System.currentTimeMillis()
 )
+

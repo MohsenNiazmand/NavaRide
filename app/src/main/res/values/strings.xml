@@ -120,19 +120,81 @@
     <string name="preset_acoustic">Acoustic</string>
     <string name="preset_custom_1">Custom 1</string>
     <string name="preset_custom_2">Custom 2</string>
+    <string name="equalizer_unsupported">Equalizer not supported on this device.</string>
+    <string name="equalizer_reset">Reset</string>
+    <string name="equalizer_band_label">%d Hz</string>
 
     <!-- Bluetooth -->
     <string name="bluetooth_unsupported">Bluetooth not available on this device.</string>
     <string name="bluetooth_disabled">Bluetooth is off. Enable it in Settings.</string>
     <string name="bluetooth_open_settings">Open Bluetooth Settings</string>
+    <string name="bluetooth_permission_required">Bluetooth permission required.</string>
+    <string name="bluetooth_connected">Connected: %s</string>
+    <string name="bluetooth_disconnected">Bluetooth ready. No device connected.</string>
+    <string name="bluetooth_source_title">Bluetooth Audio Source</string>
 
     <!-- Unsupported -->
     <string name="feature_unsupported">Not supported on this device.</string>
     <string name="feature_not_verified">Not verified on hardware.</string>
+
+    <!-- Vehicle Keys -->
+    <string name="vehicle_keys_title">Steering Wheel Keys</string>
+    <string name="vehicle_key_play_pause">Play / Pause</string>
+    <string name="vehicle_key_next">Next Track</string>
+    <string name="vehicle_key_previous">Previous Track</string>
+    <string name="vehicle_key_vol_up">Volume Up</string>
+    <string name="vehicle_key_vol_down">Volume Down</string>
+    <string name="vehicle_key_reset">Reset to Defaults</string>
+    <string name="vehicle_key_not_assigned">Not assigned</string>
 
     <!-- Accessibility -->
     <string name="cd_album_art">Album art for %s</string>
     <string name="cd_album_art_placeholder">No album art</string>
     <string name="cd_track_favorite">Favorite: %s</string>
     <string name="cd_source_badge">Source: %s</string>
+
+    <!-- Advanced Playback -->
+    <string name="advanced_playback_title">Advanced Playback</string>
+    <string name="crossfade_enabled">Crossfade between tracks</string>
+    <string name="crossfade_duration">Crossfade duration: %d seconds</string>
+    <string name="gapless_title">Gapless Playback</string>
+    <string name="gapless_description">Supported natively by ExoPlayer.</string>
+    <string name="replaygain_title">ReplayGain</string>
+    <string name="replaygain_description">Reads REPLAYGAIN_TRACK_GAIN metadata if present.</string>
+    <string name="advanced_playback_hw_note">Some features require hardware verification.</string>
+
+    <!-- Startup Settings -->
+    <string name="startup_settings_title">Startup Settings</string>
+    <string name="startup_auto_resume">Auto Resume</string>
+    <string name="startup_auto_resume_desc">Resume playback when the app starts.</string>
+    <string name="startup_resume_last_track">Resume Last Track</string>
+    <string name="startup_resume_last_track_desc">Continue from where you left off.</string>
+    <string name="startup_fade_in">Fade In on Start</string>
+    <string name="startup_fade_in_desc">Gradually increase volume on startup.</string>
+    <string name="startup_boot_note">Auto Start on boot may be restricted by Android. This app respects system restrictions.</string>
+
+    <!-- Driving UX -->
+    <string name="driving_ux_title">Driving &amp; Display</string>
+    <string name="driving_mode_title">Driving Mode</string>
+    <string name="driving_mode_desc">Show simplified controls for safer driving.</string>
+    <string name="sleep_timer_title">Sleep Timer</string>
+    <string name="sleep_timer_off">Off</string>
+    <string name="sleep_timer_15min">15 minutes</string>
+    <string name="sleep_timer_30min">30 minutes</string>
+    <string name="sleep_timer_60min">1 hour</string>
+    <string name="anti_burnin_note">Screen saver and anti-burn-in depend on display hardware.</string>
+    <string name="speed_volume_unsupported">Speed-dependent volume requires OEM vehicle data API — Not supported on this device.</string>
+    <string name="voice_command_note">Voice commands use the system voice assistant when available.</string>
+
+    <!-- Online Services -->
+    <string name="online_services_title">Online Services</string>
+    <string name="online_services_offline_note">All core features work without internet.</string>
+    <string name="backup_section_title">Backup &amp; Restore</string>
+    <string name="backup_export">Export Settings</string>
+    <string name="backup_import">Import Settings</string>
+    <string name="backup_coming_soon">Coming soon.</string>
+    <string name="online_radio_title">Online Radio</string>
+    <string name="online_radio_unavailable">Online radio requires an internet connection and a licensed streaming source. Not available in this version.</string>
+    <string name="mobile_sync_title">Mobile Sync</string>
+    <string name="mobile_sync_unavailable">Device sync is planned for a future update.</string>
 </resources>

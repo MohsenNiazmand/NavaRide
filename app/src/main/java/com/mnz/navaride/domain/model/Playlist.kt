@@ -13,3 +13,4 @@ data class PlaylistTrack(
     val trackId: Long,
     val position: Int
 )
+
