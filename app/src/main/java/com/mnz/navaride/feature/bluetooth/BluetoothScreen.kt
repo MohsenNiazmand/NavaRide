@@ -81,7 +81,7 @@ fun BluetoothScreen(
             BluetoothSupportState.READY -> if (connectedName != null) {
                 icon = Icons.Default.BluetoothConnected
                 tint = NavaSuccess
-                message = stringResource(R.string.bluetooth_connected, connectedName)
+                message = stringResource(R.string.bluetooth_connected, current.connectedDeviceNames.joinToString())
             } else {
                 icon = Icons.Default.Bluetooth
                 tint = NavaSuccess
@@ -117,6 +117,22 @@ fun BluetoothScreen(
                     color = tint,
                     textAlign = TextAlign.Center
                 )
+                if (current.supportState == BluetoothSupportState.READY) {
+                    if (current.pairedDeviceNames.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.bluetooth_paired, current.pairedDeviceNames.joinToString()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.bluetooth_system_audio_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
                 when (current.supportState) {
                     BluetoothSupportState.PERMISSION_REQUIRED -> {
@@ -141,6 +157,16 @@ fun BluetoothScreen(
                         ) {
                             Text(stringResource(R.string.bluetooth_open_settings))
                         }
+                    }
+                    BluetoothSupportState.READY -> OutlinedButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        },
+                        modifier = Modifier.height(52.dp)
+                    ) {
+                        Text(stringResource(R.string.bluetooth_open_settings))
                     }
                     else -> Unit
                 }

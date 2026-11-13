@@ -224,4 +224,6 @@
     <string name="scan_indexing">در حال جست‌وجوی فایل‌های جدید…</string>
     <string name="scan_loading_hint">اولین اسکن روی این دستگاه ممکن است چند دقیقه طول بکشد. برنامه در حال کار است، لطفاً صبر کنید.</string>
     <string name="label_root_folder">ریشه حافظه</string>
+    <string name="bluetooth_paired">دستگاه‌های جفت‌شده: %s</string>
+    <string name="bluetooth_system_audio_note">پخش صدا از گوشی توسط سیستم بلوتوث خود دستگاه انجام می‌شود، نه این برنامه. اگر گوشی متصل است ولی صدایی نیست، منبع صدای دستگاه را روی بلوتوث بگذارید و تنظیمات بلوتوث دستگاه را بررسی کنید.</string>
 </resources>

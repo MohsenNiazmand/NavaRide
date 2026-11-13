@@ -239,4 +239,6 @@
     <string name="scan_indexing">Looking for new files…</string>
     <string name="scan_loading_hint">The first scan can take a few minutes on this device. The app is working, please wait.</string>
     <string name="label_root_folder">Storage root</string>
+    <string name="bluetooth_paired">Paired devices: %s</string>
+    <string name="bluetooth_system_audio_note">Audio from a phone is played by this unit\'s own Bluetooth system, not by this app. If a connected phone is silent, switch the unit\'s audio source to Bluetooth and check the unit\'s Bluetooth settings.</string>
 </resources>

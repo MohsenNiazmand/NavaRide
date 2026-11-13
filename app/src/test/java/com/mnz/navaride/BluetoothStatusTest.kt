@@ -59,3 +59,23 @@ class ComputeBluetoothStatusTest {
         assertEquals("Phone", st.connectedDeviceName)
     }
 }
+
+class ComputeBluetoothNamesTest {
+    @Test fun connectedNamesDriveTheConnectedState() {
+        val st = com.mnz.navaride.media.bluetooth.computeBluetoothStatus(
+            true, true, true, null, connectedNames = listOf("Phone", "Watch"), pairedNames = listOf("Phone")
+        )
+        assertEquals(BluetoothReceiverState.CONNECTED, st.receiverState)
+        assertEquals("Phone", st.connectedDeviceName)
+        assertEquals(listOf("Phone", "Watch"), st.connectedDeviceNames)
+        assertEquals(listOf("Phone"), st.pairedDeviceNames)
+    }
+
+    @Test fun noConnectionKeepsPairedList() {
+        val st = com.mnz.navaride.media.bluetooth.computeBluetoothStatus(
+            true, true, true, null, pairedNames = listOf("Phone")
+        )
+        assertEquals(BluetoothReceiverState.DISCONNECTED, st.receiverState)
+        assertEquals(listOf("Phone"), st.pairedDeviceNames)
+    }
+}

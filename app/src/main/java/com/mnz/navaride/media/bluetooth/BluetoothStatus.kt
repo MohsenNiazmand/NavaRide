@@ -17,6 +17,8 @@ enum class BluetoothReceiverState {
 data class BluetoothStatus(
     val supportState: BluetoothSupportState = BluetoothSupportState.UNSUPPORTED,
     val receiverState: BluetoothReceiverState = BluetoothReceiverState.UNSUPPORTED,
-    val connectedDeviceName: String? = null
+    val connectedDeviceName: String? = null,
+    val connectedDeviceNames: List<String> = emptyList(),
+    val pairedDeviceNames: List<String> = emptyList()
 )
 
