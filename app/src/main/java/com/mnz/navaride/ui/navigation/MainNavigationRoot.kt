@@ -113,6 +113,7 @@ fun MainNavigationRoot(
     onOpenSettings: () -> Unit = {},
     snackbarHostState: androidx.compose.material3.SnackbarHostState? = null,
     onExit: () -> Unit = {},
+    onBluetoothTabSelected: () -> Unit = {},
     onRequestBluetoothPermission: () -> Unit = {},
     onEnableBluetooth: () -> Unit = {},
     onMakeBluetoothDiscoverable: () -> Unit = {},
@@ -444,6 +445,8 @@ fun MainNavigationRoot(
                         selectedTab = tab
                         if (tab == NavTab.SETTINGS) {
                             settingsSubScreen = SettingsSubScreen.MAIN
+                        } else if (tab == NavTab.BLUETOOTH) {
+                            onBluetoothTabSelected()
                         }
                     }
                 )
