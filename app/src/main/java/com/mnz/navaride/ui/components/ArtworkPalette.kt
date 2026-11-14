@@ -19,6 +19,33 @@ fun normalizeAccent(color: Color): Color = when {
     else -> color
 }
 
+/**
+ * Computes the exact opaque color at the top edge of the Now Playing screen, where the
+ * darkened theme background is overlaid with `glow.copy(alpha = 0.50f)`.
+ */
+fun computeNowPlayingTopColor(themeBackground: Color, accent: Color): Color {
+    val background = lerp(themeBackground, Color.Black, 0.55f)
+    val glow = lerp(accent, Color.Black, 0.45f)
+    return lerp(background, glow, 0.50f)
+}
+
+/**
+ * Returns the status bar color that seamlessly matches the top of the currently visible screen.
+ */
+fun computeStatusBarColor(
+    isNowPlayingTab: Boolean,
+    themeBackground: Color,
+    nowPlayingAccent: Color
+): Color = if (isNowPlayingTab) {
+    computeNowPlayingTopColor(themeBackground, nowPlayingAccent)
+} else {
+    themeBackground
+}
+
+/** True when status bar icons should be dark (on a light background). */
+fun shouldUseLightStatusBarIcons(statusBarColor: Color): Boolean =
+    statusBarColor.luminance() > 0.5f
+
 /** Dominant vibrant color of the artwork for [contentUri], or null when there is no artwork. */
 @Composable
 fun rememberArtworkAccent(contentUri: String?): State<Color?> {

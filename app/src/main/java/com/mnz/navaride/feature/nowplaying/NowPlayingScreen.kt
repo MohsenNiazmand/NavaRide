@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,10 +88,12 @@ fun NowPlayingScreen(
     isFavorite: Boolean = false,
     onFavoriteToggle: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
+    accentOverride: Color? = null,
     modifier: Modifier = Modifier
 ) {
     val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
-    val accent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "accent")
+    val animatedAccent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "accent")
+    val accent = accentOverride ?: animatedAccent
     // Darker, richer base: deepen the theme background and tint it with a darkened accent
     val background = lerp(MaterialTheme.colorScheme.background, Color.Black, 0.55f)
     val glow = lerp(accent, Color.Black, 0.45f)
@@ -109,7 +112,8 @@ fun NowPlayingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 16.dp)
+                .statusBarsPadding()
+                .padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 16.dp)
         ) {
             // Cover area: the visualizer rises behind a glassy cover (bars never touch the title)
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

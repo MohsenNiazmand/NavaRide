@@ -17,19 +17,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.mnz.navaride.app.AppContainer
 import com.mnz.navaride.app.CarMusicApplication
+import com.mnz.navaride.ui.components.shouldUseLightStatusBarIcons
 import com.mnz.navaride.ui.navigation.MainNavigationRoot
 import com.mnz.navaride.ui.theme.AppTheme
 import com.mnz.navaride.ui.theme.NavaRideTheme
@@ -110,9 +119,22 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             NavaRideTheme(appTheme = theme) {
+                val defaultBg = MaterialTheme.colorScheme.background
+                var statusBarColor by remember { mutableStateOf<Color?>(null) }
+                val activeStatusBarColor = statusBarColor ?: defaultBg
+                val view = LocalView.current
+                SideEffect {
+                    @Suppress("DEPRECATION")
+                    window.statusBarColor = activeStatusBarColor.toArgb()
+                    WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
+                        shouldUseLightStatusBarIcons(activeStatusBarColor)
+                }
+
                 val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+                    containerColor = activeStatusBarColor,
+                    contentWindowInsets = WindowInsets.navigationBars,
                     snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) }
                 ) { innerPadding ->
                     MainNavigationRoot(
@@ -135,6 +157,7 @@ class MainActivity : ComponentActivity() {
                             languageTag = it
                             recreate()
                         },
+                        onStatusBarColorChange = { statusBarColor = it },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

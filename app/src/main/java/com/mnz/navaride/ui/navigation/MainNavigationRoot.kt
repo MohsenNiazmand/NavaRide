@@ -39,6 +39,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -48,11 +49,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
 import com.mnz.navaride.ui.components.MiniPlayer
 import com.mnz.navaride.ui.components.ScanLoadingOverlay
+import com.mnz.navaride.ui.components.computeStatusBarColor
+import com.mnz.navaride.ui.components.rememberArtworkAccent
+import com.mnz.navaride.ui.theme.NavaBlue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -105,7 +112,8 @@ fun MainNavigationRoot(
     theme: AppTheme = AppTheme.DARK,
     onThemeChange: (AppTheme) -> Unit = {},
     languageTag: String = "",
-    onLanguageChange: (String) -> Unit = {}
+    onLanguageChange: (String) -> Unit = {},
+    onStatusBarColorChange: (Color) -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(NavTab.NOW_PLAYING) }
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
@@ -202,6 +210,18 @@ fun MainNavigationRoot(
         allTracks.firstOrNull { it.contentUri == playbackState.currentTrackUri } ?: currentTrack
     }
 
+    val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
+    val nowPlayingAccent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "nowPlayingAccent")
+    val targetStatusBarColor = computeStatusBarColor(
+        isNowPlayingTab = selectedTab == NavTab.NOW_PLAYING,
+        themeBackground = MaterialTheme.colorScheme.background,
+        nowPlayingAccent = nowPlayingAccent
+    )
+    val statusBarColor by animateColorAsState(targetStatusBarColor, tween(300), label = "statusBarColor")
+    SideEffect {
+        onStatusBarColorChange(statusBarColor)
+    }
+
     val realDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     // The rail stays on the physical right in every language: the head unit's own hardware
     // buttons are on the left. Content keeps the real (possibly RTL) layout direction.
@@ -240,82 +260,111 @@ fun MainNavigationRoot(
                         },
                         onDeleteClick = currentTrack
                             ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
-                            ?.let { t -> { pendingDelete = t } }
+                            ?.let { t -> { pendingDelete = t } },
+                        accentOverride = nowPlayingAccent
                     )
                 }
                 NavTab.LIBRARY -> {
-                    LibraryScreen(
-                        tracks = allTracks,
-                        selectedTabIndex = libraryTab,
-                        onTabSelected = { libraryTab = it },
-                        searchQuery = librarySearch,
-                        onSearchChange = { librarySearch = it },
-                        openedGroupKey = libraryGroupKey,
-                        onOpenedGroupChange = { libraryGroupKey = it },
-                        currentTrackUri = playbackState.currentTrackUri,
-                        isPlaying = playbackState.isPlaying,
-                        onTrackClick = { list, index -> appContainer.playbackController.playTracks(list, index) },
-                        onFavoriteToggle = { track ->
-                            scope.launch {
-                                appContainer.trackRepository.setFavorite(track.id, !track.isFavorite)
-                            }
-                        },
-                        onDeleteTrack = { track -> pendingDelete = track },
-                        permissionState = permissionState,
-                        onRequestPermission = onRequestPermission,
-                        onOpenSettings = onOpenSettings,
-                        scanProgress = scanProgress,
-                        onRescan = {
-                            scope.launch(appContainer.dispatchers.io) {
-                                appContainer.mediaStoreScanner.scanMediaStore()
-                            }
-                        }
-                    )
-                }
-                NavTab.EQUALIZER -> {
-                    EqualizerScreen(
-                        manager = appContainer.equalizerManager
-                    )
-                }
-                NavTab.BLUETOOTH -> {
-                    BluetoothScreen(
-                        adapter = appContainer.bluetoothAudioAdapter,
-                        onRequestPermission = onRequestBluetoothPermission,
-                        onEnableBluetooth = onEnableBluetooth,
-                        onOpenAppSettings = onOpenSettings
-                    )
-                }
-                NavTab.SETTINGS -> {
-                    when (settingsSubScreen) {
-                        SettingsSubScreen.MAIN -> {
-                            SettingsMenu(
-                                onNavigate = { sub -> settingsSubScreen = sub }
-                            )
-                        }
-                        SettingsSubScreen.DRIVING_UX -> DrivingUxScreen(
-                            onSleepTimerSelected = { ms ->
-                                sleepJob?.cancel()
-                                sleepJob = ms?.let {
-                                    scope.launch {
-                                        kotlinx.coroutines.delay(it)
-                                        appContainer.playbackController.pause()
-                                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                            .statusBarsPadding()
+                    ) {
+                        LibraryScreen(
+                            tracks = allTracks,
+                            selectedTabIndex = libraryTab,
+                            onTabSelected = { libraryTab = it },
+                            searchQuery = librarySearch,
+                            onSearchChange = { librarySearch = it },
+                            openedGroupKey = libraryGroupKey,
+                            onOpenedGroupChange = { libraryGroupKey = it },
+                            currentTrackUri = playbackState.currentTrackUri,
+                            isPlaying = playbackState.isPlaying,
+                            onTrackClick = { list, index -> appContainer.playbackController.playTracks(list, index) },
+                            onFavoriteToggle = { track ->
+                                scope.launch {
+                                    appContainer.trackRepository.setFavorite(track.id, !track.isFavorite)
+                                }
+                            },
+                            onDeleteTrack = { track -> pendingDelete = track },
+                            permissionState = permissionState,
+                            onRequestPermission = onRequestPermission,
+                            onOpenSettings = onOpenSettings,
+                            scanProgress = scanProgress,
+                            onRescan = {
+                                scope.launch(appContainer.dispatchers.io) {
+                                    appContainer.mediaStoreScanner.scanMediaStore()
                                 }
                             }
                         )
-                        SettingsSubScreen.STARTUP -> StartupSettingsScreen(
-                            prefs = appContainer.startupPreferences
+                    }
+                }
+                NavTab.EQUALIZER -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                            .statusBarsPadding()
+                    ) {
+                        EqualizerScreen(
+                            manager = appContainer.equalizerManager
                         )
-                        SettingsSubScreen.VEHICLE_KEYS -> VehicleKeysScreen(
-                            adapter = appContainer.vehicleInputAdapter as com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter,
-                            onReset = { appContainer.vehicleInputAdapter.resetMappings() }
+                    }
+                }
+                NavTab.BLUETOOTH -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                            .statusBarsPadding()
+                    ) {
+                        BluetoothScreen(
+                            adapter = appContainer.bluetoothAudioAdapter,
+                            onRequestPermission = onRequestBluetoothPermission,
+                            onEnableBluetooth = onEnableBluetooth,
+                            onOpenAppSettings = onOpenSettings
                         )
-                        SettingsSubScreen.APPEARANCE -> AppearanceScreen(
-                            languageTag = languageTag,
-                            theme = theme,
-                            onLanguageChange = onLanguageChange,
-                            onThemeChange = onThemeChange
-                        )
+                    }
+                }
+                NavTab.SETTINGS -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                            .statusBarsPadding()
+                    ) {
+                        when (settingsSubScreen) {
+                            SettingsSubScreen.MAIN -> {
+                                SettingsMenu(
+                                    onNavigate = { sub -> settingsSubScreen = sub }
+                                )
+                            }
+                            SettingsSubScreen.DRIVING_UX -> DrivingUxScreen(
+                                onSleepTimerSelected = { ms ->
+                                    sleepJob?.cancel()
+                                    sleepJob = ms?.let {
+                                        scope.launch {
+                                            kotlinx.coroutines.delay(it)
+                                            appContainer.playbackController.pause()
+                                        }
+                                    }
+                                }
+                            )
+                            SettingsSubScreen.STARTUP -> StartupSettingsScreen(
+                                prefs = appContainer.startupPreferences
+                            )
+                            SettingsSubScreen.VEHICLE_KEYS -> VehicleKeysScreen(
+                                adapter = appContainer.vehicleInputAdapter as com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter,
+                                onReset = { appContainer.vehicleInputAdapter.resetMappings() }
+                            )
+                            SettingsSubScreen.APPEARANCE -> AppearanceScreen(
+                                languageTag = languageTag,
+                                theme = theme,
+                                onLanguageChange = onLanguageChange,
+                                onThemeChange = onThemeChange
+                            )
+                        }
                     }
                 }
             }
