@@ -258,13 +258,25 @@ class Media3PlaybackController(
         val repo = trackRepository ?: return
         val tracks = repo.observeAllTracks()
             .filter { it.isNotEmpty() }
-            .debounce(1_000)
+            .debounce(500)
             .first()
         val controller = mediaController ?: return
         // The user may have started playing something while the first scan was running.
         if (_queue.value.isNotEmpty() || controller.mediaItemCount > 0) return
         _queue.value = tracks
         _currentIndex.value = 0
+        val firstTrack = tracks.firstOrNull()
+        if (firstTrack != null) {
+            _playbackState.update {
+                it.copy(
+                    currentTrackUri = firstTrack.contentUri,
+                    title = firstTrack.title,
+                    artist = firstTrack.artist,
+                    album = firstTrack.album,
+                    durationMs = firstTrack.durationMs
+                )
+            }
+        }
         controller.setMediaItems(tracks.map { it.toMediaItem() }, 0, 0L)
         controller.prepare()
     }

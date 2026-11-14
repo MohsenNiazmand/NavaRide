@@ -26,6 +26,30 @@ import com.mnz.navaride.R
 import com.mnz.navaride.media.scanner.ScanProgress
 
 /**
+ * Determines whether the full-screen initial scan loading overlay should be displayed.
+ *
+ * It stays visible on a fresh install/scan until the player has actually loaded its first
+ * track into the queue/state. If scanning completes and the device has no tracks, the overlay
+ * dismisses so the user is never stuck on an empty device.
+ */
+fun shouldShowInitialScanOverlay(
+    isScanning: Boolean,
+    hasTracksInDb: Boolean,
+    playerHasTrack: Boolean
+): Boolean {
+    if (playerHasTrack) return false
+    return isScanning || hasTracksInDb
+}
+
+/**
+ * Returns true if the player has a track loaded ready to display/play.
+ */
+fun isPlayerTrackLoaded(
+    currentTrackUri: String?,
+    queueSize: Int
+): Boolean = !currentTrackUri.isNullOrEmpty() || queueSize > 0
+
+/**
  * Full-screen loading state for the very first scan, so a long library load never looks like
  * a frozen app. The spinner is drawn by Compose's animation clock, independent of scan work.
  */

@@ -48,7 +48,7 @@ class MediaStoreScanner(
         try {
             // Songs MediaStore already knows appear first. Looking for unindexed files walks the
             // storage tree, which is slow on weak head units, so it runs afterwards.
-            var count = syncFromMediaStore(sourceId)
+            var count = syncFromMediaStore(sourceId, keepScanning = true)
             _scanProgress.update { it.copy(isScanning = true, isIndexing = true) }
             val indexed = try {
                 indexer.indexNewFiles()
@@ -57,15 +57,19 @@ class MediaStoreScanner(
             } catch (_: Exception) {
                 0 // Indexing is best effort.
             }
-            if (indexed > 0) count = syncFromMediaStore(sourceId)
+            if (indexed > 0) count = syncFromMediaStore(sourceId, keepScanning = false)
             _scanProgress.update { it.copy(isScanning = false, isIndexing = false) }
             return count
         } finally {
+            _scanProgress.update { it.copy(isScanning = false, isIndexing = false) }
             scanMutex.unlock()
         }
     }
 
-    private suspend fun syncFromMediaStore(sourceId: String): Int = withContext(Dispatchers.IO) {
+    private suspend fun syncFromMediaStore(
+        sourceId: String,
+        keepScanning: Boolean = false
+    ): Int = withContext(Dispatchers.IO) {
         _scanProgress.update {
             it.copy(
                 isScanning = true,
@@ -274,7 +278,7 @@ class MediaStoreScanner(
 
             _scanProgress.update {
                 it.copy(
-                    isScanning = false,
+                    isScanning = keepScanning,
                     scannedFilesCount = foundTracks.size,
                     totalFoundCount = foundTracks.size,
                     currentFileName = ""

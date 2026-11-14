@@ -316,4 +316,19 @@ val image by produceState<ImageBitmap?>(initialValue = cached, contentUri, sizeP
 | **۱** | **Phase 3** — رفع مشکل تغییر نکردن کاور در صفحه Home (`840a634`) | ✅ انجام شد |
 | **۲** | **Phase 1** — هم‌رنگ شدن Status Bar با پس‌زمینه اپ و کاور (`0cf8fc5`) | ✅ انجام شد |
 | **۳** | **Phase 4** — اصلاح نمایش فولدرها و پشتیبانی از روت فلش USB (`5b03baf`) | ✅ انجام شد |
-| **۴** | **Phase 2** — بازطراحی کامل بلوتوث (Host / A2DP Sink / AVRCP / Device List) | ✅ انجام شد |
+| **۴** | **Phase 2** — بازطراحی کامل بلوتوث (Host / A2DP Sink / AVRCP / Device List) (`817296e`) | ✅ انجام شد |
+| **۵** | **Phase 5** — تداوم نمایش لودینگ اولیه تا بارگذاری کامل اولین موزیک در پلیر | ✅ انجام شد |
+
+---
+
+## Phase 5 — تداوم نمایش لودینگ اسکن اولیه تا زمان لود اولین آهنگ در پلیر
+
+### ۵.۱ هدف فاز
+در اولین اجرای پس از نصب، اسکن و ایندکس فایل‌ها روی حافظه ممکن است چند ثانیه تا چند ده ثانیه زمان ببرد. اورلی لودینگ تمام‌صفحه (`ScanLoadingOverlay`) باید تا لحظه‌ای که اولین آهنگ لیست در پلیر لود می‌شود (`playbackState.currentTrackUri != null` یا `queue.isNotEmpty()`) باز بماند تا صفحه Home دچار پرش یا نمایش مقادیر خالی ("Unknown Title") نشود و به محض آماده شدن پلیر، لودینگ به نرمی محو (Fade Out) گردد. در صورت خالی بودن کامل دستگاه، لودینگ پس از پایان اسکن بسته می‌شود تا برنامه معلق نماند.
+
+### ۵.۲ تغییرات کلیدی
+1. **`ScanLoadingOverlay.kt`:** افزودن توابع ارزیابی وضعیت `shouldShowInitialScanOverlay` و `isPlayerTrackLoaded`.
+2. **`MediaStoreScanner.kt`:** حفظ وضعیت `isScanning = true` در طول فرایند اسکن MediaStore و ایندکس فایل‌ها با پارامتر `keepScanning` و ریست قطعی در بلاک `finally`.
+3. **`Media3PlaybackController.kt`:** مقداردهی آنی متادیتای اولین ترک در `playbackState` به محض آماده شدن صف پیش‌فرض و بهینه‌سازی زمان دی‌بانس به ۵۰۰ میلی‌ثانیه.
+4. **`MainNavigationRoot.kt`:** نگهداری پرچم `initialLoadCompleted` و اعمال انیمیشن نرم `AnimatedVisibility(fadeIn / fadeOut)` روی `ScanLoadingOverlay`.
+5. **تست واحد (`ScanLoadingOverlayTest.kt`):** راستی‌آزمایی تمام حالات نمایش/مخفی‌سازی اورلی در شرایط مختلف اسکن و پلیر.

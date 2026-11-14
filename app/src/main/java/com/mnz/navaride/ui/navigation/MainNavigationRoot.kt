@@ -38,8 +38,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -55,7 +59,9 @@ import androidx.compose.ui.graphics.Color
 import com.mnz.navaride.ui.components.MiniPlayer
 import com.mnz.navaride.ui.components.ScanLoadingOverlay
 import com.mnz.navaride.ui.components.computeStatusBarColor
+import com.mnz.navaride.ui.components.isPlayerTrackLoaded
 import com.mnz.navaride.ui.components.rememberArtworkAccent
+import com.mnz.navaride.ui.components.shouldShowInitialScanOverlay
 import com.mnz.navaride.ui.theme.NavaBlue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -164,6 +170,17 @@ fun MainNavigationRoot(
     val allTracks by remember { appContainer.trackRepository.observeAllTracks().debounce(400) }
         .collectAsState(initial = emptyList())
     val scanProgress by appContainer.mediaStoreScanner.scanProgress.collectAsState()
+
+    var initialLoadCompleted by rememberSaveable { mutableStateOf(false) }
+    val playerHasTrack = isPlayerTrackLoaded(playbackState.currentTrackUri, queue.size)
+    if (playerHasTrack || (!scanProgress.isScanning && allTracks.isEmpty())) {
+        initialLoadCompleted = true
+    }
+    val showInitialOverlay = !initialLoadCompleted && shouldShowInitialScanOverlay(
+        isScanning = scanProgress.isScanning,
+        hasTracksInDb = allTracks.isNotEmpty(),
+        playerHasTrack = playerHasTrack
+    )
 
     var pendingDelete by remember { mutableStateOf<Track?>(null) }
     var consentTrack by remember { mutableStateOf<Track?>(null) }
@@ -375,8 +392,12 @@ fun MainNavigationRoot(
                 }
             }
             }
-            // First launch: nothing to show yet, so make the wait obvious instead of looking frozen
-            if (scanProgress.isScanning && allTracks.isEmpty()) {
+            // First launch: keep overlay visible until the first track list is loaded into player
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showInitialOverlay,
+                enter = androidx.compose.animation.fadeIn(animationSpec = tween(200)),
+                exit = androidx.compose.animation.fadeOut(animationSpec = tween(400))
+            ) {
                 ScanLoadingOverlay(scanProgress)
             }
         }
