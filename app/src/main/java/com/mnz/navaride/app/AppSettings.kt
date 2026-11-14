@@ -16,4 +16,8 @@ class AppSettings(context: Context) {
         get() = runCatching { AppTheme.valueOf(prefs.getString("theme", AppTheme.DARK.name)!!) }
             .getOrDefault(AppTheme.DARK)
         set(value) = prefs.edit().putString("theme", value.name).apply()
+
+    var isLeftHandDrive: Boolean
+        get() = prefs.getBoolean("is_left_hand_drive", true)
+        set(value) = prefs.edit().putBoolean("is_left_hand_drive", value).apply()
 }

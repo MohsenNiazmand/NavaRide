@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -72,8 +73,7 @@ import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
 import com.mnz.navaride.ui.components.ArtworkImage
 import com.mnz.navaride.ui.components.rememberArtworkAccent
-import com.mnz.navaride.ui.theme.NavaBlue
-import com.mnz.navaride.ui.theme.NavaCyan
+import com.mnz.navaride.ui.theme.NavaElectricCyan
 import com.mnz.navaride.ui.theme.NavaSurface
 
 @Composable
@@ -92,7 +92,7 @@ fun NowPlayingScreen(
     modifier: Modifier = Modifier
 ) {
     val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
-    val animatedAccent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "accent")
+    val animatedAccent by animateColorAsState(artColor ?: NavaElectricCyan, tween(600), label = "accent")
     val accent = accentOverride ?: animatedAccent
     // Darker, richer base: deepen the theme background and tint it with a darkened accent
     val background = lerp(MaterialTheme.colorScheme.background, Color.Black, 0.55f)
@@ -109,6 +109,42 @@ fun NowPlayingScreen(
                 )
             )
     ) {
+        // Ambient Blurred Backdrop behind visualizer
+        if (!playbackState.currentTrackUri.isNullOrEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.35f
+                        scaleY = 1.35f
+                        alpha = 0.18f
+                    }
+                    .blur(60.dp)
+            ) {
+                ArtworkImage(
+                    contentUri = playbackState.currentTrackUri,
+                    sizePx = 256,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    // Empty fallback when no artwork
+                }
+            }
+            // Dark radial vignette overlay for rich depth without hurting legibility
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.45f),
+                                Color.Black.copy(alpha = 0.85f)
+                            )
+                        )
+                    )
+            )
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -221,7 +257,7 @@ fun NowPlayingScreen(
                                 contentDescription = stringResource(
                                     if (isFavorite) R.string.action_unfavorite else R.string.action_favorite
                                 ),
-                                tint = if (isFavorite) NavaCyan else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isFavorite) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(34.dp)
                             )
                         }

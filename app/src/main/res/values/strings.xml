@@ -181,6 +181,9 @@
 
     <!-- Driving UX -->
     <string name="driving_ux_title">Driving &amp; Display</string>
+    <string name="nav_rail_position_title">Navigation Rail Position</string>
+    <string name="nav_rail_position_left">Left (Driver Side)</string>
+    <string name="nav_rail_position_right">Right</string>
     <string name="driving_mode_title">Driving Mode</string>
     <string name="driving_mode_desc">Show simplified controls for safer driving.</string>
     <string name="sleep_timer_title">Sleep Timer</string>
@@ -260,4 +263,16 @@
     <string name="bluetooth_player_no_track">Play music on your connected phone to stream audio to the car speakers</string>
     <string name="bluetooth_activate_audio">Start Bluetooth Audio</string>
     <string name="bluetooth_open_car_bt">Car Bluetooth App</string>
+    <string name="bluetooth_make_visible">Make Visible</string>
+    <string name="bluetooth_system_bt">System BT</string>
+
+    <string name="vehicle_key_press_prompt">Press the button on your steering wheel now…</string>
+    <string name="vehicle_key_press_subtext">Waiting for hardware key signal</string>
+    <string name="vehicle_key_bound">Bound • %s</string>
+    <string name="vehicle_key_code">Key #%d</string>
+    <string name="vehicle_key_unbound">Not Bound</string>
+    <string name="vehicle_key_remap_title">Map Key: %s</string>
+
+    <string name="crafted_by">Crafted by Mohsen Niazmand</string>
+    <string name="app_version_label">v1.0</string>
 </resources>

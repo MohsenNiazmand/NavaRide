@@ -1,7 +1,17 @@
 package com.mnz.navaride.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,10 +20,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.mnz.navaride.media.artwork.ArtworkLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -35,7 +51,7 @@ fun ArtworkImage(
     modifier: Modifier = Modifier,
     sizePx: Int = 256,
     loadEnabled: Boolean = true,
-    fallback: @Composable () -> Unit
+    fallback: @Composable () -> Unit = { ArtworkPlaceholder() }
 ) {
     val context = LocalContext.current
     // Keyed by (contentUri, sizePx) so changing tracks immediately resets to the new track's
@@ -65,6 +81,54 @@ fun ArtworkImage(
             )
         } else {
             fallback()
+        }
+    }
+}
+
+/**
+ * Refined placeholder for missing artwork with subtle diagonal gradient,
+ * subtle border, and a crisp centered vector icon or styled monogram.
+ */
+@Composable
+fun ArtworkPlaceholder(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(12.dp),
+    icon: ImageVector? = Icons.Rounded.MusicNote,
+    monogram: String? = null
+) {
+    val gradient = Brush.linearGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        ),
+        start = Offset.Zero,
+        end = Offset.Infinite
+    )
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(gradient, shape)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                shape = shape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!monogram.isNullOrBlank()) {
+            Text(
+                text = monogram.take(1).uppercase(),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        } else if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp)
+            )
         }
     }
 }

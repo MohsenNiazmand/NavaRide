@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.BluetoothConnected
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Smartphone
@@ -65,7 +66,6 @@ import com.mnz.navaride.media.bluetooth.BluetoothAudioSourceAdapter
 import com.mnz.navaride.media.bluetooth.BluetoothDeviceItem
 import com.mnz.navaride.media.bluetooth.BluetoothStatus
 import com.mnz.navaride.media.bluetooth.BluetoothSupportState
-import com.mnz.navaride.ui.theme.NavaCyan
 import com.mnz.navaride.ui.theme.NavaSuccess
 import com.mnz.navaride.ui.theme.NavaWarning
 
@@ -177,7 +177,7 @@ fun BluetoothScreen(
                                 Text(
                                     text = stringResource(R.string.bluetooth_discoverable_active),
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = NavaCyan
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -201,13 +201,13 @@ fun BluetoothScreen(
                                 Icon(
                                     Icons.Default.BluetoothAudio,
                                     contentDescription = null,
-                                    tint = NavaCyan,
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Text(
                                     text = stringResource(R.string.bluetooth_player_title),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = NavaCyan
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
 
@@ -327,13 +327,15 @@ fun BluetoothScreen(
                     ) {
                         Button(
                             onClick = onMakeDiscoverable,
-                            modifier = Modifier.weight(1f).height(52.dp)
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
                         ) {
-                            Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text(
-                                stringResource(R.string.bluetooth_make_discoverable),
+                                stringResource(R.string.bluetooth_make_visible),
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -341,15 +343,19 @@ fun BluetoothScreen(
                             onClick = {
                                 try {
                                     context.startActivity(
-                                        Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     )
                                 } catch (_: Throwable) {}
                             },
-                            modifier = Modifier.weight(1f).height(52.dp)
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)
                         ) {
+                            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text(
-                                stringResource(R.string.bluetooth_open_settings),
+                                stringResource(R.string.bluetooth_system_bt),
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -416,7 +422,7 @@ fun BluetoothScreen(
                     Text(
                         text = stringResource(R.string.bluetooth_scanning),
                         style = MaterialTheme.typography.bodySmall,
-                        color = NavaCyan
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.height(4.dp))
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -486,7 +492,7 @@ private fun BluetoothDeviceRow(
     val statusColor = when {
         device.isConnected -> NavaSuccess
         device.isPaired -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> NavaCyan
+        else -> MaterialTheme.colorScheme.primary
     }
     val statusLabel = when {
         device.isConnected -> stringResource(R.string.bluetooth_device_connected)

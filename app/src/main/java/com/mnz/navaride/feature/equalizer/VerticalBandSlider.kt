@@ -39,11 +39,11 @@ fun VerticalBandSlider(
     max: Float,
     onValueChange: (Float) -> Unit,
     activeColor: Color,
-    trackColor: Color,
+    trackColor: Color = Color(0xFF2A394A),
     modifier: Modifier = Modifier,
     thumbRadius: Dp = 14.dp,
     trackWidth: Dp = 12.dp,
-    width: Dp = 52.dp
+    width: Dp = 56.dp
 ) {
     val currentOnChange = rememberUpdatedState(onValueChange)
     Canvas(
@@ -73,6 +73,14 @@ fun VerticalBandSlider(
             size = Size(tw, size.height - 2 * pad),
             cornerRadius = CornerRadius(tw / 2, tw / 2)
         )
+        // Subtle 0.5.dp inner highlight
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.12f),
+            topLeft = Offset(cx - tw / 2, pad),
+            size = Size(tw, size.height - 2 * pad),
+            cornerRadius = CornerRadius(tw / 2, tw / 2),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 0.5.dp.toPx())
+        )
         val top = minOf(thumbY, zeroY)
         drawRoundRect(
             color = activeColor,
@@ -87,8 +95,8 @@ fun VerticalBandSlider(
             size = Size(tw * 2, 3f),
             cornerRadius = CornerRadius(1.5f, 1.5f)
         )
-        // Console-style fader cap: dark body, light edge and a neon line across the middle
-        val capW = tw * 3.2f
+        // Console-style fader cap: thumb touch area 48.dp wide, dark body, light edge and a neon line across
+        val capW = 48.dp.toPx()
         val capH = thumbRadius.toPx() * 2f
         val capCorner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
         val capTopLeft = Offset(cx - capW / 2, thumbY - capH / 2)

@@ -83,10 +83,9 @@ fun TrackListItem(
                 loadEnabled = loadArtwork,
                 modifier = Modifier.size(64.dp)
             ) {
-                Text(
-                    text = track.title.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
+                ArtworkPlaceholder(
+                    shape = RoundedCornerShape(10.dp),
+                    monogram = track.title.take(1).uppercase()
                 )
             }
             if (isCurrent) {

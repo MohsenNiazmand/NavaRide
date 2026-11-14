@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -92,8 +93,18 @@ fun EqualizerScreen(manager: EqualizerManager) {
                             onClick = { manager.applyPreset(preset) },
                             modifier = Modifier.height(48.dp),
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
-                                selectedLabelColor = MaterialTheme.colorScheme.secondary
+                                containerColor = Color(0xFF141E2B),
+                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selectedPreset == preset,
+                                borderColor = Color(0xFF3A4B5C),
+                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                borderWidth = 1.dp,
+                                selectedBorderWidth = 1.dp
                             ),
                             label = {
                                 val ctx = LocalContext.current
@@ -109,8 +120,8 @@ fun EqualizerScreen(manager: EqualizerManager) {
 
                 val minMb = cap.bands.firstOrNull()?.minMilliBel?.toFloat() ?: -1500f
                 val maxMb = cap.bands.firstOrNull()?.maxMilliBel?.toFloat() ?: 1500f
-                val active = MaterialTheme.colorScheme.secondary
-                val track = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f)
+                val active = MaterialTheme.colorScheme.primary
+                val track = Color(0xFF2A394A)
 
                 // dB readouts
                 Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {

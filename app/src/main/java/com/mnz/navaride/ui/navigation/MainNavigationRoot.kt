@@ -62,6 +62,13 @@ import com.mnz.navaride.ui.components.computeStatusBarColor
 import com.mnz.navaride.ui.components.isPlayerTrackLoaded
 import com.mnz.navaride.ui.components.rememberArtworkAccent
 import com.mnz.navaride.ui.components.shouldShowInitialScanOverlay
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.mnz.navaride.ui.theme.NavaElectricCyan
 import com.mnz.navaride.ui.theme.NavaBlue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -108,6 +115,8 @@ enum class SettingsSubScreen {
 fun MainNavigationRoot(
     appContainer: AppContainer,
     modifier: Modifier = Modifier,
+    isLeftHandDrive: Boolean = true,
+    onIsLeftHandDriveChange: (Boolean) -> Unit = {},
     permissionState: PermissionState = PermissionState.GRANTED,
     onRequestPermission: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -231,11 +240,11 @@ fun MainNavigationRoot(
     }
 
     val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
-    val nowPlayingAccent by animateColorAsState(artColor ?: NavaBlue, tween(600), label = "nowPlayingAccent")
+    val unifiedAccent by animateColorAsState(artColor ?: NavaElectricCyan, tween(600), label = "unifiedAccent")
     val targetStatusBarColor = computeStatusBarColor(
         isNowPlayingTab = selectedTab == NavTab.NOW_PLAYING,
         themeBackground = MaterialTheme.colorScheme.background,
-        nowPlayingAccent = nowPlayingAccent
+        nowPlayingAccent = unifiedAccent
     )
     val statusBarColor by animateColorAsState(targetStatusBarColor, tween(300), label = "statusBarColor")
     SideEffect {
@@ -243,177 +252,8 @@ fun MainNavigationRoot(
     }
 
     val realDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
-    // The rail stays on the physical right in every language: the head unit's own hardware
-    // buttons are on the left. Content keeps the real (possibly RTL) layout direction.
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
-    ) {
-    Row(modifier = modifier.fillMaxSize()) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalLayoutDirection provides realDirection
-        ) {
-        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clipToBounds()
-        ) {
-            Crossfade(targetState = selectedTab, animationSpec = tween(200), label = "tab") { tab ->
-            when (tab) {
-                NavTab.NOW_PLAYING -> {
-                    NowPlayingScreen(
-                        playbackState = playbackState,
-                        positionFlow = positionFlow,
-                        onPlayPause = { appContainer.playbackController.playPause() },
-                        onSkipNext = { appContainer.playbackController.skipToNext() },
-                        onSkipPrevious = { appContainer.playbackController.skipToPrevious() },
-                        onSeekTo = { pos -> appContainer.playbackController.seekTo(pos) },
-                        isFavorite = liveCurrentTrack?.isFavorite == true,
-                        onFavoriteToggle = liveCurrentTrack?.let { t ->
-                            { scope.launch { appContainer.trackRepository.setFavorite(t.id, !t.isFavorite) } }
-                        },
-                        onPlayOrderClick = {
-                            val next = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode).next()
-                            appContainer.playbackController.setShuffle(next.shuffle)
-                            appContainer.playbackController.setRepeatMode(next.repeatMode)
-                        },
-                        onDeleteClick = currentTrack
-                            ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
-                            ?.let { t -> { pendingDelete = t } },
-                        accentOverride = nowPlayingAccent
-                    )
-                }
-                NavTab.LIBRARY -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .statusBarsPadding()
-                    ) {
-                        LibraryScreen(
-                            tracks = allTracks,
-                            selectedTabIndex = libraryTab,
-                            onTabSelected = { libraryTab = it },
-                            searchQuery = librarySearch,
-                            onSearchChange = { librarySearch = it },
-                            openedGroupKey = libraryGroupKey,
-                            onOpenedGroupChange = { libraryGroupKey = it },
-                            currentTrackUri = playbackState.currentTrackUri,
-                            isPlaying = playbackState.isPlaying,
-                            onTrackClick = { list, index -> appContainer.playbackController.playTracks(list, index) },
-                            onFavoriteToggle = { track ->
-                                scope.launch {
-                                    appContainer.trackRepository.setFavorite(track.id, !track.isFavorite)
-                                }
-                            },
-                            onDeleteTrack = { track -> pendingDelete = track },
-                            permissionState = permissionState,
-                            onRequestPermission = onRequestPermission,
-                            onOpenSettings = onOpenSettings,
-                            scanProgress = scanProgress,
-                            onRescan = {
-                                scope.launch(appContainer.dispatchers.io) {
-                                    appContainer.mediaStoreScanner.scanMediaStore()
-                                }
-                            }
-                        )
-                    }
-                }
-                NavTab.EQUALIZER -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .statusBarsPadding()
-                    ) {
-                        EqualizerScreen(
-                            manager = appContainer.equalizerManager
-                        )
-                    }
-                }
-                NavTab.BLUETOOTH -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .statusBarsPadding()
-                    ) {
-                        BluetoothScreen(
-                            adapter = appContainer.bluetoothAudioAdapter,
-                            onRequestPermission = onRequestBluetoothPermission,
-                            onEnableBluetooth = onEnableBluetooth,
-                            onMakeDiscoverable = onMakeBluetoothDiscoverable,
-                            onStartScan = onStartBluetoothScan,
-                            onStopScan = { appContainer.bluetoothAudioAdapter.stopScan() },
-                            onPauseLocalPlayback = { appContainer.playbackController.pause() },
-                            onOpenAppSettings = onOpenSettings
-                        )
-                    }
-                }
-                NavTab.SETTINGS -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                            .statusBarsPadding()
-                    ) {
-                        when (settingsSubScreen) {
-                            SettingsSubScreen.MAIN -> {
-                                SettingsMenu(
-                                    onNavigate = { sub -> settingsSubScreen = sub }
-                                )
-                            }
-                            SettingsSubScreen.DRIVING_UX -> DrivingUxScreen(
-                                onSleepTimerSelected = { ms ->
-                                    sleepJob?.cancel()
-                                    sleepJob = ms?.let {
-                                        scope.launch {
-                                            kotlinx.coroutines.delay(it)
-                                            appContainer.playbackController.pause()
-                                        }
-                                    }
-                                }
-                            )
-                            SettingsSubScreen.STARTUP -> StartupSettingsScreen(
-                                prefs = appContainer.startupPreferences
-                            )
-                            SettingsSubScreen.VEHICLE_KEYS -> VehicleKeysScreen(
-                                adapter = appContainer.vehicleInputAdapter as com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter,
-                                onReset = { appContainer.vehicleInputAdapter.resetMappings() }
-                            )
-                            SettingsSubScreen.APPEARANCE -> AppearanceScreen(
-                                languageTag = languageTag,
-                                theme = theme,
-                                onLanguageChange = onLanguageChange,
-                                onThemeChange = onThemeChange
-                            )
-                        }
-                    }
-                }
-            }
-            }
-            // First launch: keep overlay visible until the first track list is loaded into player
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showInitialOverlay,
-                enter = androidx.compose.animation.fadeIn(animationSpec = tween(200)),
-                exit = androidx.compose.animation.fadeOut(animationSpec = tween(400))
-            ) {
-                ScanLoadingOverlay(scanProgress)
-            }
-        }
 
-        if (selectedTab != NavTab.NOW_PLAYING && playbackState.title.isNotEmpty()) {
-            MiniPlayer(
-                playbackState = playbackState,
-                positionFlow = positionFlow,
-                onPlayPause = { appContainer.playbackController.playPause() },
-                onNext = { appContainer.playbackController.skipToNext() },
-                onOpen = { selectedTab = NavTab.NOW_PLAYING }
-            )
-        }
-        }
-        }
+    val navigationRailContent = @Composable {
         NavigationRail(
             modifier = Modifier.fillMaxHeight().width(104.dp),
             containerColor = MaterialTheme.colorScheme.surface
@@ -421,7 +261,9 @@ fun MainNavigationRoot(
             Spacer(Modifier.weight(1f))
             NavTab.values().forEach { tab ->
                 NavigationRailItem(
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier
+                        .padding(vertical = 4.dp)
+                        .defaultMinSize(minHeight = 64.dp),
                     icon = {
                         Icon(
                             tab.icon,
@@ -437,9 +279,9 @@ fun MainNavigationRoot(
                     },
                     selected = selectedTab == tab,
                     colors = NavigationRailItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.secondary,
-                        selectedTextColor = MaterialTheme.colorScheme.secondary,
-                        indicatorColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                     ),
                     onClick = {
                         selectedTab = tab
@@ -454,6 +296,197 @@ fun MainNavigationRoot(
             Spacer(Modifier.weight(1f))
         }
     }
+
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(
+            primary = unifiedAccent,
+            secondary = unifiedAccent
+        ),
+        typography = MaterialTheme.typography
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+        ) {
+            Row(modifier = modifier.fillMaxSize()) {
+                if (isLeftHandDrive) {
+                    navigationRailContent()
+                }
+
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides realDirection
+                ) {
+                    Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .clipToBounds()
+                        ) {
+                            Crossfade(targetState = selectedTab, animationSpec = tween(200), label = "tab") { tab ->
+                                when (tab) {
+                                    NavTab.NOW_PLAYING -> {
+                                        NowPlayingScreen(
+                                            playbackState = playbackState,
+                                            positionFlow = positionFlow,
+                                            onPlayPause = { appContainer.playbackController.playPause() },
+                                            onSkipNext = { appContainer.playbackController.skipToNext() },
+                                            onSkipPrevious = { appContainer.playbackController.skipToPrevious() },
+                                            onSeekTo = { pos -> appContainer.playbackController.seekTo(pos) },
+                                            isFavorite = liveCurrentTrack?.isFavorite == true,
+                                            onFavoriteToggle = liveCurrentTrack?.let { t ->
+                                                { scope.launch { appContainer.trackRepository.setFavorite(t.id, !t.isFavorite) } }
+                                            },
+                                            onPlayOrderClick = {
+                                                val next = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode).next()
+                                                appContainer.playbackController.setShuffle(next.shuffle)
+                                                appContainer.playbackController.setRepeatMode(next.repeatMode)
+                                            },
+                                            onDeleteClick = currentTrack
+                                                ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
+                                                ?.let { t -> { pendingDelete = t } },
+                                            accentOverride = unifiedAccent
+                                        )
+                                    }
+                                    NavTab.LIBRARY -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(MaterialTheme.colorScheme.background)
+                                                .statusBarsPadding()
+                                        ) {
+                                            LibraryScreen(
+                                                tracks = allTracks,
+                                                selectedTabIndex = libraryTab,
+                                                onTabSelected = { libraryTab = it },
+                                                searchQuery = librarySearch,
+                                                onSearchChange = { librarySearch = it },
+                                                openedGroupKey = libraryGroupKey,
+                                                onOpenedGroupChange = { libraryGroupKey = it },
+                                                currentTrackUri = playbackState.currentTrackUri,
+                                                isPlaying = playbackState.isPlaying,
+                                                onTrackClick = { list, index -> appContainer.playbackController.playTracks(list, index) },
+                                                onFavoriteToggle = { track ->
+                                                    scope.launch {
+                                                        appContainer.trackRepository.setFavorite(track.id, !track.isFavorite)
+                                                    }
+                                                },
+                                                onDeleteTrack = { track -> pendingDelete = track },
+                                                permissionState = permissionState,
+                                                onRequestPermission = onRequestPermission,
+                                                onOpenSettings = onOpenSettings,
+                                                scanProgress = scanProgress,
+                                                onRescan = {
+                                                    scope.launch(appContainer.dispatchers.io) {
+                                                        appContainer.mediaStoreScanner.scanMediaStore()
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
+                                    NavTab.EQUALIZER -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(MaterialTheme.colorScheme.background)
+                                                .statusBarsPadding()
+                                        ) {
+                                            EqualizerScreen(
+                                                manager = appContainer.equalizerManager
+                                            )
+                                        }
+                                    }
+                                    NavTab.BLUETOOTH -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(MaterialTheme.colorScheme.background)
+                                                .statusBarsPadding()
+                                        ) {
+                                            BluetoothScreen(
+                                                adapter = appContainer.bluetoothAudioAdapter,
+                                                onRequestPermission = onRequestBluetoothPermission,
+                                                onEnableBluetooth = onEnableBluetooth,
+                                                onMakeDiscoverable = onMakeBluetoothDiscoverable,
+                                                onStartScan = onStartBluetoothScan,
+                                                onStopScan = { appContainer.bluetoothAudioAdapter.stopScan() },
+                                                onPauseLocalPlayback = { appContainer.playbackController.pause() },
+                                                onOpenAppSettings = onOpenSettings
+                                            )
+                                        }
+                                    }
+                                    NavTab.SETTINGS -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(MaterialTheme.colorScheme.background)
+                                                .statusBarsPadding()
+                                        ) {
+                                            when (settingsSubScreen) {
+                                                SettingsSubScreen.MAIN -> {
+                                                    SettingsMenu(
+                                                        onNavigate = { sub -> settingsSubScreen = sub }
+                                                    )
+                                                }
+                                                SettingsSubScreen.DRIVING_UX -> DrivingUxScreen(
+                                                    isLeftHandDrive = isLeftHandDrive,
+                                                    onLeftHandDriveChange = onIsLeftHandDriveChange,
+                                                    onSleepTimerSelected = { ms ->
+                                                        sleepJob?.cancel()
+                                                        sleepJob = ms?.let {
+                                                            scope.launch {
+                                                                kotlinx.coroutines.delay(it)
+                                                                appContainer.playbackController.pause()
+                                                            }
+                                                        }
+                                                    }
+                                                )
+                                                SettingsSubScreen.STARTUP -> StartupSettingsScreen(
+                                                    prefs = appContainer.startupPreferences
+                                                )
+                                                SettingsSubScreen.VEHICLE_KEYS -> VehicleKeysScreen(
+                                                    adapter = appContainer.vehicleInputAdapter as com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter,
+                                                    onReset = { appContainer.vehicleInputAdapter.resetMappings() }
+                                                )
+                                                SettingsSubScreen.APPEARANCE -> AppearanceScreen(
+                                                    languageTag = languageTag,
+                                                    theme = theme,
+                                                    onLanguageChange = onLanguageChange,
+                                                    onThemeChange = onThemeChange
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            // First launch: keep overlay visible until the first track list is loaded into player
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = showInitialOverlay,
+                                enter = androidx.compose.animation.fadeIn(animationSpec = tween(200)),
+                                exit = androidx.compose.animation.fadeOut(animationSpec = tween(400))
+                            ) {
+                                ScanLoadingOverlay(scanProgress)
+                            }
+                        }
+
+                        if (selectedTab != NavTab.NOW_PLAYING && playbackState.title.isNotEmpty()) {
+                            MiniPlayer(
+                                playbackState = playbackState,
+                                positionFlow = positionFlow,
+                                onPrevious = { appContainer.playbackController.skipToPrevious() },
+                                onPlayPause = { appContainer.playbackController.playPause() },
+                                onNext = { appContainer.playbackController.skipToNext() },
+                                onOpen = { selectedTab = NavTab.NOW_PLAYING },
+                                accentColor = unifiedAccent
+                            )
+                        }
+                    }
+                }
+
+                if (!isLeftHandDrive) {
+                    navigationRailContent()
+                }
+            }
+        }
     }
 }
 
@@ -524,6 +557,55 @@ fun SettingsMenu(
                     )
                 }
             }
+        }
+        item {
+            Spacer(Modifier.height(18.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                androidx.compose.material3.Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color(0xFF080F20).copy(alpha = 0.65f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF00E5FF).copy(alpha = 0.30f)),
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_version_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color(0xFF00E5FF).copy(alpha = 0.75f),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(Color(0xFF00E5FF).copy(alpha = 0.5f), CircleShape)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.crafted_by),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = Color(0xFF00E5FF).copy(alpha = 0.65f),
+                                    blurRadius = 16f
+                                )
+                            ),
+                            color = Color(0xFF00E5FF),
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.8.sp
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

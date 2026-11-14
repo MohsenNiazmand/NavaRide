@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.mnz.navaride.audio.visualizer.VisualizerBus
+import com.mnz.navaride.ui.theme.NavaElectricCyan
 
 /**
  * Sharp spectrum bars with falling peak caps, drawn behind the Home screen. The levels come from
@@ -55,12 +56,50 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
         val slot = size.width / bands
         val barWidth = slot * 0.56f
         val maxHeight = size.height * 0.45f
-        val corner = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
-        val capHeight = 3.dp.toPx()
-        val tip = lerp(accent, Color.White, 0.85f)
-        val peakColor = lerp(accent, Color.White, 0.6f)
+        val corner = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+        val capCoreHeight = 2.5.dp.toPx()
+
+        val isDefaultFallback = accent == Color(0xFF00E5FF) || accent == NavaElectricCyan
+
+        // Vertical linear gradient: deep electric cobalt base -> vibrant electric blue -> bright neon cyan top tip
+        val barColors = if (isDefaultFallback) {
+            listOf(
+                Color(0xFF00F0FF),
+                Color(0xFF0099FF).copy(alpha = 0.75f),
+                Color(0xFF0051FF).copy(alpha = 0.25f)
+            )
+        } else {
+            listOf(
+                lerp(accent, Color(0xFFE0FFFF), 0.75f),
+                accent.copy(alpha = 0.75f),
+                lerp(accent, Color(0xFF0051FF), 0.35f).copy(alpha = 0.25f)
+            )
+        }
+
+        // 3-layer neon bloom peak caps
+        val capAuraColor = if (isDefaultFallback) {
+            Color(0xFF0077FF).copy(alpha = 0.35f)
+        } else {
+            lerp(accent, Color(0xFF0077FF), 0.4f).copy(alpha = 0.35f)
+        }
+
+        val capHaloColor = if (isDefaultFallback) {
+            Color(0xFF00E5FF).copy(alpha = 0.75f)
+        } else {
+            accent.copy(alpha = 0.75f)
+        }
+
+        val capCoreColor = Color(0xFFE0FFFF)
 
         fun heightFor(level: Float) = (level * level * 0.45f + level * 0.55f) * maxHeight
+
+        val auraPadX = 3.5.dp.toPx()
+        val auraPadY = 2.dp.toPx()
+        val haloPadX = 1.2.dp.toPx()
+        val haloPadY = 0.8.dp.toPx()
+        val auraCorner = CornerRadius(3.5.dp.toPx(), 3.5.dp.toPx())
+        val haloCorner = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+        val coreCorner = CornerRadius(1.25.dp.toPx(), 1.25.dp.toPx())
 
         for (i in 0 until bands) {
             val x = i * slot + (slot - barWidth) / 2
@@ -70,7 +109,7 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
                 val top = size.height - h
                 drawRoundRect(
                     brush = Brush.verticalGradient(
-                        colors = listOf(tip.copy(alpha = 0.85f), accent.copy(alpha = 0.55f), accent.copy(alpha = 0.08f)),
+                        colors = barColors,
                         startY = top,
                         endY = size.height
                     ),
@@ -81,12 +120,30 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
             }
             val peak = peaks[i]
             if (peak >= 0.02f) {
-                val y = size.height - heightFor(peak) - capHeight - 3.dp.toPx()
+                val y = size.height - heightFor(peak) - capCoreHeight - 4.dp.toPx()
+
+                // Layer 1: Wide outer aura glow
                 drawRoundRect(
-                    color = peakColor.copy(alpha = 0.9f),
+                    color = capAuraColor,
+                    topLeft = Offset(x - auraPadX, y - auraPadY),
+                    size = Size(barWidth + auraPadX * 2, capCoreHeight + auraPadY * 2),
+                    cornerRadius = auraCorner
+                )
+
+                // Layer 2: Mid electric halo
+                drawRoundRect(
+                    color = capHaloColor,
+                    topLeft = Offset(x - haloPadX, y - haloPadY),
+                    size = Size(barWidth + haloPadX * 2, capCoreHeight + haloPadY * 2),
+                    cornerRadius = haloCorner
+                )
+
+                // Layer 3: Crisp, ultra-bright white-cyan core
+                drawRoundRect(
+                    color = capCoreColor,
                     topLeft = Offset(x, y),
-                    size = Size(barWidth, capHeight),
-                    cornerRadius = corner
+                    size = Size(barWidth, capCoreHeight),
+                    cornerRadius = coreCorner
                 )
             }
         }

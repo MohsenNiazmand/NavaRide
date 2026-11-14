@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+                var isLeftHandDrive by remember { mutableStateOf(appContainer.appSettings.isLeftHandDrive) }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = activeStatusBarColor,
@@ -156,6 +157,11 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
                     MainNavigationRoot(
                         appContainer = appContainer,
+                        isLeftHandDrive = isLeftHandDrive,
+                        onIsLeftHandDriveChange = {
+                            isLeftHandDrive = it
+                            appContainer.appSettings.isLeftHandDrive = it
+                        },
                         permissionState = permissionState,
                         onRequestPermission = { requestStoragePermission() },
                         onOpenSettings = { openAppSettings() },

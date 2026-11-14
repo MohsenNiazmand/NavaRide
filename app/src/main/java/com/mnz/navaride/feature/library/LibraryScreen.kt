@@ -34,6 +34,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import com.mnz.navaride.ui.components.ArtworkImage
+import com.mnz.navaride.ui.components.ArtworkPlaceholder
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Person
 import com.mnz.navaride.ui.theme.NavaSurface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -279,7 +282,8 @@ fun LibraryScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.action_rescan)
+                    contentDescription = stringResource(R.string.action_rescan),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -334,7 +338,10 @@ fun LibraryScreen(
                         unknownLabelRes(selectedTabIndex)
                     ),
                     style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 Button(
@@ -455,27 +462,23 @@ private fun GroupCard(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(shape)
-                .background(NavaSurface)
         ) {
-            if (folder) {
-                Icon(
-                    imageVector = Icons.Default.Folder,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(56.dp)
-                )
-            } else {
-                Text(
-                    text = (group.name ?: unknownLabel).take(1).uppercase(),
-                    style = MaterialTheme.typography.displayMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            val placeholderIcon = when {
+                folder -> Icons.Default.Folder
+                round -> Icons.Default.Person
+                else -> Icons.Default.Album
             }
+            ArtworkPlaceholder(
+                shape = shape,
+                icon = placeholderIcon,
+                monogram = if (!round && !folder) (group.name ?: unknownLabel).take(1) else null
+            )
         }
         Spacer(Modifier.height(10.dp))
         Text(
             text = group.name ?: unknownLabel,
             style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

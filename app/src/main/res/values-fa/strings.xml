@@ -166,6 +166,9 @@
 
     <!-- Driving UX -->
     <string name="driving_ux_title">رانندگی و نمایشگر</string>
+    <string name="nav_rail_position_title">موقعیت نوار ناوبری</string>
+    <string name="nav_rail_position_left">چپ (سمت راننده)</string>
+    <string name="nav_rail_position_right">راست</string>
     <string name="driving_mode_title">حالت رانندگی</string>
     <string name="driving_mode_desc">کنترل‌های ساده‌شده برای رانندگی ایمن‌تر نشان بده.</string>
     <string name="sleep_timer_title">تایمر خواب</string>
@@ -245,4 +248,16 @@
     <string name="bluetooth_player_no_track">موزیک را روی موبایل متصل پخش کنید تا از باندهای خودرو شنیده شود</string>
     <string name="bluetooth_activate_audio">فعال‌سازی صدای بلوتوث</string>
     <string name="bluetooth_open_car_bt">برنامه بلوتوث خودرو</string>
+    <string name="bluetooth_make_visible">قابل مشاهده</string>
+    <string name="bluetooth_system_bt">بلوتوث سیستم</string>
+
+    <string name="vehicle_key_press_prompt">اکنون دکمه روی فرمان خودرو را فشار دهید…</string>
+    <string name="vehicle_key_press_subtext">در انتظار سیگنال کلید سخت‌افزاری</string>
+    <string name="vehicle_key_bound">متصل • %s</string>
+    <string name="vehicle_key_code">کلید شماره %d</string>
+    <string name="vehicle_key_unbound">تعریف‌نشده</string>
+    <string name="vehicle_key_remap_title">نگاشت کلید: %s</string>
+
+    <string name="crafted_by">Crafted by Mohsen Niazmand</string>
+    <string name="app_version_label">v1.0</string>
 </resources>

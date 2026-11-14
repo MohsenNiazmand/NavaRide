@@ -10,11 +10,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 private val NavaRideDarkColorScheme = darkColorScheme(
-    primary = NavaBlue,
-    onPrimary = NavaText,
+    primary = NavaElectricCyan,
+    onPrimary = NavaMidnight,
     primaryContainer = NavaNavy,
     onPrimaryContainer = NavaText,
-    secondary = NavaCyan,
+    secondary = NavaElectricCyan,
     onSecondary = NavaMidnight,
     secondaryContainer = NavaSurface,
     onSecondaryContainer = NavaText,
@@ -32,7 +32,7 @@ private val NavaRideDarkColorScheme = darkColorScheme(
 )
 
 private val NavaRideLightColorScheme = lightColorScheme(
-    primary = NavaBlue,
+    primary = Color(0xFF007A99),
     onPrimary = NavaText,
     primaryContainer = Color(0xFFD6EAFF),
     onPrimaryContainer = Color(0xFF001D36),
@@ -60,6 +60,7 @@ val LocalAppTheme = staticCompositionLocalOf { AppTheme.DARK }
 @Composable
 fun NavaRideTheme(
     appTheme: AppTheme = AppTheme.DARK,
+    accentColor: Color? = null,
     content: @Composable () -> Unit
 ) {
     val useDark = when (appTheme) {
@@ -67,7 +68,15 @@ fun NavaRideTheme(
         AppTheme.LIGHT -> false
         AppTheme.SYSTEM -> isSystemInDarkTheme()
     }
-    val colorScheme = if (useDark) NavaRideDarkColorScheme else NavaRideLightColorScheme
+    val baseScheme = if (useDark) NavaRideDarkColorScheme else NavaRideLightColorScheme
+    val colorScheme = if (accentColor != null) {
+        baseScheme.copy(
+            primary = accentColor,
+            secondary = accentColor
+        )
+    } else {
+        baseScheme
+    }
 
     CompositionLocalProvider(LocalAppTheme provides appTheme) {
         MaterialTheme(
