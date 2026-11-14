@@ -20,13 +20,26 @@ class MediaFileIndexer(private val context: Context) {
 
     /** Asks the system media scanner to index audio files that MediaStore does not know yet. */
     suspend fun indexNewFiles(): Int = withContext(Dispatchers.IO) {
-        val root = Environment.getExternalStorageDirectory() ?: return@withContext 0
-        val candidates = findAudioFiles(root)
+        val primaryRoot = Environment.getExternalStorageDirectory()
+        val roots = buildList {
+            if (primaryRoot != null && primaryRoot.canRead()) add(primaryRoot)
+            val primaryPath = primaryRoot?.path ?: "/storage/emulated/0"
+            queryMountedStorageVolumes(context, primaryPath)
+                .map { File(it.rootPath) }
+                .filter { it.exists() && it.canRead() }
+                .forEach { add(it) }
+        }.distinctBy { it.canonicalPathOrAbsolute() }
+
+        if (roots.isEmpty()) return@withContext 0
+        val candidates = roots.flatMap { findAudioFiles(it) }.distinct()
         val unindexed = findUnindexed(candidates, knownPaths())
         if (unindexed.isEmpty()) return@withContext 0
         withTimeoutOrNull(SCAN_TIMEOUT_MS) { scanFiles(unindexed) }
         unindexed.size
     }
+
+    private fun File.canonicalPathOrAbsolute(): String =
+        try { canonicalPath } catch (_: Exception) { absolutePath }
 
     private fun findAudioFiles(root: File): List<String> =
         root.walk()

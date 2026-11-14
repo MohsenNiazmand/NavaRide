@@ -5,7 +5,9 @@ import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.feature.library.groupByAlbum
 import com.mnz.navaride.feature.library.groupByArtist
 import com.mnz.navaride.feature.library.groupByFolder
+import com.mnz.navaride.media.scanner.MountedStorageVolume
 import com.mnz.navaride.media.scanner.folderPathFrom
+import com.mnz.navaride.media.scanner.resolveTrackFolderAndSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -50,5 +52,66 @@ class LibraryGroupingTest {
         assertEquals("Music/Pop", folderPathFrom("/storage/emulated/0/Music/Pop/a.mp3", "/storage/emulated/0"))
         assertEquals("", folderPathFrom("/storage/emulated/0/a.mp3", "/storage/emulated/0"))
         assertEquals("", folderPathFrom(null, "/storage/emulated/0"))
+    }
+
+    @Test fun usbRootAndSubfoldersResolveToFlashDriveNameAndGroupCleanly() {
+        val usbVolumes = listOf(
+            MountedStorageVolume(
+                rootPath = "/storage/emulated/0",
+                volumeName = null,
+                displayName = "Internal Storage",
+                isRemovable = false
+            ),
+            MountedStorageVolume(
+                rootPath = "/storage/1234-5678",
+                volumeName = "1234-5678",
+                displayName = "KINGSTON",
+                isRemovable = true
+            )
+        )
+
+        // Track in the root of USB flash drive -> folder name becomes "KINGSTON"
+        val usbRootResolved = resolveTrackFolderAndSource(
+            dataPath = "/storage/1234-5678/song1.mp3",
+            relativePath = "/",
+            volumeName = "1234-5678",
+            primaryStorageRoot = "/storage/emulated/0",
+            mountedVolumes = usbVolumes
+        )
+        assertEquals("KINGSTON", usbRootResolved.folderPath)
+        assertEquals(SourceType.USB, usbRootResolved.sourceType)
+
+        // Track in a subfolder of USB flash drive -> "KINGSTON/Persian"
+        val usbSubfolderResolved = resolveTrackFolderAndSource(
+            dataPath = "/storage/1234-5678/Persian/song2.mp3",
+            relativePath = null, // simulates head unit ROM leaving RELATIVE_PATH null
+            volumeName = "1234-5678",
+            primaryStorageRoot = "/storage/emulated/0",
+            mountedVolumes = usbVolumes
+        )
+        assertEquals("KINGSTON/Persian", usbSubfolderResolved.folderPath)
+        assertEquals(SourceType.USB, usbSubfolderResolved.sourceType)
+
+        // Head unit /mnt/usb_storage/USB_DISK0/udisk0/ root & subfolder without StorageManager entry
+        val headUnitUsbRoot = resolveTrackFolderAndSource(
+            dataPath = "/mnt/usb_storage/USB_DISK0/udisk0/track.mp3",
+            relativePath = null,
+            volumeName = null,
+            primaryStorageRoot = "/storage/emulated/0",
+            mountedVolumes = emptyList()
+        )
+        assertEquals("udisk0", headUnitUsbRoot.folderPath)
+        assertEquals(SourceType.USB, headUnitUsbRoot.sourceType)
+
+        // Grouping shows "KINGSTON" as its own folder and "Persian" with subtitle "KINGSTON"
+        val groups = groupByFolder(
+            listOf(
+                inFolder(1, usbRootResolved.folderPath),
+                inFolder(2, usbSubfolderResolved.folderPath)
+            )
+        )
+        assertEquals(listOf("KINGSTON", "Persian"), groups.map { it.name })
+        assertNull(groups[0].subtitle)
+        assertEquals("KINGSTON", groups[1].subtitle)
     }
 }

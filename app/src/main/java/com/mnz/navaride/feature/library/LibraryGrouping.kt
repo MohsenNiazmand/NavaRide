@@ -52,12 +52,13 @@ fun groupByAlbum(tracks: List<Track>): List<LibraryGroup> =
 
 /** Groups tracks by the folder they are stored in. A null name means the storage root. */
 fun groupByFolder(tracks: List<Track>): List<LibraryGroup> =
-    tracks.groupBy { it.folderPath }
-        .map { (path, list) ->
+    tracks.groupBy { it.folderPath.replace('\\', '/').trim().trim('/').lowercase() }
+        .map { (key, list) ->
+            val displayPath = list.first().folderPath.replace('\\', '/').trim().trim('/')
             LibraryGroup(
-                key = "folder:$path",
-                name = path.substringAfterLast('/').ifBlank { null },
-                subtitle = path.substringBeforeLast('/', "").ifBlank { null },
+                key = "folder:$key",
+                name = displayPath.substringAfterLast('/').ifBlank { null },
+                subtitle = displayPath.substringBeforeLast('/', "").ifBlank { null },
                 tracks = list.sortedBy { it.displayName.lowercase() }
             )
         }
