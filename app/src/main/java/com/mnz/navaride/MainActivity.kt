@@ -93,14 +93,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var pendingBluetoothScan = false
+
     private val bluetoothPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestMultiplePermissions()
     ) {
         appContainer.bluetoothAudioAdapter.refreshState()
-        maybeRequestEnableBluetooth()
+        if (pendingBluetoothScan && appContainer.bluetoothAudioAdapter.hasScanPermission()) {
+            pendingBluetoothScan = false
+            appContainer.bluetoothAudioAdapter.startScan()
+        } else {
+            pendingBluetoothScan = false
+            maybeRequestEnableBluetooth()
+        }
     }
 
     private val enableBluetoothLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { appContainer.bluetoothAudioAdapter.refreshState() }
+
+    private val discoverableBluetoothLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { appContainer.bluetoothAudioAdapter.refreshState() }
 
@@ -146,6 +158,8 @@ class MainActivity : ComponentActivity() {
                         onExit = { finish() },
                         onRequestBluetoothPermission = { requestBluetoothPermission() },
                         onEnableBluetooth = { requestEnableBluetooth() },
+                        onMakeBluetoothDiscoverable = { requestBluetoothDiscoverable() },
+                        onStartBluetoothScan = { requestBluetoothScan() },
                         theme = theme,
                         onThemeChange = {
                             theme = it
@@ -232,7 +246,47 @@ class MainActivity : ComponentActivity() {
 
     fun requestBluetoothPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            bluetoothPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.BLUETOOTH_CONNECT,
+                    Manifest.permission.BLUETOOTH_SCAN,
+                    Manifest.permission.BLUETOOTH_ADVERTISE
+                )
+            )
+        }
+    }
+
+    fun requestBluetoothScan() {
+        val adapter = appContainer.bluetoothAudioAdapter
+        if (adapter.hasPermission() && adapter.hasScanPermission()) {
+            adapter.startScan()
+        } else {
+            pendingBluetoothScan = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                requestBluetoothPermission()
+            } else {
+                bluetoothPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            }
+        }
+    }
+
+    fun requestBluetoothDiscoverable() {
+        if (!appContainer.bluetoothAudioAdapter.hasPermission()) {
+            requestBluetoothPermission()
+            return
+        }
+        try {
+            val intent = Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+                putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+            }
+            discoverableBluetoothLauncher.launch(intent)
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         }
     }
 

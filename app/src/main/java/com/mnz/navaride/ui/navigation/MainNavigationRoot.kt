@@ -109,6 +109,8 @@ fun MainNavigationRoot(
     onExit: () -> Unit = {},
     onRequestBluetoothPermission: () -> Unit = {},
     onEnableBluetooth: () -> Unit = {},
+    onMakeBluetoothDiscoverable: () -> Unit = {},
+    onStartBluetoothScan: () -> Unit = {},
     theme: AppTheme = AppTheme.DARK,
     onThemeChange: (AppTheme) -> Unit = {},
     languageTag: String = "",
@@ -323,6 +325,10 @@ fun MainNavigationRoot(
                             adapter = appContainer.bluetoothAudioAdapter,
                             onRequestPermission = onRequestBluetoothPermission,
                             onEnableBluetooth = onEnableBluetooth,
+                            onMakeDiscoverable = onMakeBluetoothDiscoverable,
+                            onStartScan = onStartBluetoothScan,
+                            onStopScan = { appContainer.bluetoothAudioAdapter.stopScan() },
+                            onPauseLocalPlayback = { appContainer.playbackController.pause() },
                             onOpenAppSettings = onOpenSettings
                         )
                     }

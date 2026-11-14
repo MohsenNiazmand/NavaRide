@@ -1,10 +1,14 @@
 package com.mnz.navaride
 
+import com.mnz.navaride.media.bluetooth.BluetoothDeviceItem
+import com.mnz.navaride.media.bluetooth.BluetoothMediaMetadata
 import com.mnz.navaride.media.bluetooth.BluetoothReceiverState
 import com.mnz.navaride.media.bluetooth.BluetoothStatus
 import com.mnz.navaride.media.bluetooth.BluetoothSupportState
+import com.mnz.navaride.media.bluetooth.computeBluetoothStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BluetoothStatusTest {
@@ -77,5 +81,41 @@ class ComputeBluetoothNamesTest {
         )
         assertEquals(BluetoothReceiverState.DISCONNECTED, st.receiverState)
         assertEquals(listOf("Phone"), st.pairedDeviceNames)
+    }
+
+    @Test fun pairedDeviceItemsAndMetadataArePropagatedInReadyState() {
+        val paired = listOf(
+            BluetoothDeviceItem(name = "Galaxy S24", address = "AA:BB:CC:DD:EE:01", isPaired = true, isConnected = true),
+            BluetoothDeviceItem(name = "iPhone 15", address = "AA:BB:CC:DD:EE:02", isPaired = true, isConnected = false)
+        )
+        val available = listOf(
+            BluetoothDeviceItem(name = "Pixel 9", address = "AA:BB:CC:DD:EE:03", isPaired = false, isConnected = false)
+        )
+        val meta = BluetoothMediaMetadata(title = "Night Drive", artist = "Kavinsky", isPlaying = true)
+        val st = computeBluetoothStatus(
+            hasAdapter = true,
+            hasPermission = true,
+            enabled = true,
+            connectedDeviceName = null,
+            hostDeviceName = "Car HeadUnit",
+            isDiscoverable = true,
+            isDiscovering = true,
+            pairedDevices = paired,
+            availableDevices = available,
+            a2dpSinkSupported = true,
+            mediaControllerConnected = true,
+            mediaMetadata = meta
+        )
+        assertEquals(BluetoothSupportState.READY, st.supportState)
+        assertEquals(BluetoothReceiverState.CONNECTED, st.receiverState)
+        assertEquals("Galaxy S24", st.connectedDeviceName)
+        assertEquals(listOf("Galaxy S24", "iPhone 15"), st.pairedDeviceNames)
+        assertEquals("Car HeadUnit", st.hostDeviceName)
+        assertTrue(st.isDiscoverable)
+        assertTrue(st.isDiscovering)
+        assertEquals(2, st.pairedDevices.size)
+        assertEquals(1, st.availableDevices.size)
+        assertEquals("Night Drive", st.mediaMetadata.title)
+        assertTrue(st.mediaMetadata.isPlaying)
     }
 }

@@ -1,19 +1,34 @@
 package com.mnz.navaride.media.bluetooth
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothA2dp
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +37,17 @@ interface BluetoothAudioSourceAdapter {
     val status: Flow<BluetoothStatus>
     fun refreshState()
     fun hasPermission(): Boolean
+    fun hasScanPermission(): Boolean
     fun isSupported(): Boolean
+    fun startScan()
+    fun stopScan()
+    fun connectOrPairDevice(address: String)
+    fun disconnectDevice(address: String)
+    fun activateBluetoothAudio()
+    fun playPauseRemote()
+    fun skipNextRemote()
+    fun skipPreviousRemote()
+    fun openOemBluetoothApp(): Boolean
 }
 
 /** Pure status computation, kept separate so it can be unit tested. */
@@ -32,21 +57,73 @@ fun computeBluetoothStatus(
     enabled: Boolean,
     connectedDeviceName: String?,
     connectedNames: List<String> = listOfNotNull(connectedDeviceName),
-    pairedNames: List<String> = emptyList()
+    pairedNames: List<String> = emptyList(),
+    hostDeviceName: String = "",
+    isDiscoverable: Boolean = false,
+    isDiscovering: Boolean = false,
+    pairedDevices: List<BluetoothDeviceItem> = emptyList(),
+    availableDevices: List<BluetoothDeviceItem> = emptyList(),
+    a2dpSinkSupported: Boolean = false,
+    mediaControllerConnected: Boolean = false,
+    mediaMetadata: BluetoothMediaMetadata = BluetoothMediaMetadata(),
+    hasOemBluetoothApp: Boolean = false
 ): BluetoothStatus {
-    val first = connectedDeviceName ?: connectedNames.firstOrNull()
+    val effectiveConnectedNames = if (connectedNames.isNotEmpty()) {
+        connectedNames
+    } else {
+        pairedDevices.filter { it.isConnected }.map { it.name }.ifEmpty { listOfNotNull(connectedDeviceName) }
+    }
+    val first = connectedDeviceName ?: effectiveConnectedNames.firstOrNull()
+    val effectivePairedNames = if (pairedNames.isNotEmpty()) {
+        pairedNames
+    } else {
+        pairedDevices.map { it.name }
+    }
+
     return when {
-        !hasAdapter -> BluetoothStatus(BluetoothSupportState.UNSUPPORTED, BluetoothReceiverState.UNSUPPORTED)
-        !hasPermission -> BluetoothStatus(BluetoothSupportState.PERMISSION_REQUIRED, BluetoothReceiverState.UNSUPPORTED)
-        !enabled -> BluetoothStatus(BluetoothSupportState.DISABLED, BluetoothReceiverState.UNSUPPORTED)
+        !hasAdapter -> BluetoothStatus(
+            supportState = BluetoothSupportState.UNSUPPORTED,
+            receiverState = BluetoothReceiverState.UNSUPPORTED
+        )
+        !hasPermission -> BluetoothStatus(
+            supportState = BluetoothSupportState.PERMISSION_REQUIRED,
+            receiverState = BluetoothReceiverState.UNSUPPORTED,
+            hasOemBluetoothApp = hasOemBluetoothApp
+        )
+        !enabled -> BluetoothStatus(
+            supportState = BluetoothSupportState.DISABLED,
+            receiverState = BluetoothReceiverState.UNSUPPORTED,
+            hasOemBluetoothApp = hasOemBluetoothApp
+        )
         first != null -> BluetoothStatus(
-            BluetoothSupportState.READY, BluetoothReceiverState.CONNECTED, first,
-            connectedDeviceNames = connectedNames.ifEmpty { listOf(first) },
-            pairedDeviceNames = pairedNames
+            supportState = BluetoothSupportState.READY,
+            receiverState = BluetoothReceiverState.CONNECTED,
+            connectedDeviceName = first,
+            connectedDeviceNames = effectiveConnectedNames,
+            pairedDeviceNames = effectivePairedNames,
+            hostDeviceName = hostDeviceName,
+            isDiscoverable = isDiscoverable,
+            isDiscovering = isDiscovering,
+            pairedDevices = pairedDevices,
+            availableDevices = availableDevices,
+            a2dpSinkSupported = a2dpSinkSupported,
+            mediaControllerConnected = mediaControllerConnected,
+            mediaMetadata = mediaMetadata,
+            hasOemBluetoothApp = hasOemBluetoothApp
         )
         else -> BluetoothStatus(
-            BluetoothSupportState.READY, BluetoothReceiverState.DISCONNECTED,
-            pairedDeviceNames = pairedNames
+            supportState = BluetoothSupportState.READY,
+            receiverState = BluetoothReceiverState.DISCONNECTED,
+            pairedDeviceNames = effectivePairedNames,
+            hostDeviceName = hostDeviceName,
+            isDiscoverable = isDiscoverable,
+            isDiscovering = isDiscovering,
+            pairedDevices = pairedDevices,
+            availableDevices = availableDevices,
+            a2dpSinkSupported = a2dpSinkSupported,
+            mediaControllerConnected = mediaControllerConnected,
+            mediaMetadata = mediaMetadata,
+            hasOemBluetoothApp = hasOemBluetoothApp
         )
     }
 }
@@ -55,35 +132,140 @@ class SystemBluetoothAudioAdapter(
     private val context: Context
 ) : BluetoothAudioSourceAdapter {
 
+    companion object {
+        /** Android hidden profile IDs for car head unit / audio receiver roles. */
+        const val PROFILE_A2DP_SINK = 11
+        const val PROFILE_AVRCP_CONTROLLER = 12
+        const val PROFILE_HEADSET_CLIENT = 16
+
+        private const val ACTION_A2DP_SINK_CONNECTION_STATE_CHANGED =
+            "android.bluetooth.a2dp-sink.profile.action.CONNECTION_STATE_CHANGED"
+        private const val ACTION_A2DP_SINK_PLAYING_STATE_CHANGED =
+            "android.bluetooth.a2dp-sink.profile.action.PLAYING_STATE_CHANGED"
+        private const val ACTION_AVRCP_CONNECTION_STATE_CHANGED =
+            "android.bluetooth.avrcp-controller.profile.action.CONNECTION_STATE_CHANGED"
+        private const val ACTION_HEADSET_CLIENT_CONNECTION_STATE_CHANGED =
+            "android.bluetooth.headsetclient.profile.action.CONNECTION_STATE_CHANGED"
+        private const val ACTION_MUSIC_METACHANGED = "com.android.music.metachanged"
+        private const val ACTION_MUSIC_PLAYSTATECHANGED = "com.android.music.playstatechanged"
+
+        private val OEM_BT_PACKAGES = listOf(
+            "com.syu.bt",
+            "com.ts.bt",
+            "com.tw.bt",
+            "com.autochips.bluetooth",
+            "com.car.bt",
+            "com.goodocom.gocsdk",
+            "com.hzbhd.bt",
+            "com.my.bt",
+            "com.xyauto.bt",
+            "com.roadrover.bt"
+        )
+    }
+
     private val _status = MutableStateFlow(BluetoothStatus())
     override val status: Flow<BluetoothStatus> = _status.asStateFlow()
 
     private val bluetoothAdapter: BluetoothAdapter? =
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
 
-    /** Devices currently connected, by address. Kept up to date from system connection events. */
-    private val connected = LinkedHashMap<String, String>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** Devices currently reported connected by system broadcasts or profile proxies, keyed by MAC address. */
+    private val connectedByAddress = ConcurrentHashMap<String, String>()
+
+    /** Nearby devices found during discovery scan, keyed by MAC address. */
+    private val discoveredByAddress = ConcurrentHashMap<String, BluetoothDevice>()
+
+    /** Active BluetoothProfile proxies keyed by profile ID (11=A2DP_SINK, 12=AVRCP_CONTROLLER, 16=HFP_CLIENT, 2=A2DP, 1=HEADSET). */
+    private val profileProxies = ConcurrentHashMap<Int, BluetoothProfile>()
+
+    /** Metadata received from either BluetoothMediaBrowserService or AVRCP broadcasts. */
+    @Volatile
+    private var currentMetadata = BluetoothMediaMetadata()
+
+    private var btControllerFuture: ListenableFuture<MediaController>? = null
+    private var btMediaController: MediaController? = null
+    private var triedMediaBrowserConnect = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            val device = intent?.let {
-                IntentCompat.getParcelableExtra(it, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
-            }
-            when (intent?.action) {
-                BluetoothDevice.ACTION_ACL_CONNECTED -> device?.let { connected[it.address] = nameOf(it) }
-                BluetoothDevice.ACTION_ACL_DISCONNECTED -> device?.let { connected.remove(it.address) }
+            val action = intent?.action ?: return
+            val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+
+            when (action) {
+                BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                    device?.let { connectedByAddress[it.address] = nameOf(it) }
+                    ensureBluetoothMediaControllerConnected()
+                }
+                BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                    device?.let { connectedByAddress.remove(it.address) }
+                    if (connectedByAddress.isEmpty()) {
+                        currentMetadata = BluetoothMediaMetadata()
+                    }
+                }
+                BluetoothDevice.ACTION_FOUND -> {
+                    device?.let {
+                        if (!it.address.isNullOrBlank()) {
+                            discoveredByAddress[it.address] = it
+                        }
+                    }
+                }
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                    val bondState = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)
+                    if (bondState == BluetoothDevice.BOND_BONDED && device != null) {
+                        discoveredByAddress.remove(device.address)
+                        connectBondedDeviceProfiles(device)
+                    }
+                }
                 BluetoothAdapter.ACTION_STATE_CHANGED -> {
                     val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
                     if (state == BluetoothAdapter.STATE_OFF || state == BluetoothAdapter.STATE_TURNING_OFF) {
-                        connected.clear()
+                        connectedByAddress.clear()
+                        discoveredByAddress.clear()
+                        currentMetadata = BluetoothMediaMetadata()
+                    } else if (state == BluetoothAdapter.STATE_ON) {
+                        bindAllProfiles()
+                        ensureBluetoothMediaControllerConnected()
                     }
                 }
-                BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED -> {
+                BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
+                BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED,
+                ACTION_A2DP_SINK_CONNECTION_STATE_CHANGED,
+                ACTION_AVRCP_CONNECTION_STATE_CHANGED,
+                ACTION_HEADSET_CLIENT_CONNECTION_STATE_CHANGED -> {
                     val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
                     device?.let {
-                        if (state == BluetoothProfile.STATE_CONNECTED) connected[it.address] = nameOf(it)
-                        else if (state == BluetoothProfile.STATE_DISCONNECTED) connected.remove(it.address)
+                        if (state == BluetoothProfile.STATE_CONNECTED) {
+                            connectedByAddress[it.address] = nameOf(it)
+                            ensureBluetoothMediaControllerConnected()
+                        } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                            // Remove only if the device is no longer ACL-connected
+                            if (!isDeviceConnectedReflective(it)) {
+                                connectedByAddress.remove(it.address)
+                            }
+                        }
                     }
+                }
+                ACTION_A2DP_SINK_PLAYING_STATE_CHANGED -> {
+                    val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)
+                    val playing = state == BluetoothA2dp.STATE_PLAYING || state == 10
+                    currentMetadata = currentMetadata.copy(isPlaying = playing)
+                }
+                ACTION_MUSIC_METACHANGED,
+                ACTION_MUSIC_PLAYSTATECHANGED -> {
+                    val track = intent.getStringExtra("track") ?: intent.getStringExtra("title")
+                    val artist = intent.getStringExtra("artist")
+                    val album = intent.getStringExtra("album")
+                    val playing = if (intent.hasExtra("playing")) {
+                        intent.getBooleanExtra("playing", currentMetadata.isPlaying)
+                    } else currentMetadata.isPlaying
+                    currentMetadata = currentMetadata.copy(
+                        title = track ?: currentMetadata.title,
+                        artist = artist ?: currentMetadata.artist,
+                        album = album ?: currentMetadata.album,
+                        isPlaying = playing
+                    )
                 }
             }
             refreshState()
@@ -93,11 +275,25 @@ class SystemBluetoothAudioAdapter(
     init {
         val filter = IntentFilter().apply {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(BluetoothAdapter.ACTION_SCAN_MODE_CHANGED)
+            addAction(BluetoothAdapter.ACTION_DISCOVERY_STARTED)
+            addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothDevice.ACTION_FOUND)
+            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            addAction(BluetoothDevice.ACTION_NAME_CHANGED)
             addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
+            addAction(ACTION_A2DP_SINK_CONNECTION_STATE_CHANGED)
+            addAction(ACTION_A2DP_SINK_PLAYING_STATE_CHANGED)
+            addAction(ACTION_AVRCP_CONNECTION_STATE_CHANGED)
+            addAction(ACTION_HEADSET_CLIENT_CONNECTION_STATE_CHANGED)
+            addAction(ACTION_MUSIC_METACHANGED)
+            addAction(ACTION_MUSIC_PLAYSTATECHANGED)
         }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        bindAllProfiles()
         refreshState()
     }
 
@@ -108,53 +304,473 @@ class SystemBluetoothAudioAdapter(
             ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
             PackageManager.PERMISSION_GRANTED
 
-    @android.annotation.SuppressLint("MissingPermission")
+    override fun hasScanPermission(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_SCAN) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+
+    @SuppressLint("MissingPermission")
     private fun nameOf(device: BluetoothDevice): String =
-        try { device.name ?: device.address } catch (_: SecurityException) { device.address }
+        try {
+            device.name?.takeIf { it.isNotBlank() } ?: device.address
+        } catch (_: Throwable) {
+            device.address
+        }
 
-    @android.annotation.SuppressLint("MissingPermission")
-    private fun pairedNames(adapter: BluetoothAdapter): List<String> =
-        try { adapter.bondedDevices.map { nameOf(it) }.sorted() } catch (_: SecurityException) { emptyList() }
+    @SuppressLint("MissingPermission")
+    private fun isPhoneOrAudioDevice(device: BluetoothDevice): Boolean =
+        try {
+            when (device.bluetoothClass?.majorDeviceClass) {
+                BluetoothClass.Device.Major.PHONE,
+                BluetoothClass.Device.Major.AUDIO_VIDEO,
+                BluetoothClass.Device.Major.COMPUTER -> true
+                else -> true
+            }
+        } catch (_: Throwable) {
+            true
+        }
 
-    override fun refreshState() {
-        val adapter = bluetoothAdapter
-        val permitted = hasPermission()
-        val enabled = try { adapter?.isEnabled == true } catch (_: SecurityException) { false }
-        _status.value = computeBluetoothStatus(
-            adapter != null, permitted, enabled, null,
-            connectedNames = connected.values.toList(),
-            pairedNames = if (adapter != null && permitted && enabled) pairedNames(adapter) else emptyList()
+    /**
+     * Checks `BluetoothDevice.isConnected()` via reflection.
+     * On Android (API 21+), this queries `IBluetooth.isConnected(device)` at the ACL layer,
+     * which reliably detects a connected phone even when connected via A2DP_SINK (11),
+     * AVRCP_CONTROLLER (12), or HFP_CLIENT (16).
+     */
+    private fun isDeviceConnectedReflective(device: BluetoothDevice): Boolean =
+        try {
+            val method = BluetoothDevice::class.java.getMethod("isConnected")
+            method.invoke(device) as? Boolean == true
+        } catch (_: Throwable) {
+            false
+        }
+
+    private fun bindAllProfiles() {
+        val adapter = bluetoothAdapter ?: return
+        if (!hasPermission()) return
+        val enabled = try { adapter.isEnabled } catch (_: Throwable) { false }
+        if (!enabled) return
+
+        val profilesToQuery = listOf(
+            PROFILE_A2DP_SINK,
+            PROFILE_AVRCP_CONTROLLER,
+            PROFILE_HEADSET_CLIENT,
+            BluetoothProfile.A2DP,
+            BluetoothProfile.HEADSET
         )
-        if (adapter != null && permitted && enabled) {
-            // Connections made before the app started are not announced again, so ask the
-            // public profiles (audio and hands-free) which devices are connected.
-            queryProfile(adapter, BluetoothProfile.A2DP)
-            queryProfile(adapter, BluetoothProfile.HEADSET)
+        for (profileId in profilesToQuery) {
+            if (profileProxies.containsKey(profileId)) continue
+            try {
+                adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
+                    override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                        profileProxies[profile] = proxy
+                        syncConnectedFromProxies()
+                        refreshState()
+                    }
+
+                    override fun onServiceDisconnected(profile: Int) {
+                        profileProxies.remove(profile)
+                        refreshState()
+                    }
+                }, profileId)
+            } catch (_: Throwable) {
+                // Profile not supported on this device/ROM
+            }
         }
     }
 
-    @android.annotation.SuppressLint("MissingPermission")
-    private fun queryProfile(adapter: BluetoothAdapter, profileId: Int) {
-        try {
-            adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
-                override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
-                    try {
-                        proxy.connectedDevices.forEach { connected[it.address] = nameOf(it) }
-                    } catch (_: SecurityException) {
-                        // Permission was revoked while the proxy was connecting.
-                    }
-                    _status.value = computeBluetoothStatus(
-                        true, hasPermission(), adapter.isEnabled, null,
-                        connectedNames = connected.values.toList(),
-                        pairedNames = pairedNames(adapter)
-                    )
-                    adapter.closeProfileProxy(profile, proxy)
+    @SuppressLint("MissingPermission")
+    private fun syncConnectedFromProxies() {
+        if (!hasPermission()) return
+        for (proxy in profileProxies.values) {
+            try {
+                proxy.connectedDevices?.forEach { device ->
+                    connectedByAddress[device.address] = nameOf(device)
                 }
+            } catch (_: Throwable) {
+                // Ignore unsupported proxy query
+            }
+        }
+    }
 
-                override fun onServiceDisconnected(profile: Int) = Unit
-            }, profileId)
-        } catch (_: SecurityException) {
-            _status.value = computeBluetoothStatus(true, false, true, null)
+    @SuppressLint("MissingPermission")
+    override fun refreshState() {
+        val adapter = bluetoothAdapter
+        val permitted = hasPermission()
+        val enabled = try { adapter?.isEnabled == true } catch (_: Throwable) { false }
+        val oemAvailable = findOemBluetoothIntent() != null
+
+        if (adapter == null || !permitted || !enabled) {
+            _status.value = computeBluetoothStatus(
+                hasAdapter = adapter != null,
+                hasPermission = permitted,
+                enabled = enabled,
+                connectedDeviceName = null,
+                hasOemBluetoothApp = oemAvailable
+            )
+            return
+        }
+
+        bindAllProfiles()
+        syncConnectedFromProxies()
+
+        val bondedSet = try { adapter.bondedDevices ?: emptySet() } catch (_: Throwable) { emptySet() }
+        val pairedList = mutableListOf<BluetoothDeviceItem>()
+
+        for (device in bondedSet) {
+            val connected = connectedByAddress.containsKey(device.address) || isDeviceConnectedReflective(device)
+            val displayName = nameOf(device)
+            if (connected) {
+                connectedByAddress[device.address] = displayName
+            }
+            pairedList.add(
+                BluetoothDeviceItem(
+                    name = displayName,
+                    address = device.address,
+                    isPaired = true,
+                    isConnected = connected,
+                    isPhoneOrAudio = isPhoneOrAudioDevice(device)
+                )
+            )
+        }
+
+        // Also include any ACL-connected device that was not in bondedSet
+        val bondedAddresses = bondedSet.map { it.address }.toSet()
+        for ((addr, name) in connectedByAddress) {
+            if (addr !in bondedAddresses) {
+                pairedList.add(
+                    BluetoothDeviceItem(
+                        name = name,
+                        address = addr,
+                        isPaired = false,
+                        isConnected = true,
+                        isPhoneOrAudio = true
+                    )
+                )
+            }
+        }
+
+        val sortedPaired = pairedList.sortedWith(
+            compareByDescending<BluetoothDeviceItem> { it.isConnected }
+                .thenBy { it.name.lowercase() }
+        )
+
+        val availableList = discoveredByAddress.values
+            .filter { it.address !in bondedAddresses && !connectedByAddress.containsKey(it.address) }
+            .map { dev ->
+                BluetoothDeviceItem(
+                    name = nameOf(dev),
+                    address = dev.address,
+                    isPaired = false,
+                    isConnected = false,
+                    isPhoneOrAudio = isPhoneOrAudioDevice(dev)
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+
+        val hostName = try { adapter.name ?: "" } catch (_: Throwable) { "" }
+        val isDiscoverable = try {
+            adapter.scanMode == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE
+        } catch (_: Throwable) {
+            false
+        }
+        val isDiscovering = try { adapter.isDiscovering } catch (_: Throwable) { false }
+
+        if (sortedPaired.any { it.isConnected }) {
+            ensureBluetoothMediaControllerConnected()
+        }
+
+        val connectedNames = sortedPaired.filter { it.isConnected }.map { it.name }
+        val pairedNames = sortedPaired.map { it.name }
+
+        _status.value = computeBluetoothStatus(
+            hasAdapter = true,
+            hasPermission = true,
+            enabled = true,
+            connectedDeviceName = connectedNames.firstOrNull(),
+            connectedNames = connectedNames,
+            pairedNames = pairedNames,
+            hostDeviceName = hostName,
+            isDiscoverable = isDiscoverable,
+            isDiscovering = isDiscovering,
+            pairedDevices = sortedPaired,
+            availableDevices = availableList,
+            a2dpSinkSupported = profileProxies.containsKey(PROFILE_A2DP_SINK) ||
+                profileProxies.containsKey(PROFILE_AVRCP_CONTROLLER),
+            mediaControllerConnected = btMediaController != null,
+            mediaMetadata = currentMetadata,
+            hasOemBluetoothApp = oemAvailable
+        )
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun startScan() {
+        val adapter = bluetoothAdapter ?: return
+        if (!hasPermission() || !hasScanPermission()) return
+        try {
+            discoveredByAddress.clear()
+            if (adapter.isDiscovering) {
+                adapter.cancelDiscovery()
+            }
+            adapter.startDiscovery()
+            refreshState()
+        } catch (_: Throwable) {
+            refreshState()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun stopScan() {
+        val adapter = bluetoothAdapter ?: return
+        if (!hasPermission()) return
+        try {
+            if (adapter.isDiscovering) {
+                adapter.cancelDiscovery()
+            }
+        } catch (_: Throwable) {}
+        refreshState()
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun connectOrPairDevice(address: String) {
+        val adapter = bluetoothAdapter ?: return
+        if (!hasPermission()) return
+        try {
+            if (adapter.isDiscovering) {
+                adapter.cancelDiscovery()
+            }
+            val device = discoveredByAddress[address]
+                ?: adapter.bondedDevices?.firstOrNull { it.address == address }
+                ?: adapter.getRemoteDevice(address)
+
+            if (device.bondState == BluetoothDevice.BOND_NONE) {
+                device.createBond()
+            } else {
+                connectBondedDeviceProfiles(device)
+            }
+            mainHandler.postDelayed({ refreshState() }, 800L)
+        } catch (_: Throwable) {
+            refreshState()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun connectBondedDeviceProfiles(device: BluetoothDevice) {
+        val priorityOrder = listOf(
+            PROFILE_A2DP_SINK,
+            PROFILE_AVRCP_CONTROLLER,
+            PROFILE_HEADSET_CLIENT,
+            BluetoothProfile.A2DP,
+            BluetoothProfile.HEADSET
+        )
+        for (profileId in priorityOrder) {
+            val proxy = profileProxies[profileId] ?: continue
+            try {
+                // Allow connection policy if the method exists on this Android version
+                try {
+                    val policyMethod = proxy.javaClass.getMethod(
+                        "setConnectionPolicy",
+                        BluetoothDevice::class.java,
+                        Int::class.javaPrimitiveType
+                    )
+                    policyMethod.invoke(proxy, device, 100)
+                } catch (_: Throwable) {}
+
+                val connectMethod = proxy.javaClass.getMethod("connect", BluetoothDevice::class.java)
+                connectMethod.invoke(proxy, device)
+            } catch (_: Throwable) {
+                // Profile proxy does not expose connect() or rejected connection
+            }
+        }
+        mainHandler.postDelayed({ refreshState() }, 1200L)
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun disconnectDevice(address: String) {
+        val adapter = bluetoothAdapter ?: return
+        if (!hasPermission()) return
+        try {
+            val device = adapter.bondedDevices?.firstOrNull { it.address == address }
+                ?: adapter.getRemoteDevice(address)
+            for (proxy in profileProxies.values) {
+                try {
+                    val disconnectMethod = proxy.javaClass.getMethod("disconnect", BluetoothDevice::class.java)
+                    disconnectMethod.invoke(proxy, device)
+                } catch (_: Throwable) {}
+            }
+            connectedByAddress.remove(address)
+            mainHandler.postDelayed({ refreshState() }, 800L)
+        } catch (_: Throwable) {
+            refreshState()
+        }
+    }
+
+    override fun activateBluetoothAudio() {
+        ensureBluetoothMediaControllerConnected()
+        // If A2DP_SINK proxy exposes audio track gain / focus methods, enable them
+        profileProxies[PROFILE_A2DP_SINK]?.let { sinkProxy ->
+            try {
+                sinkProxy.javaClass.getMethod("setAudioTrackGain", Float::class.javaPrimitiveType)
+                    .invoke(sinkProxy, 1.0f)
+            } catch (_: Throwable) {}
+        }
+        val controller = btMediaController
+        if (controller != null) {
+            controller.prepare()
+            controller.play()
+        } else {
+            dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+        }
+        refreshState()
+    }
+
+    override fun playPauseRemote() {
+        val controller = btMediaController
+        if (controller != null) {
+            if (controller.isPlaying) controller.pause() else controller.play()
+        } else {
+            dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            currentMetadata = currentMetadata.copy(isPlaying = !currentMetadata.isPlaying)
+        }
+        refreshState()
+    }
+
+    override fun skipNextRemote() {
+        val controller = btMediaController
+        if (controller != null) {
+            controller.seekToNext()
+        } else {
+            dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+        }
+    }
+
+    override fun skipPreviousRemote() {
+        val controller = btMediaController
+        if (controller != null) {
+            controller.seekToPrevious()
+        } else {
+            dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        }
+    }
+
+    private fun dispatchMediaKey(keyCode: Int) {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        } catch (_: Throwable) {}
+    }
+
+    /**
+     * Discovers and binds to the system's Bluetooth AVRCP / A2DP Sink MediaBrowserService
+     * when available on Android / Car Head Unit ROMs.
+     */
+    private fun ensureBluetoothMediaControllerConnected() {
+        if (btMediaController != null || triedMediaBrowserConnect) return
+        val candidates = findBluetoothMediaBrowserServices()
+        if (candidates.isEmpty()) {
+            triedMediaBrowserConnect = true
+            return
+        }
+        triedMediaBrowserConnect = true
+        tryConnectCandidate(candidates, 0)
+    }
+
+    private fun tryConnectCandidate(candidates: List<ComponentName>, index: Int) {
+        if (index >= candidates.size) return
+        val component = candidates[index]
+        try {
+            val token = SessionToken(context, component)
+            val future = MediaController.Builder(context, token).buildAsync()
+            btControllerFuture = future
+            future.addListener({
+                try {
+                    val controller = future.get()
+                    btMediaController = controller
+                    controller.addListener(object : Player.Listener {
+                        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                            updateFromBtController(controller)
+                        }
+
+                        override fun onIsPlayingChanged(isPlaying: Boolean) {
+                            updateFromBtController(controller)
+                        }
+
+                        override fun onEvents(player: Player, events: Player.Events) {
+                            updateFromBtController(controller)
+                        }
+                    })
+                    updateFromBtController(controller)
+                } catch (_: Throwable) {
+                    tryConnectCandidate(candidates, index + 1)
+                }
+            }, MoreExecutors.directExecutor())
+        } catch (_: Throwable) {
+            tryConnectCandidate(candidates, index + 1)
+        }
+    }
+
+    private fun updateFromBtController(controller: MediaController) {
+        val meta = controller.mediaMetadata
+        val title = meta.title?.toString()?.takeIf { it.isNotBlank() } ?: currentMetadata.title
+        val artist = meta.artist?.toString()?.takeIf { it.isNotBlank() } ?: currentMetadata.artist
+        val album = meta.albumTitle?.toString()?.takeIf { it.isNotBlank() } ?: currentMetadata.album
+        currentMetadata = BluetoothMediaMetadata(
+            title = title,
+            artist = artist,
+            album = album,
+            isPlaying = controller.isPlaying
+        )
+        refreshState()
+    }
+
+    private fun findBluetoothMediaBrowserServices(): List<ComponentName> {
+        val results = LinkedHashSet<ComponentName>()
+        try {
+            val services = context.packageManager.queryIntentServices(
+                Intent("android.media.browse.MediaBrowserService"),
+                0
+            )
+            for (ri in services) {
+                val pkg = ri.serviceInfo?.packageName ?: continue
+                val cls = ri.serviceInfo?.name ?: continue
+                if (pkg == context.packageName) continue
+                val combined = "$pkg/$cls".lowercase()
+                if (combined.contains("bluetooth") || combined.contains("a2dp") || combined.contains("avrcp")) {
+                    results.add(ComponentName(pkg, cls))
+                }
+            }
+        } catch (_: Throwable) {}
+
+        results.add(ComponentName("com.android.bluetooth", "com.android.bluetooth.avrcpcontroller.BluetoothMediaBrowserService"))
+        results.add(ComponentName("com.android.bluetooth", "com.android.bluetooth.a2dpsink.mbs.A2dpMediaBrowserService"))
+        results.add(ComponentName("com.google.android.bluetooth", "com.android.bluetooth.avrcpcontroller.BluetoothMediaBrowserService"))
+        return results.toList()
+    }
+
+    private fun findOemBluetoothIntent(): Intent? {
+        val pm = context.packageManager
+        for (pkg in OEM_BT_PACKAGES) {
+            try {
+                val launch = pm.getLaunchIntentForPackage(pkg)
+                if (launch != null) return launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            } catch (_: Throwable) {}
+        }
+        return null
+    }
+
+    override fun openOemBluetoothApp(): Boolean {
+        val intent = findOemBluetoothIntent() ?: return false
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: Throwable) {
+            false
         }
     }
 }

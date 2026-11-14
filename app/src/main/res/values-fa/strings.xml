@@ -226,4 +226,23 @@
     <string name="label_root_folder">ریشه حافظه</string>
     <string name="bluetooth_paired">دستگاه‌های جفت‌شده: %s</string>
     <string name="bluetooth_system_audio_note">پخش صدا از گوشی توسط سیستم بلوتوث خود دستگاه انجام می‌شود، نه این برنامه. اگر گوشی متصل است ولی صدایی نیست، منبع صدای دستگاه را روی بلوتوث بگذارید و تنظیمات بلوتوث دستگاه را بررسی کنید.</string>
+    <string name="bluetooth_host_name">نام بلوتوث خودرو: %s</string>
+    <string name="bluetooth_discoverable_active">هم‌اکنون برای موبایل‌ها قابل مشاهده است</string>
+    <string name="bluetooth_make_discoverable">قابل مشاهده برای موبایل</string>
+    <string name="bluetooth_scan_start">جست‌وجوی دستگاه‌ها</string>
+    <string name="bluetooth_scan_stop">توقف جست‌وجو</string>
+    <string name="bluetooth_scanning">در حال جست‌وجوی دستگاه‌های اطراف…</string>
+    <string name="bluetooth_paired_section">دستگاه‌های متصل و جفت‌شده</string>
+    <string name="bluetooth_available_section">دستگاه‌های یافت‌شده در اطراف</string>
+    <string name="bluetooth_no_devices">هنوز دستگاهی یافت نشد. دکمه جست‌وجو را بزنید یا دستگاه را قابل مشاهده کرده و از موبایل متصل شوید.</string>
+    <string name="bluetooth_device_connected">متصل</string>
+    <string name="bluetooth_device_paired">جفت‌شده — برای اتصال ضربه بزنید</string>
+    <string name="bluetooth_device_available">برای جفت‌شدن ضربه بزنید</string>
+    <string name="bluetooth_action_connect">اتصال</string>
+    <string name="bluetooth_action_disconnect">قطع اتصال</string>
+    <string name="bluetooth_action_pair">جفت‌سازی</string>
+    <string name="bluetooth_player_title">پخش صدای موبایل (بلوتوث)</string>
+    <string name="bluetooth_player_no_track">موزیک را روی موبایل متصل پخش کنید تا از باندهای خودرو شنیده شود</string>
+    <string name="bluetooth_activate_audio">فعال‌سازی صدای بلوتوث</string>
+    <string name="bluetooth_open_car_bt">برنامه بلوتوث خودرو</string>
 </resources>
