@@ -115,6 +115,35 @@ class SourceCoordinatorTest {
     }
 
     @Test
+    fun `R4 and R7 non-user local auto-resume after focus return is blocked when bluetooth is active`() {
+        var nowMs = 5_000L
+        val local = FakeLocalGate(isPlaying = false)
+        val bt = FakeBluetoothGate(isRemotePlaying = true)
+        val coordinator = DefaultPlaybackSourceCoordinator(
+            localGate = local,
+            bluetoothGate = bt,
+            suppressionWindowMs = 600L,
+            clockMs = { nowMs }
+        )
+        coordinator.onBluetoothPlayingChanged(true)
+        assertEquals(ActiveAudioSource.BLUETOOTH, coordinator.activeSource.value)
+
+        // Suppose phone pauses, and 2 seconds later ExoPlayer tries to auto-resume on focus return (userInitiated=false)
+        nowMs = 7_000L
+        bt.isRemotePlaying = false
+        coordinator.onBluetoothPlayingChanged(false)
+        assertEquals(ActiveAudioSource.BLUETOOTH, coordinator.activeSource.value)
+
+        local.isPlaying = true
+        coordinator.onLocalPlayingChanged(isPlaying = true, userInitiated = false)
+
+        // Must be immediately paused and source remains BLUETOOTH
+        assertEquals(1, local.pauseForSwitchCalls)
+        assertFalse(local.isPlaying)
+        assertEquals(ActiveAudioSource.BLUETOOTH, coordinator.activeSource.value)
+    }
+
+    @Test
     fun `R8 anti-ping-pong suppresses delayed bluetooth playing=true callback within suppression window of switching to LOCAL`() {
         var nowMs = 10_000L
         val local = FakeLocalGate(isPlaying = false)

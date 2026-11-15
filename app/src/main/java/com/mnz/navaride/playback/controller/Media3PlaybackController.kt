@@ -84,10 +84,15 @@ class Media3PlaybackController(
     }
 
     override fun pauseForSourceSwitch() {
-        val controller = mediaController ?: return
-        controller.playWhenReady = false
-        controller.pause()
-        updateStateFromPlayer(controller)
+        lastUserPlayRequestMs = 0L
+        val controller = mediaController
+        if (controller != null) {
+            controller.playWhenReady = false
+            controller.pause()
+            updateStateFromPlayer(controller)
+        } else {
+            _playbackState.update { it.copy(isPlaying = false) }
+        }
         saveSnapshot()
     }
 
@@ -139,6 +144,22 @@ class Media3PlaybackController(
                 else -> "OTHER($reason)"
             }
             BtLog.audio("LocalPlayer onPlayWhenReadyChanged: playWhenReady=$playWhenReady reason=$reasonName")
+
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS && !playWhenReady) {
+                // R7: Pin playWhenReady=false on audio focus loss so ExoPlayer never auto-resumes
+                // over or after a Bluetooth A2DP Sink session without explicit user interaction.
+                lastUserPlayRequestMs = 0L
+                mediaController?.let { ctrl ->
+                    if (ctrl.playWhenReady) ctrl.playWhenReady = false
+                    ctrl.pause()
+                }
+            } else if (playWhenReady) {
+                val userInitiated = (System.currentTimeMillis() - lastUserPlayRequestMs) < 2500L
+                if (!userInitiated && sourceCoordinator?.canAutoResumeLocal() == false) {
+                    BtLog.audio("LocalPlayer[R7]: Blocking non-user playWhenReady=true while Bluetooth is active")
+                    pauseForSourceSwitch()
+                }
+            }
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -313,6 +334,7 @@ class Media3PlaybackController(
         val controller = mediaController ?: return false
         val mediaItems = restoredQueue.map { it.toMediaItem() }
 
+        controller.playWhenReady = false
         controller.setMediaItems(mediaItems, restoredIndex, restoredPosition)
         controller.prepare()
         return true
@@ -346,6 +368,7 @@ class Media3PlaybackController(
                 )
             }
         }
+        controller.playWhenReady = false
         controller.setMediaItems(tracks.map { it.toMediaItem() }, 0, 0L)
         controller.prepare()
     }
