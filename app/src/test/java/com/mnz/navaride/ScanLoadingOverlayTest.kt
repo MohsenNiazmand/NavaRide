@@ -9,7 +9,7 @@ import org.junit.Test
 class ScanLoadingOverlayTest {
 
     @Test
-    fun `overlay shows when scanning is active and no tracks loaded in player`() {
+    fun `overlay shows when scanning is active and no tracks loaded in player and db is empty`() {
         // App just installed and scan begins: empty DB, empty player -> overlay must show
         assertTrue(
             shouldShowInitialScanOverlay(
@@ -21,21 +21,16 @@ class ScanLoadingOverlayTest {
     }
 
     @Test
-    fun `overlay remains visible while tracks are being written to DB but player not yet loaded`() {
-        // Room has tracks now, but player queue/first track has not loaded -> overlay must stay visible
-        assertTrue(
+    fun `overlay is skipped when database already has tracks from previous scan`() {
+        // DB has tracks from before -> overlay must NOT show even if scan is running or player hasn't prepared track yet
+        assertFalse(
             shouldShowInitialScanOverlay(
                 isScanning = true,
                 hasTracksInDb = true,
                 playerHasTrack = false
             )
         )
-    }
-
-    @Test
-    fun `overlay remains visible after scan completes while player prepares default queue`() {
-        // Scan finished, tracks are in Room, but prepareDefaultQueue debounce/prepare is still running -> overlay stays visible
-        assertTrue(
+        assertFalse(
             shouldShowInitialScanOverlay(
                 isScanning = false,
                 hasTracksInDb = true,

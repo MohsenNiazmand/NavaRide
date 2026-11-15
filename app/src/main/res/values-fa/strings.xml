@@ -282,4 +282,5 @@
     <string name="source_switch_oem_custom_pkg_label">نام پکیج بلوتوث سازنده (اختیاری)</string>
     <string name="source_switch_oem_custom_pkg_hint">مثال: com.syu.bt یا com.ts.bt</string>
     <string name="source_switch_oem_apply">ذخیره پکیج</string>
+    <string name="player_preparing">در حال آماده‌سازی پخش‌کننده…</string>
 </resources>

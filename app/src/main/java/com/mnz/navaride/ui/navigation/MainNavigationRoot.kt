@@ -178,6 +178,14 @@ fun MainNavigationRoot(
     val positionFlow = remember(controller) {
         controller.playbackState.map { it.currentPositionMs }.distinctUntilChanged()
     }
+    val queue by appContainer.playbackController.queue.collectAsState()
+    val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
+    // Debounced so a scan that commits in several chunks does not rebuild the whole list each time
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    val allTracks by remember { appContainer.trackRepository.observeAllTracks().debounce(400) }
+        .collectAsState(initial = emptyList())
+    val scanProgress by appContainer.mediaStoreScanner.scanProgress.collectAsState()
+
     val activeSource by appContainer.playbackSourceCoordinator.activeSource.collectAsState()
     val btStatus by appContainer.bluetoothAudioAdapter.status.collectAsState(initial = null)
     val isBluetoothActive = activeSource == ActiveAudioSource.BLUETOOTH && btStatus?.connectedDeviceName != null
@@ -200,20 +208,18 @@ fun MainNavigationRoot(
             hasNext = true,
             hasPrevious = true
         )
+    } else if (playbackState.title.isEmpty() && allTracks.isNotEmpty() && !isPlayerTrackLoaded(playbackState.currentTrackUri, queue.size)) {
+        playbackState.copy(
+            title = stringResource(R.string.player_preparing),
+            isLoading = true
+        )
     } else {
         playbackState
     }
-    val queue by appContainer.playbackController.queue.collectAsState()
-    val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
-    // Debounced so a scan that commits in several chunks does not rebuild the whole list each time
-    @OptIn(kotlinx.coroutines.FlowPreview::class)
-    val allTracks by remember { appContainer.trackRepository.observeAllTracks().debounce(400) }
-        .collectAsState(initial = emptyList())
-    val scanProgress by appContainer.mediaStoreScanner.scanProgress.collectAsState()
 
     var initialLoadCompleted by rememberSaveable { mutableStateOf(false) }
     val playerHasTrack = isPlayerTrackLoaded(playbackState.currentTrackUri, queue.size)
-    if (playerHasTrack || (!scanProgress.isScanning && allTracks.isEmpty())) {
+    if (playerHasTrack || allTracks.isNotEmpty() || (!scanProgress.isScanning && allTracks.isEmpty())) {
         initialLoadCompleted = true
     }
     val showInitialOverlay = !initialLoadCompleted && shouldShowInitialScanOverlay(

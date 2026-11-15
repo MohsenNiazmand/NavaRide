@@ -28,9 +28,11 @@ import com.mnz.navaride.media.scanner.ScanProgress
 /**
  * Determines whether the full-screen initial scan loading overlay should be displayed.
  *
- * It stays visible on a fresh install/scan until the player has actually loaded its first
- * track into the queue/state. If scanning completes and the device has no tracks, the overlay
- * dismisses so the user is never stuck on an empty device.
+ * It stays visible on a fresh install/scan when the database has no tracks yet and a scan
+ * is actively running. If the database already has tracks from a previous scan, or if the
+ * player has already loaded a track, the overlay is skipped immediately so cold starts
+ * do not show a blocking loading screen. If scanning completes with 0 tracks on the device,
+ * the overlay dismisses so the user is never stuck.
  */
 fun shouldShowInitialScanOverlay(
     isScanning: Boolean,
@@ -38,7 +40,7 @@ fun shouldShowInitialScanOverlay(
     playerHasTrack: Boolean
 ): Boolean {
     if (playerHasTrack) return false
-    return isScanning || hasTracksInDb
+    return isScanning && !hasTracksInDb
 }
 
 /**

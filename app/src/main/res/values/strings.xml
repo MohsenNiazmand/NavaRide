@@ -297,4 +297,5 @@
     <string name="source_switch_oem_custom_pkg_label">OEM Bluetooth App Package (Optional)</string>
     <string name="source_switch_oem_custom_pkg_hint">e.g. com.syu.bt or com.ts.bt</string>
     <string name="source_switch_oem_apply">Save Package</string>
+    <string name="player_preparing">Preparing player…</string>
 </resources>
