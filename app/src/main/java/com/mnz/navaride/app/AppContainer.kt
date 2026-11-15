@@ -44,8 +44,7 @@ class AppContainer(private val context: Context) {
             context,
             NavaRideDatabase::class.java,
             NavaRideDatabase.DATABASE_NAME
-        ).addMigrations(NavaRideDatabase.MIGRATION_5_6)
-        .fallbackToDestructiveMigration()
+        ).fallbackToDestructiveMigration()
         .build()
     }
 
