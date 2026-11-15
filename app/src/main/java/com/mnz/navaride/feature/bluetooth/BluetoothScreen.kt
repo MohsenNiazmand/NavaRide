@@ -405,6 +405,13 @@ fun BluetoothScreen(
                         }
                     }
                     if (current.hasOemBluetoothApp) {
+                        if (!current.a2dpSinkSupported) {
+                            Text(
+                                text = stringResource(R.string.source_switch_oem_required),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NavaWarning
+                            )
+                        }
                         OutlinedButton(
                             onClick = { adapter.openOemBluetoothApp() },
                             modifier = Modifier.fillMaxWidth().height(48.dp)

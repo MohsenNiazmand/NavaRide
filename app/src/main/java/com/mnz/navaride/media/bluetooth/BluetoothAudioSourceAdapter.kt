@@ -162,7 +162,8 @@ fun computeBluetoothStatus(
 }
 
 class SystemBluetoothAudioAdapter(
-    private val context: Context
+    private val context: Context,
+    private val oemSwitcher: OemAudioSourceSwitcher = IntentBasedOemSwitcher(context)
 ) : BluetoothAudioSourceAdapter {
 
     companion object {
@@ -541,7 +542,7 @@ class SystemBluetoothAudioAdapter(
         val adapter = bluetoothAdapter
         val permitted = hasPermission()
         val enabled = try { adapter?.isEnabled == true } catch (_: Throwable) { false }
-        val oemAvailable = findOemBluetoothIntent() != null
+        val oemAvailable = oemSwitcher.isAvailable()
 
         if (adapter == null || !permitted || !enabled) {
             _status.value = computeBluetoothStatus(
@@ -1037,27 +1038,8 @@ class SystemBluetoothAudioAdapter(
         return results.toList()
     }
 
-    private fun findOemBluetoothIntent(): Intent? {
-        val pm = context.packageManager
-        for (pkg in OEM_BT_PACKAGES) {
-            try {
-                val launch = pm.getLaunchIntentForPackage(pkg)
-                if (launch != null) return launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            } catch (_: Throwable) {}
-        }
-        return null
-    }
-
     override fun openOemBluetoothApp(): Boolean {
-        val intent = findOemBluetoothIntent() ?: return false
-        return try {
-            BtLog.i("Launching OEM Bluetooth app: ${intent.`package`}")
-            context.startActivity(intent)
-            true
-        } catch (t: Throwable) {
-            BtLog.e("Failed to launch OEM Bluetooth app", t)
-            false
-        }
+        return oemSwitcher.switchToBluetoothSource()
     }
 
     @SuppressLint("MissingPermission")

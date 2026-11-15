@@ -24,4 +24,8 @@ class AppSettings(context: Context) {
     var continuousFolderPlayback: Boolean
         get() = prefs.getBoolean("continuous_folder_playback", true)
         set(value) = prefs.edit().putBoolean("continuous_folder_playback", value).apply()
+
+    var oemBtPackage: String
+        get() = prefs.getString("oem_bt_package", "") ?: ""
+        set(value) = prefs.edit().putString("oem_bt_package", value.trim()).apply()
 }

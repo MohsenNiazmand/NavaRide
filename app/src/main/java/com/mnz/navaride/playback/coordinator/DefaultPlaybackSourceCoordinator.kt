@@ -5,6 +5,7 @@ import com.mnz.navaride.domain.playback.ActiveAudioSource
 import com.mnz.navaride.domain.playback.BluetoothRemoteGate
 import com.mnz.navaride.domain.playback.LocalPlaybackGate
 import com.mnz.navaride.domain.playback.PlaybackSourceCoordinator
+import com.mnz.navaride.media.bluetooth.OemAudioSourceSwitcher
 import com.mnz.navaride.vehicle.keys.VehicleAction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class DefaultPlaybackSourceCoordinator(
     private val localGate: LocalPlaybackGate,
     private val bluetoothGate: BluetoothRemoteGate,
+    private val oemSwitcher: OemAudioSourceSwitcher? = null,
     private val suppressionWindowMs: Long = 1500L,
     private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) : PlaybackSourceCoordinator {
@@ -34,6 +36,7 @@ class DefaultPlaybackSourceCoordinator(
             suppressBtEventsUntilMs = now + suppressionWindowMs
             BtLog.audio("Coordinator[R1]: User requested LOCAL playback while BLUETOOTH active -> pausing Bluetooth remote")
             bluetoothGate.pauseRemote()
+            oemSwitcher?.switchToLocalSource()
         } else {
             BtLog.audio("Coordinator[R1]: User requested LOCAL playback -> activeSource=LOCAL")
         }

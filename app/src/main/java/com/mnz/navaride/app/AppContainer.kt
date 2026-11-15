@@ -12,6 +12,8 @@ import com.mnz.navaride.domain.repository.MediaSourceRepository
 import com.mnz.navaride.domain.repository.PlaylistRepository
 import com.mnz.navaride.domain.repository.TrackRepository
 import com.mnz.navaride.media.bluetooth.BluetoothAudioSourceAdapter
+import com.mnz.navaride.media.bluetooth.IntentBasedOemSwitcher
+import com.mnz.navaride.media.bluetooth.OemAudioSourceSwitcher
 import com.mnz.navaride.media.bluetooth.SystemBluetoothAudioAdapter
 import com.mnz.navaride.audio.effects.AudioCapabilitiesProvider
 import com.mnz.navaride.audio.effects.EqualizerManager
@@ -67,14 +69,19 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val oemAudioSourceSwitcher: OemAudioSourceSwitcher by lazy {
+        IntentBasedOemSwitcher(context, customPackageProvider = { appSettings.oemBtPackage })
+    }
+
     private val rawBluetoothAudioAdapter: BluetoothAudioSourceAdapter by lazy {
-        SystemBluetoothAudioAdapter(context)
+        SystemBluetoothAudioAdapter(context, oemSwitcher = oemAudioSourceSwitcher)
     }
 
     val playbackSourceCoordinator: PlaybackSourceCoordinator by lazy {
         DefaultPlaybackSourceCoordinator(
             localGate = rawPlaybackController,
-            bluetoothGate = rawBluetoothAudioAdapter
+            bluetoothGate = rawBluetoothAudioAdapter,
+            oemSwitcher = oemAudioSourceSwitcher
         ).also { coordinator ->
             rawPlaybackController.bindSourceCoordinator(coordinator)
             rawBluetoothAudioAdapter.bindSourceCoordinator(coordinator)
