@@ -5,6 +5,7 @@ import com.mnz.navaride.domain.playback.ActiveAudioSource
 import com.mnz.navaride.domain.playback.BluetoothRemoteGate
 import com.mnz.navaride.domain.playback.LocalPlaybackGate
 import com.mnz.navaride.domain.playback.PlaybackSourceCoordinator
+import com.mnz.navaride.vehicle.keys.VehicleAction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -116,5 +117,42 @@ class DefaultPlaybackSourceCoordinator(
             BtLog.audio("Coordinator[R4]: Denied local auto-resume because Bluetooth is active/playing")
         }
         return allowed
+    }
+
+    override fun dispatchVehicleAction(action: VehicleAction): Boolean {
+        val source = _activeSource.value
+        BtLog.audio("Coordinator[R6]: dispatchVehicleAction action=$action activeSource=$source")
+        return when (source) {
+            ActiveAudioSource.BLUETOOTH -> when (action) {
+                VehicleAction.PLAY_PAUSE -> {
+                    onUserTogglesBluetoothPlayback()
+                    true
+                }
+                VehicleAction.NEXT -> {
+                    bluetoothGate.skipNextRemote()
+                    true
+                }
+                VehicleAction.PREVIOUS -> {
+                    bluetoothGate.skipPreviousRemote()
+                    true
+                }
+                else -> false
+            }
+            ActiveAudioSource.LOCAL, ActiveAudioSource.NONE -> when (action) {
+                VehicleAction.PLAY_PAUSE -> {
+                    localGate.playPause()
+                    true
+                }
+                VehicleAction.NEXT -> {
+                    localGate.skipToNext()
+                    true
+                }
+                VehicleAction.PREVIOUS -> {
+                    localGate.skipToPrevious()
+                    true
+                }
+                else -> false
+            }
+        }
     }
 }

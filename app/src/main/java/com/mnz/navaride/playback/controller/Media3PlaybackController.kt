@@ -13,6 +13,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.mnz.navaride.app.AppSettings
 import com.mnz.navaride.core.log.BtLog
 import com.mnz.navaride.domain.model.Track
+import com.mnz.navaride.domain.playback.ActiveAudioSource
 import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.playback.PlaybackSourceCoordinator
 import com.mnz.navaride.domain.playback.PlaybackState
@@ -79,8 +80,17 @@ class Media3PlaybackController(
 
     private fun startPlaybackAsUser(controller: MediaController) {
         lastUserPlayRequestMs = System.currentTimeMillis()
+        val wasBtActive = sourceCoordinator?.activeSource?.value == ActiveAudioSource.BLUETOOTH
         sourceCoordinator?.onUserRequestsLocalPlayback()
-        controller.play()
+        if (wasBtActive) {
+            coroutineScope.launch {
+                delay(300L)
+                lastUserPlayRequestMs = System.currentTimeMillis()
+                controller.play()
+            }
+        } else {
+            controller.play()
+        }
     }
 
     override fun pauseForSourceSwitch() {

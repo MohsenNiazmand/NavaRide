@@ -53,8 +53,8 @@ interface BluetoothAudioSourceAdapter : BluetoothRemoteGate {
     fun disconnectDevice(address: String)
     fun activateBluetoothAudio()
     fun playPauseRemote()
-    fun skipNextRemote()
-    fun skipPreviousRemote()
+    override fun skipNextRemote()
+    override fun skipPreviousRemote()
     fun openOemBluetoothApp(): Boolean
     fun dumpDiagnostics(): String = ""
 

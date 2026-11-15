@@ -200,14 +200,10 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            val controller = appContainer.playbackController
-            val handled = when (appContainer.vehicleInputAdapter.mapKeyEvent(event.keyCode, event)) {
-                VehicleAction.PLAY_PAUSE -> { controller.playPause(); true }
-                VehicleAction.NEXT -> { controller.skipToNext(); true }
-                VehicleAction.PREVIOUS -> { controller.skipToPrevious(); true }
-                else -> false
+            val action = appContainer.vehicleInputAdapter.mapKeyEvent(event.keyCode, event)
+            if (appContainer.playbackSourceCoordinator.dispatchVehicleAction(action)) {
+                return true
             }
-            if (handled) return true
         }
         return super.dispatchKeyEvent(event)
     }

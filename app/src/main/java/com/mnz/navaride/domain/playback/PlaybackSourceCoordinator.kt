@@ -1,5 +1,6 @@
 package com.mnz.navaride.domain.playback
 
+import com.mnz.navaride.vehicle.keys.VehicleAction
 import kotlinx.coroutines.flow.StateFlow
 
 enum class ActiveAudioSource {
@@ -11,12 +12,17 @@ enum class ActiveAudioSource {
 interface LocalPlaybackGate {
     val isPlaying: Boolean
     fun pauseForSourceSwitch()
+    fun playPause() {}
+    fun skipToNext() {}
+    fun skipToPrevious() {}
 }
 
 interface BluetoothRemoteGate {
     val isRemotePlaying: Boolean
     fun pauseRemote()
     fun playRemote(): Boolean
+    fun skipNextRemote() {}
+    fun skipPreviousRemote() {}
 }
 
 interface PlaybackSourceCoordinator {
@@ -42,4 +48,7 @@ interface PlaybackSourceCoordinator {
 
     /** R4: Returns whether non-user auto-resume of local playback is allowed right now. */
     fun canAutoResumeLocal(): Boolean
+
+    /** R6: Routes a steering wheel / media key action to the currently active audio source. */
+    fun dispatchVehicleAction(action: VehicleAction): Boolean
 }

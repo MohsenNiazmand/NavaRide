@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import com.mnz.navaride.PermissionState
 import com.mnz.navaride.R
 import com.mnz.navaride.app.AppContainer
+import com.mnz.navaride.domain.playback.ActiveAudioSource
 import com.mnz.navaride.domain.playback.PlayOrderMode
 import com.mnz.navaride.feature.bluetooth.BluetoothScreen
 import com.mnz.navaride.feature.equalizer.EqualizerScreen
@@ -95,6 +96,7 @@ import com.mnz.navaride.feature.settings.AppLogsScreen
 import com.mnz.navaride.feature.settings.DrivingUxScreen
 import com.mnz.navaride.feature.settings.StartupSettingsScreen
 import com.mnz.navaride.feature.settings.VehicleKeysScreen
+import com.mnz.navaride.vehicle.keys.VehicleAction
 import kotlinx.coroutines.launch
 
 enum class NavTab(val labelRes: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
@@ -175,6 +177,31 @@ fun MainNavigationRoot(
     }.collectAsState(initial = PlaybackState())
     val positionFlow = remember(controller) {
         controller.playbackState.map { it.currentPositionMs }.distinctUntilChanged()
+    }
+    val activeSource by appContainer.playbackSourceCoordinator.activeSource.collectAsState()
+    val btStatus by appContainer.bluetoothAudioAdapter.status.collectAsState(initial = null)
+    val isBluetoothActive = activeSource == ActiveAudioSource.BLUETOOTH && btStatus?.connectedDeviceName != null
+    val btBannerText = stringResource(
+        R.string.bluetooth_playing_from,
+        btStatus?.connectedDeviceName ?: stringResource(R.string.source_bluetooth)
+    )
+    val effectivePlaybackState = if (isBluetoothActive && btStatus != null) {
+        val btMeta = btStatus!!.mediaMetadata
+        PlaybackState(
+            currentTrackUri = null,
+            title = btMeta.title.ifBlank { btBannerText },
+            artist = if (btMeta.title.isNotBlank()) {
+                if (btMeta.artist.isNotBlank()) "${btMeta.artist} • $btBannerText" else btBannerText
+            } else {
+                btMeta.artist
+            },
+            album = btMeta.album,
+            isPlaying = btMeta.isPlaying || btStatus!!.a2dpSinkStreaming,
+            hasNext = true,
+            hasPrevious = true
+        )
+    } else {
+        playbackState
     }
     val queue by appContainer.playbackController.queue.collectAsState()
     val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
@@ -333,22 +360,32 @@ fun MainNavigationRoot(
                                 when (tab) {
                                     NavTab.NOW_PLAYING -> {
                                         NowPlayingScreen(
-                                            playbackState = playbackState,
+                                            playbackState = effectivePlaybackState,
                                             positionFlow = positionFlow,
-                                            onPlayPause = { appContainer.playbackController.playPause() },
-                                            onSkipNext = { appContainer.playbackController.skipToNext() },
-                                            onSkipPrevious = { appContainer.playbackController.skipToPrevious() },
-                                            onSeekTo = { pos -> appContainer.playbackController.seekTo(pos) },
-                                            isFavorite = liveCurrentTrack?.isFavorite == true,
-                                            onFavoriteToggle = liveCurrentTrack?.let { t ->
+                                            onPlayPause = {
+                                                appContainer.playbackSourceCoordinator.dispatchVehicleAction(VehicleAction.PLAY_PAUSE)
+                                            },
+                                            onSkipNext = {
+                                                appContainer.playbackSourceCoordinator.dispatchVehicleAction(VehicleAction.NEXT)
+                                            },
+                                            onSkipPrevious = {
+                                                appContainer.playbackSourceCoordinator.dispatchVehicleAction(VehicleAction.PREVIOUS)
+                                            },
+                                            onSeekTo = { pos ->
+                                                if (!isBluetoothActive) appContainer.playbackController.seekTo(pos)
+                                            },
+                                            isFavorite = !isBluetoothActive && liveCurrentTrack?.isFavorite == true,
+                                            onFavoriteToggle = if (isBluetoothActive) null else liveCurrentTrack?.let { t ->
                                                 { scope.launch { appContainer.trackRepository.setFavorite(t.id, !t.isFavorite) } }
                                             },
                                             onPlayOrderClick = {
-                                                val next = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode).next()
-                                                appContainer.playbackController.setShuffle(next.shuffle)
-                                                appContainer.playbackController.setRepeatMode(next.repeatMode)
+                                                if (!isBluetoothActive) {
+                                                    val next = PlayOrderMode.from(playbackState.shuffleMode, playbackState.repeatMode).next()
+                                                    appContainer.playbackController.setShuffle(next.shuffle)
+                                                    appContainer.playbackController.setRepeatMode(next.repeatMode)
+                                                }
                                             },
-                                            onDeleteClick = currentTrack
+                                            onDeleteClick = if (isBluetoothActive) null else currentTrack
                                                 ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
                                                 ?.let { t -> { pendingDelete = t } },
                                             accentOverride = unifiedAccent
@@ -494,14 +531,22 @@ fun MainNavigationRoot(
                             }
                         }
 
-                        if (selectedTab != NavTab.NOW_PLAYING && playbackState.title.isNotEmpty()) {
+                        if (selectedTab != NavTab.NOW_PLAYING && effectivePlaybackState.title.isNotEmpty()) {
                             MiniPlayer(
-                                playbackState = playbackState,
+                                playbackState = effectivePlaybackState,
                                 positionFlow = positionFlow,
-                                onPrevious = { appContainer.playbackController.skipToPrevious() },
-                                onPlayPause = { appContainer.playbackController.playPause() },
-                                onNext = { appContainer.playbackController.skipToNext() },
-                                onOpen = { selectedTab = NavTab.NOW_PLAYING },
+                                onPrevious = {
+                                    appContainer.playbackSourceCoordinator.dispatchVehicleAction(VehicleAction.PREVIOUS)
+                                },
+                                onPlayPause = {
+                                    appContainer.playbackSourceCoordinator.dispatchVehicleAction(VehicleAction.PLAY_PAUSE)
+                                },
+                                onNext = {
+                                    appContainer.playbackSourceCoordinator.dispatchVehicleAction(VehicleAction.NEXT)
+                                },
+                                onOpen = {
+                                    selectedTab = if (isBluetoothActive) NavTab.BLUETOOTH else NavTab.NOW_PLAYING
+                                },
                                 accentColor = unifiedAccent
                             )
                         }
