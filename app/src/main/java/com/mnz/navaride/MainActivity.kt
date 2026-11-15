@@ -193,9 +193,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        window.decorView.post {
+        window.decorView.postDelayed({
             checkPermissionAndScan()
-        }
+        }, 1500L)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -373,9 +373,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun triggerScan() {
+    fun triggerScan(force: Boolean = false) {
         lifecycleScope.launch(appContainer.dispatchers.io) {
-            appContainer.mediaStoreScanner.scanMediaStore()
+            appContainer.mediaStoreScanner.scanMediaStore(force = force)
         }
     }
 }

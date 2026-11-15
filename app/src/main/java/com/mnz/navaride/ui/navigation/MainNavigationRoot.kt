@@ -437,7 +437,7 @@ fun MainNavigationRoot(
                                                 scanProgress = scanProgress,
                                                 onRescan = {
                                                     scope.launch(appContainer.dispatchers.io) {
-                                                        appContainer.mediaStoreScanner.scanMediaStore()
+                                                        appContainer.mediaStoreScanner.scanMediaStore(force = true)
                                                     }
                                                 }
                                             )

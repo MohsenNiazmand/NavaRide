@@ -28,4 +28,16 @@ class AppSettings(context: Context) {
     var oemBtPackage: String
         get() = prefs.getString("oem_bt_package", "") ?: ""
         set(value) = prefs.edit().putString("oem_bt_package", value.trim()).apply()
+
+    var lastFullScanAt: Long
+        get() = prefs.getLong("last_full_scan_at", 0L)
+        set(value) = prefs.edit().putLong("last_full_scan_at", value).apply()
+
+    var lastScanGeneration: Long
+        get() = prefs.getLong("last_scan_generation", -1L)
+        set(value) = prefs.edit().putLong("last_scan_generation", value).apply()
+
+    var lastIndexerAt: Long
+        get() = prefs.getLong("last_indexer_at", 0L)
+        set(value) = prefs.edit().putLong("last_indexer_at", value).apply()
 }

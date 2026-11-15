@@ -8,6 +8,8 @@ import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
 import android.provider.MediaStore
 import androidx.room.withTransaction
+import com.mnz.navaride.app.AppSettings
+import com.mnz.navaride.core.log.BtLog
 import com.mnz.navaride.data.local.database.NavaRideDatabase
 import com.mnz.navaride.data.local.entity.TrackEntity
 import com.mnz.navaride.domain.model.SourceType
@@ -21,6 +23,40 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+
+/**
+ * Pure evaluation of whether a scan should run based on generation counter, elapsed time, and force flag.
+ */
+fun shouldRunScan(
+    now: Long,
+    lastScanAt: Long,
+    lastGeneration: Long,
+    currentGeneration: Long,
+    force: Boolean,
+    minIntervalMs: Long = 6 * 3600 * 1000L // 6 hours
+): Boolean {
+    if (force) return true
+    if (lastScanAt <= 0L) return true
+    if (currentGeneration >= 0L && lastGeneration >= 0L) {
+        if (currentGeneration != lastGeneration) return true
+        return (now - lastScanAt) >= minIntervalMs
+    }
+    return (now - lastScanAt) >= minIntervalMs
+}
+
+/**
+ * Pure evaluation of whether the heavy storage tree indexer should run.
+ */
+fun shouldRunIndexer(
+    now: Long,
+    lastIndexerAt: Long,
+    force: Boolean,
+    indexerIntervalMs: Long = 24 * 3600 * 1000L // 24 hours
+): Boolean {
+    if (force) return true
+    if (lastIndexerAt <= 0L) return true
+    return (now - lastIndexerAt) >= indexerIntervalMs
+}
 
 class MediaStoreScanner(
     private val context: Context,
@@ -43,21 +79,42 @@ class MediaStoreScanner(
      * Indexes any unindexed audio files, then syncs MediaStore into Room.
      * Returns 0 immediately if a scan is already running.
      */
-    suspend fun scanMediaStore(sourceId: String = "internal_storage"): Int {
+    suspend fun scanMediaStore(sourceId: String = "internal_storage", force: Boolean = false): Int {
+        val appSettings = AppSettings(context)
+        val currentGen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL)
+            } catch (_: Throwable) { -1L }
+        } else -1L
+
+        val now = System.currentTimeMillis()
+        val lastScanAt = appSettings.lastFullScanAt
+        val lastGen = appSettings.lastScanGeneration
+
+        if (!shouldRunScan(now, lastScanAt, lastGen, currentGen, force)) {
+            BtLog.i("Scan skipped: generation unchanged ($currentGen), lastScan ${(now - lastScanAt) / 1000}s ago")
+            return 0
+        }
+
         if (!scanMutex.tryLock()) return 0
         try {
-            // Songs MediaStore already knows appear first. Looking for unindexed files walks the
-            // storage tree, which is slow on weak head units, so it runs afterwards.
             var count = syncFromMediaStore(sourceId, keepScanning = true)
-            _scanProgress.update { it.copy(isScanning = true, isIndexing = true) }
-            val indexed = try {
-                indexer.indexNewFiles()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                0 // Indexing is best effort.
+            appSettings.lastFullScanAt = System.currentTimeMillis()
+            appSettings.lastScanGeneration = currentGen
+
+            val runIndexer = shouldRunIndexer(now, appSettings.lastIndexerAt, force)
+            if (runIndexer) {
+                _scanProgress.update { it.copy(isScanning = true, isIndexing = true) }
+                val indexed = try {
+                    indexer.indexNewFiles()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    0 // Indexing is best effort.
+                }
+                appSettings.lastIndexerAt = System.currentTimeMillis()
+                if (indexed > 0) count = syncFromMediaStore(sourceId, keepScanning = false)
             }
-            if (indexed > 0) count = syncFromMediaStore(sourceId, keepScanning = false)
             _scanProgress.update { it.copy(isScanning = false, isIndexing = false) }
             return count
         } finally {
