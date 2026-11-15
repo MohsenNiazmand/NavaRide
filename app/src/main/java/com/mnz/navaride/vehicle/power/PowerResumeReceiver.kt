@@ -103,9 +103,13 @@ class PowerResumeReceiver(
                 }
 
                 try {
-                    controller.restoreSession()
-                    controller.play()
-                    BtLog.power("Auto-resume triggered playback successfully (action=$action)")
+                    if (!controller.isPlaying) {
+                        controller.restoreSession()
+                        controller.play()
+                        BtLog.power("Auto-resume triggered playback successfully (action=$action)")
+                    } else {
+                        BtLog.power("Auto-resume skipped: local player is already playing (action=$action)")
+                    }
                 } catch (e: Exception) {
                     BtLog.power("Auto-resume playback start failed: ${e.message}")
                 }

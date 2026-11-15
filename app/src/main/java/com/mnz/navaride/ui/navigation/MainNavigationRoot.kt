@@ -219,7 +219,7 @@ fun MainNavigationRoot(
 
     var initialLoadCompleted by rememberSaveable { mutableStateOf(false) }
     val playerHasTrack = isPlayerTrackLoaded(playbackState.currentTrackUri, queue.size)
-    if (playerHasTrack || allTracks.isNotEmpty() || (!scanProgress.isScanning && allTracks.isEmpty())) {
+    if (playerHasTrack || allTracks.isNotEmpty() || appContainer.appSettings.lastFullScanAt > 0L) {
         initialLoadCompleted = true
     }
     val showInitialOverlay = !initialLoadCompleted && shouldShowInitialScanOverlay(

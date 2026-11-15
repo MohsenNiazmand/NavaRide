@@ -70,6 +70,12 @@ class Media3PlaybackController(
     @Volatile
     private var lastUserPlayRequestMs: Long = 0L
 
+    @Volatile
+    private var isRestoring: Boolean = false
+
+    @Volatile
+    private var pendingPlayAfterRestore: Boolean = false
+
     private data class FolderPlaybackContext(
         val allFolderGroups: List<List<Track>>,
         var currentFolderIndex: Int
@@ -163,8 +169,17 @@ class Media3PlaybackController(
                 // over or after a Bluetooth A2DP Sink session without explicit user interaction.
                 lastUserPlayRequestMs = 0L
                 mediaController?.let { ctrl ->
+                    val pos = ctrl.currentPosition.coerceAtLeast(0L)
+                    if (pos > 0L) {
+                        coroutineScope.launch { persistenceManager?.updatePositionCheckpoint(pos) }
+                    }
                     if (ctrl.playWhenReady) ctrl.playWhenReady = false
                     ctrl.pause()
+                }
+            } else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY && !playWhenReady) {
+                val pos = mediaController?.currentPosition?.coerceAtLeast(0L) ?: 0L
+                if (pos > 0L) {
+                    coroutineScope.launch { persistenceManager?.updatePositionCheckpoint(pos) }
                 }
             } else if (playWhenReady) {
                 val userInitiated = (System.currentTimeMillis() - lastUserPlayRequestMs) < 2500L
@@ -314,6 +329,10 @@ class Media3PlaybackController(
     }
 
     override fun restoreSession() {
+        val controller = mediaController
+        if (_queue.value.isNotEmpty() && controller != null && controller.mediaItemCount > 0) {
+            return
+        }
         coroutineScope.launch { tryRestore() }
     }
 
@@ -350,29 +369,38 @@ class Media3PlaybackController(
     private suspend fun tryRestore(): Boolean {
         val pm = persistenceManager ?: return false
         val repo = trackRepository ?: return false
-        val snapshot = pm.loadSnapshot() ?: return false
-        val queueItems = pm.loadQueueItems()
-        if (queueItems.isEmpty()) return false
+        isRestoring = true
+        try {
+            val snapshot = pm.loadSnapshot() ?: return false
+            val queueItems = pm.loadQueueItems()
+            if (queueItems.isEmpty()) return false
 
-        val allTracks = repo.observeAllTracks().firstOrNull() ?: emptyList()
-        val trackMap = allTracks.associateBy { it.contentUri }
+            val allTracks = repo.observeAllTracks().firstOrNull() ?: emptyList()
+            val trackMap = allTracks.associateBy { it.contentUri }
 
-        val restoredQueue = queueItems.mapNotNull { item -> trackMap[item.trackUri] }
-        if (restoredQueue.isEmpty()) return false
+            val restoredQueue = queueItems.mapNotNull { item -> trackMap[item.trackUri] }
+            if (restoredQueue.isEmpty()) return false
 
-        val restoredIndex = snapshot.currentIndex.coerceIn(restoredQueue.indices)
-        val restoredPosition = snapshot.positionMs
+            val restoredIndex = snapshot.currentIndex.coerceIn(restoredQueue.indices)
+            val restoredPosition = snapshot.positionMs
 
-        _queue.value = restoredQueue
-        _currentIndex.value = restoredIndex
+            _queue.value = restoredQueue
+            _currentIndex.value = restoredIndex
 
-        val controller = mediaController ?: return false
-        val mediaItems = restoredQueue.map { it.toMediaItem() }
+            val controller = mediaController ?: return false
+            val mediaItems = restoredQueue.map { it.toMediaItem() }
 
-        controller.playWhenReady = false
-        controller.setMediaItems(mediaItems, restoredIndex, restoredPosition)
-        controller.prepare()
-        return true
+            controller.playWhenReady = false
+            controller.setMediaItems(mediaItems, restoredIndex, restoredPosition)
+            controller.prepare()
+            if (pendingPlayAfterRestore) {
+                pendingPlayAfterRestore = false
+                startPlaybackAsUser(controller)
+            }
+            return true
+        } finally {
+            isRestoring = false
+        }
     }
 
     /**
@@ -409,12 +437,18 @@ class Media3PlaybackController(
     }
 
     override fun play() {
-        val controller = mediaController ?: return
+        val controller = mediaController
+        if (controller == null || isRestoring) {
+            pendingPlayAfterRestore = true
+            saveSnapshot(wasPlayingIntent = true)
+            return
+        }
         startPlaybackAsUser(controller)
         saveSnapshot(wasPlayingIntent = true)
     }
 
     override fun pause() {
+        pendingPlayAfterRestore = false
         mediaController?.pause()
         saveSnapshot(wasPlayingIntent = false)
     }

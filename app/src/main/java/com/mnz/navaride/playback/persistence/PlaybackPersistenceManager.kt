@@ -19,7 +19,12 @@ class PlaybackPersistenceManager(
     ) = withContext(Dispatchers.IO) {
         val existing = if (wasPlayingIntent == null) snapshotDao.getSnapshot() else null
         val intent = wasPlayingIntent ?: existing?.wasPlayingIntent ?: false
-        val intentTime = if (wasPlayingIntent != null) System.currentTimeMillis() else (existing?.intentUpdatedAt ?: System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val intentTime = if (wasPlayingIntent != null || (intent && state.isPlaying)) {
+            now
+        } else {
+            existing?.intentUpdatedAt ?: now
+        }
 
         val entity = PlaybackSnapshotEntity(
             currentTrackUri = state.currentTrackUri ?: queue.getOrNull(currentIndex)?.contentUri,

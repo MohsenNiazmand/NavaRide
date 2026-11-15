@@ -32,7 +32,16 @@ class PowerResumeReceiverTest {
             this.currentSnapshot = snapshot
             return 1L
         }
-        override fun updatePosition(positionMs: Long, timestamp: Long): Int = 1
+        override fun updatePosition(positionMs: Long, timestamp: Long): Int {
+            currentSnapshot = currentSnapshot?.let { snap ->
+                snap.copy(
+                    positionMs = positionMs,
+                    updatedAt = timestamp,
+                    intentUpdatedAt = if (snap.wasPlayingIntent) timestamp else snap.intentUpdatedAt
+                )
+            }
+            return 1
+        }
         override fun updatePlaybackIntent(intent: Boolean, timestamp: Long): Int {
             currentSnapshot = currentSnapshot?.copy(wasPlayingIntent = intent, intentUpdatedAt = timestamp)
             return 1
@@ -193,5 +202,30 @@ class PowerResumeReceiverTest {
 
         assertEquals(0, controller.restoreCalls)
         assertEquals(0, controller.playCalls)
+    }
+
+    @Test
+    fun `checkpoint updates keep intentUpdatedAt fresh during long drive before short power off`() = runTest {
+        val testDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val testScope = TestScope(testDispatcher)
+        val receiver = PowerResumeReceiver(delayMs = 0L, scope = testScope)
+
+        val coordinator = FakePlaybackSourceCoordinator(initialSource = ActiveAudioSource.NONE)
+        val controller = FakePlaybackController()
+        // User pressed play 45 minutes ago, but position checkpoint ran right before shutdown
+        val dao = FakePlaybackSnapshotDao(createSnapshot(wasPlayingIntent = true, ageMinutesAgo = 45))
+        val persistence = PlaybackPersistenceManager(dao)
+        persistence.updatePositionCheckpoint(60_000L)
+
+        receiver.executeResumeEvaluation(
+            action = "android.intent.action.ACTION_POWER_CONNECTED",
+            coordinator = coordinator,
+            persistence = persistence,
+            controller = controller,
+            maxDurationMinutes = 30
+        )?.join()
+
+        assertEquals(1, controller.restoreCalls)
+        assertEquals(1, controller.playCalls)
     }
 }

@@ -17,7 +17,7 @@ interface PlaybackSnapshotDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun saveSnapshot(snapshot: PlaybackSnapshotEntity): Long
 
-    @Query("UPDATE playback_snapshot SET positionMs = :positionMs, updatedAt = :timestamp WHERE id = 1")
+    @Query("UPDATE playback_snapshot SET positionMs = :positionMs, updatedAt = :timestamp, intentUpdatedAt = CASE WHEN wasPlayingIntent = 1 THEN :timestamp ELSE intentUpdatedAt END WHERE id = 1")
     fun updatePosition(positionMs: Long, timestamp: Long): Int
 
     @Query("UPDATE playback_snapshot SET wasPlayingIntent = :intent, intentUpdatedAt = :timestamp WHERE id = 1")

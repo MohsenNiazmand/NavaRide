@@ -113,7 +113,15 @@ class MediaStoreScanner(
                     0 // Indexing is best effort.
                 }
                 appSettings.lastIndexerAt = System.currentTimeMillis()
-                if (indexed > 0) count = syncFromMediaStore(sourceId, keepScanning = false)
+                if (indexed > 0) {
+                    count = syncFromMediaStore(sourceId, keepScanning = false)
+                    appSettings.lastFullScanAt = System.currentTimeMillis()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        appSettings.lastScanGeneration = try {
+                            MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL)
+                        } catch (_: Throwable) { currentGen }
+                    }
+                }
             }
             _scanProgress.update { it.copy(isScanning = false, isIndexing = false) }
             return count
