@@ -20,4 +20,8 @@ class AppSettings(context: Context) {
     var isLeftHandDrive: Boolean
         get() = prefs.getBoolean("is_left_hand_drive", true)
         set(value) = prefs.edit().putBoolean("is_left_hand_drive", value).apply()
+
+    var continuousFolderPlayback: Boolean
+        get() = prefs.getBoolean("continuous_folder_playback", true)
+        set(value) = prefs.edit().putBoolean("continuous_folder_playback", value).apply()
 }

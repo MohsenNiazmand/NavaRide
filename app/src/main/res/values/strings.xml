@@ -221,6 +221,9 @@
     <string name="play_order_shuffle">Shuffle</string>
     <string name="play_order_repeat_one">Repeat one track</string>
     <string name="action_play_all">Play all</string>
+    <string name="action_shuffle_all">Shuffle all tracks</string>
+    <string name="continuous_folder_playback_title">Continuous folder playback</string>
+    <string name="continuous_folder_playback_desc">Automatically play the next folder when the current folder ends</string>
     <string name="action_back">Back</string>
     <plurals name="library_track_count">
         <item quantity="one">%d track</item>

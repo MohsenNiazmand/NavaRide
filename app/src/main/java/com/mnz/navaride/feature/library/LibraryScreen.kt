@@ -23,10 +23,17 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.LaunchedEffect
@@ -94,6 +101,8 @@ fun LibraryScreen(
     onOpenSettings: () -> Unit = {},
     scanProgress: ScanProgress = ScanProgress(),
     onRescan: () -> Unit = {},
+    onFolderTrackClick: ((allFolderGroups: List<List<Track>>, currentFolderIndex: Int, trackIndexInFolder: Int) -> Unit)? = null,
+    onShuffleAll: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
 
@@ -139,6 +148,20 @@ fun LibraryScreen(
     } else emptyList()
 
     BackHandler(enabled = openedGroup != null) { onOpenedGroupChange(null) }
+
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    // Explicitly prevent auto-focusing on the search field and auto-showing soft keyboard on enter
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+    }
+
+    LaunchedEffect(selectedTabIndex, openedGroupKey) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+    }
 
     Column(
         modifier = modifier
@@ -265,15 +288,42 @@ fun LibraryScreen(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchChange("") }) {
+                        IconButton(onClick = {
+                            onSearchChange("")
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                        }) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_search))
                         }
                     }
                 },
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Search
+                ),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    }
+                ),
                 textStyle = MaterialTheme.typography.bodyLarge,
                 singleLine = true,
                 shape = RoundedCornerShape(30.dp)
             )
+            if (onShuffleAll != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = onShuffleAll,
+                    modifier = Modifier.size(56.dp),
+                    enabled = tracks.isNotEmpty()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = stringResource(R.string.action_shuffle_all),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(
                 onClick = onRescan,
@@ -303,6 +353,8 @@ fun LibraryScreen(
                             else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
                         )
                         .clickable {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
                             onTabSelected(index)
                             onOpenedGroupChange(null)
                         }
@@ -345,7 +397,18 @@ fun LibraryScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Button(
-                    onClick = { onTrackClick(openedGroup.tracks, 0) },
+                    onClick = {
+                        if (selectedTabIndex == 3 && onFolderTrackClick != null) {
+                            val folderIdx = folderGroups.indexOfFirst { it.key == openedGroup.key }
+                            if (folderIdx >= 0) {
+                                onFolderTrackClick(folderGroups.map { it.tracks }, folderIdx, 0)
+                            } else {
+                                onTrackClick(openedGroup.tracks, 0)
+                            }
+                        } else {
+                            onTrackClick(openedGroup.tracks, 0)
+                        }
+                    },
                     enabled = openedGroup.tracks.isNotEmpty()
                 ) {
                     Text(stringResource(R.string.action_play_all))
@@ -355,6 +418,12 @@ fun LibraryScreen(
         }
 
         val listState = rememberLazyListState()
+        LaunchedEffect(listState.isScrollInProgress) {
+            if (listState.isScrollInProgress) {
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            }
+        }
         val rows = filteredTracks
         // On entering the screen or switching tab/group, jump straight to the playing track
         // (or the list start). Afterwards, follow the track only when it changes and is off-screen.
@@ -398,7 +467,18 @@ fun LibraryScreen(
                     ) { index, track ->
                         TrackListItem(
                             track = track,
-                            onClick = { onTrackClick(rows, index) },
+                            onClick = {
+                                if (selectedTabIndex == 3 && openedGroup != null && onFolderTrackClick != null) {
+                                    val folderIdx = folderGroups.indexOfFirst { it.key == openedGroup.key }
+                                    if (folderIdx >= 0) {
+                                        onFolderTrackClick(folderGroups.map { it.tracks }, folderIdx, index)
+                                    } else {
+                                        onTrackClick(rows, index)
+                                    }
+                                } else {
+                                    onTrackClick(rows, index)
+                                }
+                            },
                             isCurrent = track.contentUri == currentTrackUri,
                             isPlaying = isPlaying,
                             loadArtwork = !listState.isScrollInProgress,

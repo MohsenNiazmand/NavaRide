@@ -19,12 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mnz.navaride.R
+import com.mnz.navaride.app.AppSettings
 
 @Composable
 fun AdvancedPlaybackScreen() {
+    val context = LocalContext.current
+    val appSettings = remember { AppSettings(context) }
+    var continuousFolderPlayback by remember { mutableStateOf(appSettings.continuousFolderPlayback) }
     var crossfadeEnabled by remember { mutableStateOf(false) }
     var crossfadeDuration by remember { mutableFloatStateOf(2f) }
 
@@ -40,6 +45,31 @@ fun AdvancedPlaybackScreen() {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 16.dp)
         )
+
+        // Continuous folder playback toggle
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.continuous_folder_playback_title),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(R.string.continuous_folder_playback_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = continuousFolderPlayback,
+                onCheckedChange = {
+                    continuousFolderPlayback = it
+                    appSettings.continuousFolderPlayback = it
+                }
+            )
+        }
 
         // Crossfade toggle
         Row(

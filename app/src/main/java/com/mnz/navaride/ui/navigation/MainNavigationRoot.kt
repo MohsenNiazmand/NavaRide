@@ -252,6 +252,8 @@ fun MainNavigationRoot(
     }
 
     val realDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val navFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val navKeyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
 
     val navigationRailContent = @Composable {
         NavigationRail(
@@ -284,6 +286,8 @@ fun MainNavigationRoot(
                         indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                     ),
                     onClick = {
+                        navFocusManager.clearFocus()
+                        navKeyboardController?.hide()
                         selectedTab = tab
                         if (tab == NavTab.SETTINGS) {
                             settingsSubScreen = SettingsSubScreen.MAIN
@@ -365,6 +369,16 @@ fun MainNavigationRoot(
                                                 currentTrackUri = playbackState.currentTrackUri,
                                                 isPlaying = playbackState.isPlaying,
                                                 onTrackClick = { list, index -> appContainer.playbackController.playTracks(list, index) },
+                                                onFolderTrackClick = { folderGroups, currentFolderIdx, trackIdx ->
+                                                    appContainer.playbackController.playFolder(folderGroups, currentFolderIdx, trackIdx)
+                                                },
+                                                onShuffleAll = {
+                                                    if (allTracks.isNotEmpty()) {
+                                                        appContainer.playbackController.setShuffle(true)
+                                                        val randomIndex = allTracks.indices.random()
+                                                        appContainer.playbackController.playTracks(allTracks, randomIndex)
+                                                    }
+                                                },
                                                 onFavoriteToggle = { track ->
                                                     scope.launch {
                                                         appContainer.trackRepository.setFavorite(track.id, !track.isFavorite)

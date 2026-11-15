@@ -2,6 +2,7 @@ package com.mnz.navaride.playback.controller
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -9,6 +10,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import com.mnz.navaride.app.AppSettings
 import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.playback.PlaybackState
@@ -56,6 +58,13 @@ class Media3PlaybackController(
     private var playCountIncrementedForCurrentTrack = false
     private var consecutiveErrorCount = 0
 
+    private data class FolderPlaybackContext(
+        val allFolderGroups: List<List<Track>>,
+        var currentFolderIndex: Int
+    )
+
+    private var folderContext: FolderPlaybackContext? = null
+
     /**
      * "Off" is not a selectable play order: normal and shuffle loop the whole list, so playback
      * wraps from the last track back to the first instead of stopping.
@@ -78,6 +87,14 @@ class Media3PlaybackController(
             _currentIndex.update { controller.currentMediaItemIndex }
             playCountIncrementedForCurrentTrack = false
             saveSnapshot()
+
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT && controller.repeatMode != Player.REPEAT_MODE_ONE) {
+                val fContext = folderContext
+                val isContinuous = AppSettings(this@Media3PlaybackController.context).continuousFolderPlayback
+                if (fContext != null && isContinuous && fContext.allFolderGroups.size > 1) {
+                    advanceToNextFolder()
+                }
+            }
         }
 
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -94,6 +111,12 @@ class Media3PlaybackController(
         override fun onPlaybackStateChanged(playbackStateInt: Int) {
             if (playbackStateInt == Player.STATE_READY) {
                 consecutiveErrorCount = 0
+            } else if (playbackStateInt == Player.STATE_ENDED) {
+                val fContext = folderContext
+                val isContinuous = AppSettings(this@Media3PlaybackController.context).continuousFolderPlayback
+                if (fContext != null && isContinuous && fContext.allFolderGroups.size > 1) {
+                    advanceToNextFolder()
+                }
             }
         }
     }
@@ -317,13 +340,84 @@ class Media3PlaybackController(
     }
 
     override fun skipToNext() {
+        val fContext = folderContext
+        val controller = mediaController
+        val isContinuous = AppSettings(context).continuousFolderPlayback
+        if (fContext != null && isContinuous && fContext.allFolderGroups.size > 1 && controller != null) {
+            val timeline = controller.currentTimeline
+            val isLastInOrder = if (!timeline.isEmpty) {
+                val nextIdx = timeline.getNextWindowIndex(
+                    controller.currentMediaItemIndex,
+                    Player.REPEAT_MODE_OFF,
+                    controller.shuffleModeEnabled
+                )
+                nextIdx == C.INDEX_UNSET
+            } else {
+                controller.currentMediaItemIndex >= _queue.value.size - 1
+            }
+            if (isLastInOrder) {
+                advanceToNextFolder()
+                return
+            }
+        }
         mediaController?.seekToNextMediaItem()
         saveSnapshot()
     }
 
     override fun skipToPrevious() {
+        val fContext = folderContext
+        val controller = mediaController
+        val isContinuous = AppSettings(context).continuousFolderPlayback
+        if (fContext != null && isContinuous && fContext.allFolderGroups.size > 1 && controller != null) {
+            val timeline = controller.currentTimeline
+            val isFirstInOrder = if (!timeline.isEmpty) {
+                val prevIdx = timeline.getPreviousWindowIndex(
+                    controller.currentMediaItemIndex,
+                    Player.REPEAT_MODE_OFF,
+                    controller.shuffleModeEnabled
+                )
+                prevIdx == C.INDEX_UNSET
+            } else {
+                controller.currentMediaItemIndex == 0
+            }
+            if (isFirstInOrder && controller.currentPosition < 3000L) {
+                advanceToPreviousFolder()
+                return
+            }
+        }
         mediaController?.seekToPreviousMediaItem()
         saveSnapshot()
+    }
+
+    private fun advanceToNextFolder() {
+        val fContext = folderContext ?: return
+        var nextIdx = (fContext.currentFolderIndex + 1) % fContext.allFolderGroups.size
+        var attempts = 0
+        while (fContext.allFolderGroups[nextIdx].isEmpty() && attempts < fContext.allFolderGroups.size) {
+            nextIdx = (nextIdx + 1) % fContext.allFolderGroups.size
+            attempts++
+        }
+        val nextTracks = fContext.allFolderGroups[nextIdx]
+        if (nextTracks.isEmpty()) return
+        fContext.currentFolderIndex = nextIdx
+
+        playTracksInternal(nextTracks, 0, resetFolderContext = false)
+    }
+
+    private fun advanceToPreviousFolder() {
+        val fContext = folderContext ?: return
+        var prevIdx = if (fContext.currentFolderIndex > 0) fContext.currentFolderIndex - 1 else fContext.allFolderGroups.size - 1
+        var attempts = 0
+        while (fContext.allFolderGroups[prevIdx].isEmpty() && attempts < fContext.allFolderGroups.size) {
+            prevIdx = if (prevIdx > 0) prevIdx - 1 else fContext.allFolderGroups.size - 1
+            attempts++
+        }
+        val prevTracks = fContext.allFolderGroups[prevIdx]
+        if (prevTracks.isEmpty()) return
+        fContext.currentFolderIndex = prevIdx
+
+        val lastIndex = (prevTracks.size - 1).coerceAtLeast(0)
+        playTracksInternal(prevTracks, lastIndex, resetFolderContext = false)
     }
 
     override fun playTrack(track: Track) {
@@ -331,6 +425,24 @@ class Media3PlaybackController(
     }
 
     override fun playTracks(tracks: List<Track>, startIndex: Int) {
+        playTracksInternal(tracks, startIndex, resetFolderContext = true)
+    }
+
+    override fun playFolder(
+        allFolderGroups: List<List<Track>>,
+        currentFolderIndex: Int,
+        trackIndexInFolder: Int
+    ) {
+        if (allFolderGroups.isEmpty() || currentFolderIndex !in allFolderGroups.indices) return
+        folderContext = FolderPlaybackContext(allFolderGroups, currentFolderIndex)
+        val folderTracks = allFolderGroups[currentFolderIndex]
+        playTracksInternal(folderTracks, trackIndexInFolder, resetFolderContext = false)
+    }
+
+    private fun playTracksInternal(tracks: List<Track>, startIndex: Int, resetFolderContext: Boolean) {
+        if (resetFolderContext) {
+            folderContext = null
+        }
         val controller = mediaController ?: return
         if (isSameQueue(_queue.value.map { it.contentUri }, tracks) &&
             controller.mediaItemCount == tracks.size

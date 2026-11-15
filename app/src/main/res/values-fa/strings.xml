@@ -206,6 +206,9 @@
     <string name="play_order_shuffle">پخش تصادفی</string>
     <string name="play_order_repeat_one">تکرار یک آهنگ</string>
     <string name="action_play_all">پخش همه</string>
+    <string name="action_shuffle_all">پخش تصادفی همه آهنگ‌ها</string>
+    <string name="continuous_folder_playback_title">پخش پیوسته پوشه‌ها</string>
+    <string name="continuous_folder_playback_desc">انتقال خودکار به پوشه بعدی پس از پایان آهنگ‌های یک پوشه</string>
     <string name="action_back">بازگشت</string>
     <plurals name="library_track_count">
         <item quantity="one">%d آهنگ</item>
