@@ -87,7 +87,9 @@ fun BluetoothScreen(
         onPauseLocalPlayback()
         adapter.activateBluetoothAudio()
     },
-    onOpenAppSettings: () -> Unit = {}
+    onOpenAppSettings: () -> Unit = {},
+    oemPackage: String = "",
+    onOemPackageSave: ((String) -> Unit)? = null
 ) {
     val status by adapter.status.collectAsState(initial = null)
     val context = LocalContext.current
@@ -402,6 +404,26 @@ fun BluetoothScreen(
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    }
+                    if (onOemPackageSave != null) {
+                        var pkgText by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(oemPackage) }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            androidx.compose.material3.OutlinedTextField(
+                                value = pkgText,
+                                onValueChange = { pkgText = it },
+                                singleLine = true,
+                                label = { Text(stringResource(R.string.source_switch_oem_custom_pkg_label)) },
+                                placeholder = { Text(stringResource(R.string.source_switch_oem_custom_pkg_hint)) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedButton(onClick = { onOemPackageSave(pkgText) }) {
+                                Text(stringResource(R.string.source_switch_oem_apply))
+                            }
                         }
                     }
                     if (current.hasOemBluetoothApp) {

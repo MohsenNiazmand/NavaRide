@@ -470,7 +470,12 @@ fun MainNavigationRoot(
                                                 onActivateBluetoothAudio = {
                                                     appContainer.playbackSourceCoordinator.onUserRequestsBluetoothPlayback()
                                                 },
-                                                onOpenAppSettings = onOpenSettings
+                                                onOpenAppSettings = onOpenSettings,
+                                                oemPackage = appContainer.appSettings.oemBtPackage,
+                                                onOemPackageSave = {
+                                                    appContainer.appSettings.oemBtPackage = it
+                                                    appContainer.bluetoothAudioAdapter.refreshState()
+                                                }
                                             )
                                         }
                                     }
