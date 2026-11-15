@@ -40,4 +40,8 @@ class AppSettings(context: Context) {
     var lastIndexerAt: Long
         get() = prefs.getLong("last_indexer_at", 0L)
         set(value) = prefs.edit().putLong("last_indexer_at", value).apply()
+
+    var customPowerActions: Set<String>
+        get() = prefs.getStringSet("custom_power_actions", emptySet()) ?: emptySet()
+        set(value) = prefs.edit().putStringSet("custom_power_actions", value).apply()
 }

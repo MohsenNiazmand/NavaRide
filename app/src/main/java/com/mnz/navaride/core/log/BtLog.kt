@@ -96,6 +96,7 @@ class AppLogBuffer(
 object BtLog {
     private const val TAG = "NavaBT"
     private const val AUDIO_TAG = "NavaAudio"
+    private const val POWER_TAG = "NavaPower"
 
     val buffer = AppLogBuffer(maxEntries = 500)
 
@@ -126,5 +127,10 @@ object BtLog {
     fun audio(message: String) {
         runCatching { Log.i(AUDIO_TAG, message) }
         buffer.append(AUDIO_TAG, "I", message)
+    }
+
+    fun power(message: String) {
+        runCatching { Log.i(POWER_TAG, message) }
+        buffer.append(POWER_TAG, "I", message)
     }
 }
