@@ -426,7 +426,13 @@ fun MainNavigationRoot(
                                                 onMakeDiscoverable = onMakeBluetoothDiscoverable,
                                                 onStartScan = onStartBluetoothScan,
                                                 onStopScan = { appContainer.bluetoothAudioAdapter.stopScan() },
-                                                onPauseLocalPlayback = { appContainer.playbackController.pause() },
+                                                onPauseLocalPlayback = { appContainer.playbackController.pauseForSourceSwitch() },
+                                                onToggleBluetoothPlayback = {
+                                                    appContainer.playbackSourceCoordinator.onUserTogglesBluetoothPlayback()
+                                                },
+                                                onActivateBluetoothAudio = {
+                                                    appContainer.playbackSourceCoordinator.onUserRequestsBluetoothPlayback()
+                                                },
                                                 onOpenAppSettings = onOpenSettings
                                             )
                                         }

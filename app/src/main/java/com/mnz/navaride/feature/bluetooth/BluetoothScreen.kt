@@ -78,6 +78,14 @@ fun BluetoothScreen(
     onStartScan: () -> Unit = { adapter.startScan() },
     onStopScan: () -> Unit = { adapter.stopScan() },
     onPauseLocalPlayback: () -> Unit = {},
+    onToggleBluetoothPlayback: () -> Unit = {
+        onPauseLocalPlayback()
+        adapter.playPauseRemote()
+    },
+    onActivateBluetoothAudio: () -> Unit = {
+        onPauseLocalPlayback()
+        adapter.activateBluetoothAudio()
+    },
     onOpenAppSettings: () -> Unit = {}
 ) {
     val status by adapter.status.collectAsState(initial = null)
@@ -262,10 +270,7 @@ fun BluetoothScreen(
                                     )
                                 }
                                 FilledIconButton(
-                                    onClick = {
-                                        onPauseLocalPlayback()
-                                        adapter.playPauseRemote()
-                                    },
+                                    onClick = onToggleBluetoothPlayback,
                                     modifier = Modifier.size(68.dp),
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = MaterialTheme.colorScheme.primary
@@ -296,10 +301,7 @@ fun BluetoothScreen(
                             }
 
                             FilledTonalButton(
-                                onClick = {
-                                    onPauseLocalPlayback()
-                                    adapter.activateBluetoothAudio()
-                                },
+                                onClick = onActivateBluetoothAudio,
                                 modifier = Modifier.height(48.dp)
                             ) {
                                 Icon(Icons.Default.BluetoothAudio, contentDescription = null, modifier = Modifier.size(20.dp))

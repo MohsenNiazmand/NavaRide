@@ -3,10 +3,17 @@ package com.mnz.navaride.domain.playback
 import com.mnz.navaride.domain.model.Track
 import kotlinx.coroutines.flow.StateFlow
 
-interface PlaybackController {
+interface PlaybackController : LocalPlaybackGate {
     val playbackState: StateFlow<PlaybackState>
     val queue: StateFlow<List<Track>>
     val currentIndex: StateFlow<Int>
+
+    override val isPlaying: Boolean
+        get() = playbackState.value.isPlaying
+
+    override fun pauseForSourceSwitch() = pause()
+
+    fun bindSourceCoordinator(coordinator: PlaybackSourceCoordinator) {}
 
     fun play()
     fun pause()

@@ -7,6 +7,7 @@ import com.mnz.navaride.data.local.database.NavaRideDatabase
 import com.mnz.navaride.data.repository.RoomPlaylistRepository
 import com.mnz.navaride.data.repository.RoomTrackRepository
 import com.mnz.navaride.domain.playback.PlaybackController
+import com.mnz.navaride.domain.playback.PlaybackSourceCoordinator
 import com.mnz.navaride.domain.repository.MediaSourceRepository
 import com.mnz.navaride.domain.repository.PlaylistRepository
 import com.mnz.navaride.domain.repository.TrackRepository
@@ -23,6 +24,7 @@ import com.mnz.navaride.media.deletion.TrackDeletionManager
 import com.mnz.navaride.media.scanner.MediaStoreScanner
 import com.mnz.navaride.media.source.StorageMediaSourceManager
 import com.mnz.navaride.playback.controller.Media3PlaybackController
+import com.mnz.navaride.playback.coordinator.DefaultPlaybackSourceCoordinator
 import com.mnz.navaride.playback.persistence.PlaybackPersistenceManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -55,7 +57,7 @@ class AppContainer(private val context: Context) {
         MediaStoreScanner(context, database)
     }
 
-    val playbackController: PlaybackController by lazy {
+    private val rawPlaybackController: PlaybackController by lazy {
         Media3PlaybackController(
             context = context,
             coroutineScope = appScope,
@@ -64,6 +66,26 @@ class AppContainer(private val context: Context) {
             autoResume = { startupPreferences.autoResume }
         )
     }
+
+    private val rawBluetoothAudioAdapter: BluetoothAudioSourceAdapter by lazy {
+        SystemBluetoothAudioAdapter(context)
+    }
+
+    val playbackSourceCoordinator: PlaybackSourceCoordinator by lazy {
+        DefaultPlaybackSourceCoordinator(
+            localGate = rawPlaybackController,
+            bluetoothGate = rawBluetoothAudioAdapter
+        ).also { coordinator ->
+            rawPlaybackController.bindSourceCoordinator(coordinator)
+            rawBluetoothAudioAdapter.bindSourceCoordinator(coordinator)
+        }
+    }
+
+    val playbackController: PlaybackController
+        get() {
+            playbackSourceCoordinator // ensure coordinator is bound
+            return rawPlaybackController
+        }
 
     val mediaSourceRepository: MediaSourceRepository by lazy {
         StorageMediaSourceManager(context)
@@ -77,9 +99,11 @@ class AppContainer(private val context: Context) {
         TrackDeletionManager(context, trackRepository)
     }
 
-    val bluetoothAudioAdapter: BluetoothAudioSourceAdapter by lazy {
-        SystemBluetoothAudioAdapter(context)
-    }
+    val bluetoothAudioAdapter: BluetoothAudioSourceAdapter
+        get() {
+            playbackSourceCoordinator // ensure coordinator is bound
+            return rawBluetoothAudioAdapter
+        }
 
     val vehicleInputAdapter: VehicleInputAdapter by lazy {
         DefaultVehicleInputAdapter(context)

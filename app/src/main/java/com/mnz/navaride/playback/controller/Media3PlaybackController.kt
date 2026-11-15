@@ -14,6 +14,7 @@ import com.mnz.navaride.app.AppSettings
 import com.mnz.navaride.core.log.BtLog
 import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.domain.playback.PlaybackController
+import com.mnz.navaride.domain.playback.PlaybackSourceCoordinator
 import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
 import com.mnz.navaride.domain.repository.TrackRepository
@@ -59,12 +60,36 @@ class Media3PlaybackController(
     private var playCountIncrementedForCurrentTrack = false
     private var consecutiveErrorCount = 0
 
+    @Volatile
+    private var sourceCoordinator: PlaybackSourceCoordinator? = null
+
+    @Volatile
+    private var lastUserPlayRequestMs: Long = 0L
+
     private data class FolderPlaybackContext(
         val allFolderGroups: List<List<Track>>,
         var currentFolderIndex: Int
     )
 
     private var folderContext: FolderPlaybackContext? = null
+
+    override fun bindSourceCoordinator(coordinator: PlaybackSourceCoordinator) {
+        this.sourceCoordinator = coordinator
+    }
+
+    private fun startPlaybackAsUser(controller: MediaController) {
+        lastUserPlayRequestMs = System.currentTimeMillis()
+        sourceCoordinator?.onUserRequestsLocalPlayback()
+        controller.play()
+    }
+
+    override fun pauseForSourceSwitch() {
+        val controller = mediaController ?: return
+        controller.playWhenReady = false
+        controller.pause()
+        updateStateFromPlayer(controller)
+        saveSnapshot()
+    }
 
     /**
      * "Off" is not a selectable play order: normal and shuffle loop the whole list, so playback
@@ -81,6 +106,11 @@ class Media3PlaybackController(
 
         override fun onEvents(player: Player, events: Player.Events) {
             updateStateFromPlayer(player)
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            val userInitiated = (System.currentTimeMillis() - lastUserPlayRequestMs) < 2500L
+            sourceCoordinator?.onLocalPlayingChanged(isPlaying, userInitiated = userInitiated)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -321,7 +351,8 @@ class Media3PlaybackController(
     }
 
     override fun play() {
-        mediaController?.play()
+        val controller = mediaController ?: return
+        startPlaybackAsUser(controller)
         saveSnapshot()
     }
 
@@ -332,7 +363,11 @@ class Media3PlaybackController(
 
     override fun playPause() {
         val controller = mediaController ?: return
-        if (controller.isPlaying) controller.pause() else controller.play()
+        if (controller.isPlaying) {
+            controller.pause()
+        } else {
+            startPlaybackAsUser(controller)
+        }
         saveSnapshot()
     }
 
@@ -459,14 +494,18 @@ class Media3PlaybackController(
         if (resetFolderContext) {
             folderContext = null
         }
-        val controller = mediaController ?: return
+        val controller = mediaController
+        if (controller == null) {
+            sourceCoordinator?.onUserRequestsLocalPlayback()
+            return
+        }
         if (isSameQueue(_queue.value.map { it.contentUri }, tracks) &&
             controller.mediaItemCount == tracks.size
         ) {
             _currentIndex.value = startIndex
             controller.seekToDefaultPosition(startIndex)
             controller.prepare()
-            controller.play()
+            startPlaybackAsUser(controller)
             saveSnapshot()
             return
         }
@@ -476,7 +515,7 @@ class Media3PlaybackController(
 
         controller.setMediaItems(mediaItems, startIndex, 0L)
         controller.prepare()
-        controller.play()
+        startPlaybackAsUser(controller)
         saveSnapshot()
     }
 
