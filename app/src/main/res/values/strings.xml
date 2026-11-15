@@ -290,4 +290,11 @@
     <string name="bluetooth_diag_summary">A2DP Sink: %1$s • Stream: %2$s • AVRCP: %3$s</string>
     <string name="bluetooth_diag_Streaming">Active</string>
     <string name="bluetooth_diag_Idle">Idle</string>
+    <string name="bluetooth_error_no_stream">No Bluetooth audio stream detected. Start playback on your phone or open the Car Bluetooth App to switch audio routing.</string>
+    <string name="bluetooth_connect_from_phone_hint">This head unit restricts third-party audio profile connections. Please tap the car name in your phone\'s Bluetooth settings or open the Car Bluetooth App.</string>
+    <string name="bluetooth_playing_from">Playing from Bluetooth: %s</string>
+    <string name="source_switch_oem_required">This head unit routes Bluetooth audio through its manufacturer Bluetooth app.</string>
+    <string name="source_switch_oem_custom_pkg_label">OEM Bluetooth App Package (Optional)</string>
+    <string name="source_switch_oem_custom_pkg_hint">e.g. com.syu.bt or com.ts.bt</string>
+    <string name="source_switch_oem_apply">Save Package</string>
 </resources>

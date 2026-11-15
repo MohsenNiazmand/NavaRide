@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.mnz.navaride.R
 import com.mnz.navaride.media.bluetooth.BluetoothAudioSourceAdapter
 import com.mnz.navaride.media.bluetooth.BluetoothDeviceItem
+import com.mnz.navaride.media.bluetooth.BluetoothPlayError
 import com.mnz.navaride.media.bluetooth.BluetoothStatus
 import com.mnz.navaride.media.bluetooth.BluetoothSupportState
 import com.mnz.navaride.ui.theme.NavaSuccess
@@ -329,6 +330,26 @@ fun BluetoothScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+
+                            when (current.errorHint) {
+                                BluetoothPlayError.NO_STREAM -> {
+                                    Text(
+                                        text = stringResource(R.string.bluetooth_error_no_stream),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = NavaWarning,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                BluetoothPlayError.PRIVILEGED_CONNECT_REJECTED -> {
+                                    Text(
+                                        text = stringResource(R.string.bluetooth_connect_from_phone_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = NavaWarning,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                null -> Unit
+                            }
                         }
                     }
 

@@ -33,6 +33,9 @@ import com.mnz.navaride.domain.playback.BluetoothRemoteGate
 import com.mnz.navaride.domain.playback.PlaybackSourceCoordinator
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,7 +86,8 @@ fun computeBluetoothStatus(
     a2dpSinkStreaming: Boolean = false,
     avrcpConnected: Boolean = false,
     hfpClientConnected: Boolean = false,
-    lastCommandResult: String? = null
+    lastCommandResult: String? = null,
+    errorHint: BluetoothPlayError? = null
 ): BluetoothStatus {
     val effectiveConnectedNames = if (connectedNames.isNotEmpty()) {
         connectedNames
@@ -131,7 +135,8 @@ fun computeBluetoothStatus(
             a2dpSinkStreaming = a2dpSinkStreaming,
             avrcpConnected = avrcpConnected,
             hfpClientConnected = hfpClientConnected,
-            lastCommandResult = lastCommandResult
+            lastCommandResult = lastCommandResult,
+            errorHint = errorHint
         )
         else -> BluetoothStatus(
             supportState = BluetoothSupportState.READY,
@@ -150,7 +155,8 @@ fun computeBluetoothStatus(
             a2dpSinkStreaming = a2dpSinkStreaming,
             avrcpConnected = avrcpConnected,
             hfpClientConnected = hfpClientConnected,
-            lastCommandResult = lastCommandResult
+            lastCommandResult = lastCommandResult,
+            errorHint = errorHint
         )
     }
 }
@@ -197,6 +203,7 @@ class SystemBluetoothAudioAdapter(
         (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val adapterScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /** Devices currently reported connected by system broadcasts or profile proxies, keyed by MAC address. */
     private val connectedByAddress = ConcurrentHashMap<String, String>()
@@ -218,6 +225,9 @@ class SystemBluetoothAudioAdapter(
     private var lastCommandResult: String? = null
 
     @Volatile
+    private var currentErrorHint: BluetoothPlayError? = null
+
+    @Volatile
     private var sourceCoordinator: PlaybackSourceCoordinator? = null
 
     override fun bindSourceCoordinator(coordinator: PlaybackSourceCoordinator) {
@@ -231,6 +241,19 @@ class SystemBluetoothAudioAdapter(
     private var btMediaController: MediaController? = null
     private var isConnectingMediaBrowser = false
 
+    private val playVerifier = BluetoothPlayVerifier(
+        scope = adapterScope,
+        verifyDelayMs = 3_000L,
+        isPlayingProvider = { isRemotePlaying },
+        onRetrySendPlay = { sendPlayCommandOnce(isRetry = true) },
+        onVerifyResult = { err ->
+            if (currentErrorHint != err) {
+                currentErrorHint = err
+                refreshState()
+            }
+        }
+    )
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val action = intent?.action ?: return
@@ -241,8 +264,9 @@ class SystemBluetoothAudioAdapter(
                     val devName = device?.let { nameOf(it) } ?: "unknown"
                     BtLog.i("ACL_CONNECTED: device=$devName (${device?.address})")
                     device?.let { connectedByAddress[it.address] = devName }
-                    enableSinkAudioRouting()
-                    ensureBluetoothMediaControllerConnected()
+                    currentErrorHint = null
+                    logSinkRoutingStatus()
+                    scheduleMediaControllerConnectWithRetry(3)
                 }
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
                     val devName = device?.let { nameOf(it) } ?: "unknown"
@@ -251,6 +275,8 @@ class SystemBluetoothAudioAdapter(
                     if (connectedByAddress.isEmpty()) {
                         currentMetadata = BluetoothMediaMetadata()
                         a2dpSinkStreaming = false
+                        currentErrorHint = null
+                        playVerifier.cancel()
                         sourceCoordinator?.onBluetoothDisconnected()
                     }
                 }
@@ -285,6 +311,8 @@ class SystemBluetoothAudioAdapter(
                         discoveredByAddress.clear()
                         currentMetadata = BluetoothMediaMetadata()
                         a2dpSinkStreaming = false
+                        currentErrorHint = null
+                        playVerifier.cancel()
                         sourceCoordinator?.onBluetoothDisconnected()
                     } else if (state == BluetoothAdapter.STATE_ON) {
                         bindAllProfiles()
@@ -301,8 +329,9 @@ class SystemBluetoothAudioAdapter(
                     device?.let {
                         if (state == BluetoothProfile.STATE_CONNECTED) {
                             connectedByAddress[it.address] = nameOf(it)
-                            enableSinkAudioRouting()
-                            ensureBluetoothMediaControllerConnected()
+                            currentErrorHint = null
+                            logSinkRoutingStatus()
+                            scheduleMediaControllerConnectWithRetry(3)
                         } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
                             if (action == ACTION_A2DP_SINK_CONNECTION_STATE_CHANGED) {
                                 a2dpSinkStreaming = false
@@ -323,9 +352,12 @@ class SystemBluetoothAudioAdapter(
                     BtLog.i("A2DP_SINK_PLAYING_STATE_CHANGED: state=$state playing=$playing device=${device?.address}")
                     a2dpSinkStreaming = playing
                     currentMetadata = currentMetadata.copy(isPlaying = playing)
+                    if (playing) {
+                        playVerifier.onStreamConfirmed()
+                    }
                     sourceCoordinator?.onBluetoothPlayingChanged(playing)
                     if (playing) {
-                        enableSinkAudioRouting()
+                        logSinkRoutingStatus()
                         ensureBluetoothMediaControllerConnected()
                     }
                 }
@@ -345,6 +377,9 @@ class SystemBluetoothAudioAdapter(
                         album = album ?: currentMetadata.album,
                         isPlaying = playing
                     )
+                    if (playing) {
+                        playVerifier.onStreamConfirmed()
+                    }
                     if (hasPlayState) {
                         sourceCoordinator?.onBluetoothPlayingChanged(playing)
                     }
@@ -413,8 +448,10 @@ class SystemBluetoothAudioAdapter(
             when (device.bluetoothClass?.majorDeviceClass) {
                 BluetoothClass.Device.Major.PHONE,
                 BluetoothClass.Device.Major.AUDIO_VIDEO,
-                BluetoothClass.Device.Major.COMPUTER -> true
-                else -> true
+                BluetoothClass.Device.Major.COMPUTER,
+                BluetoothClass.Device.Major.UNCATEGORIZED,
+                null -> true
+                else -> false
             }
         } catch (_: Throwable) {
             true
@@ -616,7 +653,8 @@ class SystemBluetoothAudioAdapter(
             a2dpSinkStreaming = a2dpSinkStreaming || currentMetadata.isPlaying,
             avrcpConnected = avrcpState == BluetoothProfile.STATE_CONNECTED || btMediaController != null,
             hfpClientConnected = hfpState == BluetoothProfile.STATE_CONNECTED,
-            lastCommandResult = lastCommandResult
+            lastCommandResult = lastCommandResult,
+            errorHint = currentErrorHint
         )
     }
 
@@ -700,6 +738,7 @@ class SystemBluetoothAudioAdapter(
         }
         BtLog.i("connectBondedDeviceProfiles: device=${nameOf(device)} targetProfiles=$targetProfiles loadedProxies=${profileProxies.keys}")
 
+        var privilegedRejected = false
         for (profileId in targetProfiles) {
             val proxy = profileProxies[profileId]
             if (proxy == null) {
@@ -737,9 +776,17 @@ class SystemBluetoothAudioAdapter(
                 lastCommandResult = "connect(p=$profileId)=$connectRes"
             } catch (t: Throwable) {
                 val cause = t.cause ?: t
-                BtLog.e("connect(profile=$profileId) failed", cause)
+                if (cause is SecurityException) {
+                    privilegedRejected = true
+                    BtLog.w("connect(profile=$profileId) rejected by SecurityException (BLUETOOTH_PRIVILEGED required on this ROM); phone or OEM BT app must initiate audio profile connection")
+                } else {
+                    BtLog.e("connect(profile=$profileId) failed", cause)
+                }
                 lastCommandResult = "connect(p=$profileId) err=${cause.javaClass.simpleName}"
             }
+        }
+        if (privilegedRejected && !isDeviceConnectedReflective(device)) {
+            currentErrorHint = BluetoothPlayError.PRIVILEGED_CONNECT_REJECTED
         }
         mainHandler.postDelayed({ refreshState() }, 1200L)
     }
@@ -766,6 +813,8 @@ class SystemBluetoothAudioAdapter(
             if (connectedByAddress.isEmpty()) {
                 currentMetadata = BluetoothMediaMetadata()
                 a2dpSinkStreaming = false
+                currentErrorHint = null
+                playVerifier.cancel()
                 sourceCoordinator?.onBluetoothDisconnected()
             }
             mainHandler.postDelayed({ refreshState() }, 800L)
@@ -775,19 +824,13 @@ class SystemBluetoothAudioAdapter(
         }
     }
 
-    private fun enableSinkAudioRouting() {
+    private fun logSinkRoutingStatus() {
         val sinkProxy = profileProxies[PROFILE_A2DP_SINK]
         if (sinkProxy == null) {
-            BtLog.w("enableSinkAudioRouting: PROFILE_A2DP_SINK (11) proxy not available")
-            return
-        }
-        try {
-            sinkProxy.javaClass.getMethod("setAudioTrackGain", Float::class.javaPrimitiveType)
-                .invoke(sinkProxy, 1.0f)
-            BtLog.i("enableSinkAudioRouting: setAudioTrackGain(1.0f) succeeded")
-        } catch (t: Throwable) {
-            val cause = t.cause ?: t
-            BtLog.w("enableSinkAudioRouting: setAudioTrackGain failed (${cause.javaClass.simpleName}: ${cause.message})")
+            BtLog.w("SinkRoutingStatus: PROFILE_A2DP_SINK (11) proxy is not bound; audio routing depends on system/OEM Bluetooth service")
+        } else {
+            val connectedCount = try { sinkProxy.connectedDevices?.size ?: 0 } catch (_: Throwable) { -1 }
+            BtLog.i("SinkRoutingStatus: PROFILE_A2DP_SINK (11) proxy bound (${sinkProxy.javaClass.simpleName}), connectedDevices=$connectedCount")
         }
     }
 
@@ -796,22 +839,32 @@ class SystemBluetoothAudioAdapter(
         playRemote()
     }
 
-    override fun playRemote(): Boolean {
+    private fun sendPlayCommandOnce(isRetry: Boolean) {
         val controller = btMediaController
-        BtLog.i("playRemote invoked: controller=${controller != null} isRemotePlaying=$isRemotePlaying")
-        enableSinkAudioRouting()
+        BtLog.i("sendPlayCommandOnce(isRetry=$isRetry): controller=${controller != null} isRemotePlaying=$isRemotePlaying")
+        logSinkRoutingStatus()
         ensureBluetoothMediaControllerConnected()
         if (controller != null) {
             controller.prepare()
             controller.play()
         }
         dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
-        lastCommandResult = if (controller != null) "playRemote: controller.play() + KEYCODE_MEDIA_PLAY" else "playRemote: KEYCODE_MEDIA_PLAY"
+        lastCommandResult = if (controller != null) {
+            "playRemote(retry=$isRetry): controller.play() + KEYCODE_MEDIA_PLAY"
+        } else {
+            "playRemote(retry=$isRetry): KEYCODE_MEDIA_PLAY"
+        }
         refreshState()
+    }
+
+    override fun playRemote(): Boolean {
+        sendPlayCommandOnce(isRetry = false)
+        playVerifier.onPlayRequested()
         return true
     }
 
     override fun pauseRemote() {
+        playVerifier.cancel()
         val controller = btMediaController
         BtLog.i("pauseRemote invoked: controller=${controller != null} isRemotePlaying=$isRemotePlaying")
         if (controller != null) {
@@ -868,6 +921,17 @@ class SystemBluetoothAudioAdapter(
         } catch (t: Throwable) {
             BtLog.e("dispatchMediaKey($keyCode) failed", t)
         }
+    }
+
+    private fun scheduleMediaControllerConnectWithRetry(remainingAttempts: Int) {
+        ensureBluetoothMediaControllerConnected()
+        if (remainingAttempts <= 1 || btMediaController != null) return
+        mainHandler.postDelayed({
+            if (btMediaController == null && connectedByAddress.isNotEmpty()) {
+                BtLog.i("Retrying Bluetooth MediaBrowserService connection (remainingAttempts=${remainingAttempts - 1})")
+                scheduleMediaControllerConnectWithRetry(remainingAttempts - 1)
+            }
+        }, 2000L)
     }
 
     /**
@@ -940,6 +1004,9 @@ class SystemBluetoothAudioAdapter(
             album = album,
             isPlaying = nowPlaying
         )
+        if (nowPlaying) {
+            playVerifier.onStreamConfirmed()
+        }
         if (wasPlaying != nowPlaying) {
             sourceCoordinator?.onBluetoothPlayingChanged(nowPlaying)
         }

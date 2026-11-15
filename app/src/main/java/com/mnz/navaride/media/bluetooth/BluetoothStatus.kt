@@ -14,6 +14,11 @@ enum class BluetoothReceiverState {
     CONNECTED
 }
 
+enum class BluetoothPlayError {
+    NO_STREAM,
+    PRIVILEGED_CONNECT_REJECTED
+}
+
 data class BluetoothDeviceItem(
     val name: String,
     val address: String,
@@ -48,6 +53,7 @@ data class BluetoothStatus(
     val a2dpSinkStreaming: Boolean = false,
     val avrcpConnected: Boolean = false,
     val hfpClientConnected: Boolean = false,
-    val lastCommandResult: String? = null
+    val lastCommandResult: String? = null,
+    val errorHint: BluetoothPlayError? = null
 )
 

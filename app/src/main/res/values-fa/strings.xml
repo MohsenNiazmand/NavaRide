@@ -275,4 +275,11 @@
     <string name="bluetooth_diag_summary">گیرنده A2DP: %1$s • استریم: %2$s • کنترل AVRCP: %3$s</string>
     <string name="bluetooth_diag_Streaming">فعال</string>
     <string name="bluetooth_diag_Idle">غیرفعال</string>
+    <string name="bluetooth_error_no_stream">استریم صدای بلوتوث دریافت نشد. لطفاً موزیک را از روی گوشی پخش کنید یا برنامه بلوتوث خودرو را باز کنید.</string>
+    <string name="bluetooth_connect_from_phone_hint">این مانیتور اجازه اتصال پروفایل صوتی توسط برنامه‌های جانبی را محدود کرده است؛ لطفاً از تنظیمات بلوتوث گوشی روی نام خودرو بزنید یا برنامه بلوتوث خودرو را باز کنید.</string>
+    <string name="bluetooth_playing_from">پخش از بلوتوث: %s</string>
+    <string name="source_switch_oem_required">این مانیتور مسیردهی صدای بلوتوث را از طریق برنامه بلوتوث سازنده مدیریت می‌کند.</string>
+    <string name="source_switch_oem_custom_pkg_label">نام پکیج بلوتوث سازنده (اختیاری)</string>
+    <string name="source_switch_oem_custom_pkg_hint">مثال: com.syu.bt یا com.ts.bt</string>
+    <string name="source_switch_oem_apply">ذخیره پکیج</string>
 </resources>
