@@ -283,4 +283,11 @@
     <string name="source_switch_oem_custom_pkg_hint">مثال: com.syu.bt یا com.ts.bt</string>
     <string name="source_switch_oem_apply">ذخیره پکیج</string>
     <string name="player_preparing">در حال آماده‌سازی پخش‌کننده…</string>
+    <string name="startup_auto_resume_on_power">ادامه پخش پس از روشن شدن خودرو</string>
+    <string name="startup_auto_resume_on_power_desc">پخش خودکار موسیقی پس از وصل شدن مجدد برق خودرو یا سوییچ</string>
+    <string name="startup_max_power_off_duration">حداکثر مدت خاموشی برای ادامه پخش: %s</string>
+    <string name="startup_duration_15min">۱۵ دقیقه</string>
+    <string name="startup_duration_30min">۳۰ دقیقه</string>
+    <string name="startup_duration_60min">۱ ساعت</string>
+    <string name="startup_duration_unlimited">بدون محدودیت</string>
 </resources>

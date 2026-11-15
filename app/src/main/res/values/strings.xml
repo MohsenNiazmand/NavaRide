@@ -298,4 +298,11 @@
     <string name="source_switch_oem_custom_pkg_hint">e.g. com.syu.bt or com.ts.bt</string>
     <string name="source_switch_oem_apply">Save Package</string>
     <string name="player_preparing">Preparing player…</string>
+    <string name="startup_auto_resume_on_power">Resume on Vehicle Power</string>
+    <string name="startup_auto_resume_on_power_desc">Automatically resume playback after the car is turned back on</string>
+    <string name="startup_max_power_off_duration">Max Power-Off Duration: %s</string>
+    <string name="startup_duration_15min">15 minutes</string>
+    <string name="startup_duration_30min">30 minutes</string>
+    <string name="startup_duration_60min">1 hour</string>
+    <string name="startup_duration_unlimited">No limit</string>
 </resources>

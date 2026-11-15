@@ -15,6 +15,8 @@ data class PlaybackSnapshotEntity(
     val repeatMode: String = "OFF",
     val appVolume: Float = 1.0f,
     val lastSourceId: String = "internal_storage",
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val wasPlayingIntent: Boolean = false,
+    val intentUpdatedAt: Long = System.currentTimeMillis()
 )
 

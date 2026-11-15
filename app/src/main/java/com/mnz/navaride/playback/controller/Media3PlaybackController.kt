@@ -11,6 +11,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.mnz.navaride.app.AppSettings
+import com.mnz.navaride.app.startup.StartupPreferences
 import com.mnz.navaride.core.log.BtLog
 import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.domain.playback.ActiveAudioSource
@@ -18,6 +19,7 @@ import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.playback.PlaybackSourceCoordinator
 import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
+import com.mnz.navaride.domain.playback.ResumePolicy
 import com.mnz.navaride.domain.repository.TrackRepository
 import com.mnz.navaride.playback.persistence.PlaybackPersistenceManager
 import com.mnz.navaride.playback.service.PlaybackService
@@ -42,7 +44,8 @@ class Media3PlaybackController(
     private val coroutineScope: CoroutineScope,
     private val persistenceManager: PlaybackPersistenceManager? = null,
     private val trackRepository: TrackRepository? = null,
-    private val autoResume: () -> Boolean = { true }
+    private val autoResume: () -> Boolean = { true },
+    private val startupPreferences: StartupPreferences? = null
 ) : PlaybackController {
 
     private val _playbackState = MutableStateFlow(PlaybackState())
@@ -103,7 +106,7 @@ class Media3PlaybackController(
         } else {
             _playbackState.update { it.copy(isPlaying = false) }
         }
-        saveSnapshot()
+        saveSnapshot(wasPlayingIntent = false)
     }
 
     /**
@@ -300,13 +303,13 @@ class Media3PlaybackController(
         }
     }
 
-    private fun saveSnapshot() {
+    private fun saveSnapshot(wasPlayingIntent: Boolean? = null) {
         val pm = persistenceManager ?: return
         val state = _playbackState.value
         val queueList = _queue.value
         val index = _currentIndex.value
         coroutineScope.launch {
-            pm.saveSnapshot(state, queueList, index)
+            pm.saveSnapshot(state, queueList, index, wasPlayingIntent = wasPlayingIntent)
         }
     }
 
@@ -317,8 +320,30 @@ class Media3PlaybackController(
     /** Restores the saved session when enabled, otherwise gets the first library track ready. */
     private fun startInitialSession() {
         coroutineScope.launch {
-            val restored = autoResume() && tryRestore()
-            if (!restored) prepareDefaultQueue()
+            val snapshot = persistenceManager?.loadSnapshot()
+            val wasPlayingIntent = snapshot?.wasPlayingIntent ?: false
+            val intentTime = snapshot?.intentUpdatedAt ?: 0L
+            val maxMins = startupPreferences?.autoResumeMaxDurationMinutes ?: 30
+            val enabled = (startupPreferences?.autoResume == true || startupPreferences?.autoResumeOnPower == true) || autoResume()
+            val source = sourceCoordinator?.activeSource?.value ?: ActiveAudioSource.NONE
+            val shouldPlay = ResumePolicy.shouldAutoResume(
+                wasPlayingIntent = wasPlayingIntent,
+                intentUpdatedAtMs = intentTime,
+                nowMs = System.currentTimeMillis(),
+                maxDurationMinutes = maxMins,
+                activeSource = source,
+                autoResumeEnabled = enabled
+            ) && (sourceCoordinator?.canAutoResumeLocal() ?: true)
+
+            val restored = tryRestore()
+            if (restored) {
+                if (shouldPlay) {
+                    BtLog.audio("InitialSession: Auto-resuming playback based on ResumePolicy")
+                    mediaController?.let { startPlaybackAsUser(it) }
+                }
+            } else {
+                prepareDefaultQueue()
+            }
         }
     }
 
@@ -386,27 +411,28 @@ class Media3PlaybackController(
     override fun play() {
         val controller = mediaController ?: return
         startPlaybackAsUser(controller)
-        saveSnapshot()
+        saveSnapshot(wasPlayingIntent = true)
     }
 
     override fun pause() {
         mediaController?.pause()
-        saveSnapshot()
+        saveSnapshot(wasPlayingIntent = false)
     }
 
     override fun playPause() {
         val controller = mediaController ?: return
         if (controller.isPlaying) {
             controller.pause()
+            saveSnapshot(wasPlayingIntent = false)
         } else {
             startPlaybackAsUser(controller)
+            saveSnapshot(wasPlayingIntent = true)
         }
-        saveSnapshot()
     }
 
     override fun stop() {
         mediaController?.stop()
-        saveSnapshot()
+        saveSnapshot(wasPlayingIntent = false)
     }
 
     override fun seekTo(positionMs: Long) {
@@ -539,7 +565,7 @@ class Media3PlaybackController(
             controller.seekToDefaultPosition(startIndex)
             controller.prepare()
             startPlaybackAsUser(controller)
-            saveSnapshot()
+            saveSnapshot(wasPlayingIntent = true)
             return
         }
         _queue.value = tracks
@@ -549,7 +575,7 @@ class Media3PlaybackController(
         controller.setMediaItems(mediaItems, startIndex, 0L)
         controller.prepare()
         startPlaybackAsUser(controller)
-        saveSnapshot()
+        saveSnapshot(wasPlayingIntent = true)
     }
 
     override fun removeFromQueue(index: Int) {

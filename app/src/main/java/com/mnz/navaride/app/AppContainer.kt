@@ -44,7 +44,9 @@ class AppContainer(private val context: Context) {
             context,
             NavaRideDatabase::class.java,
             NavaRideDatabase.DATABASE_NAME
-        ).build()
+        ).addMigrations(NavaRideDatabase.MIGRATION_5_6)
+        .fallbackToDestructiveMigration()
+        .build()
     }
 
     val trackRepository: TrackRepository by lazy {
@@ -65,7 +67,8 @@ class AppContainer(private val context: Context) {
             coroutineScope = appScope,
             persistenceManager = playbackPersistenceManager,
             trackRepository = trackRepository,
-            autoResume = { startupPreferences.autoResume }
+            autoResume = { startupPreferences.autoResume },
+            startupPreferences = startupPreferences
         )
     }
 

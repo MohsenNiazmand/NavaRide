@@ -11,6 +11,15 @@ class StartupPreferences(context: Context) {
         get() = prefs.getBoolean("auto_resume", true)
         set(value) = prefs.edit().putBoolean("auto_resume", value).apply()
 
+    var autoResumeOnPower: Boolean
+        get() = prefs.getBoolean("auto_resume_on_power", true)
+        set(value) = prefs.edit().putBoolean("auto_resume_on_power", value).apply()
+
+    /** Maximum allowed offline/power-off duration in minutes for auto-resume. 0 means unlimited. */
+    var autoResumeMaxDurationMinutes: Int
+        get() = prefs.getInt("auto_resume_max_duration_minutes", 30)
+        set(value) = prefs.edit().putInt("auto_resume_max_duration_minutes", value).apply()
+
     var resumeLastTrack: Boolean
         get() = prefs.getBoolean("resume_last_track", true)
         set(value) = prefs.edit().putBoolean("resume_last_track", value).apply()

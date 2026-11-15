@@ -14,8 +14,13 @@ class PlaybackPersistenceManager(
         state: PlaybackState,
         queue: List<Track>,
         currentIndex: Int,
-        lastSourceId: String = "internal_storage"
+        lastSourceId: String = "internal_storage",
+        wasPlayingIntent: Boolean? = null
     ) = withContext(Dispatchers.IO) {
+        val existing = if (wasPlayingIntent == null) snapshotDao.getSnapshot() else null
+        val intent = wasPlayingIntent ?: existing?.wasPlayingIntent ?: false
+        val intentTime = if (wasPlayingIntent != null) System.currentTimeMillis() else (existing?.intentUpdatedAt ?: System.currentTimeMillis())
+
         val entity = PlaybackSnapshotEntity(
             currentTrackUri = state.currentTrackUri ?: queue.getOrNull(currentIndex)?.contentUri,
             positionMs = state.currentPositionMs,
@@ -23,7 +28,9 @@ class PlaybackPersistenceManager(
             shuffleEnabled = state.shuffleMode,
             repeatMode = state.repeatMode.name,
             lastSourceId = lastSourceId,
-            updatedAt = System.currentTimeMillis()
+            updatedAt = System.currentTimeMillis(),
+            wasPlayingIntent = intent,
+            intentUpdatedAt = intentTime
         )
         val queueItems = queue.mapIndexed { index, track ->
             PlaybackQueueItemEntity(
@@ -33,6 +40,10 @@ class PlaybackPersistenceManager(
             )
         }
         snapshotDao.saveSnapshotWithQueue(entity, queueItems)
+    }
+
+    suspend fun updatePlaybackIntent(wasPlayingIntent: Boolean) = withContext(Dispatchers.IO) {
+        snapshotDao.updatePlaybackIntent(wasPlayingIntent, System.currentTimeMillis())
     }
 
     suspend fun updatePositionCheckpoint(positionMs: Long) = withContext(Dispatchers.IO) {
