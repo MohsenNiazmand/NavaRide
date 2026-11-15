@@ -11,6 +11,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.mnz.navaride.app.AppSettings
+import com.mnz.navaride.core.log.BtLog
 import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.domain.playback.PlaybackController
 import com.mnz.navaride.domain.playback.PlaybackState
@@ -97,7 +98,21 @@ class Media3PlaybackController(
             }
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            val reasonName = when (reason) {
+                Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST -> "USER_REQUEST"
+                Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS -> "AUDIO_FOCUS_LOSS"
+                Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> "AUDIO_BECOMING_NOISY"
+                Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE -> "REMOTE"
+                Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM -> "END_OF_MEDIA_ITEM"
+                Player.PLAY_WHEN_READY_CHANGE_REASON_SUPPRESSED_TOO_LONG -> "SUPPRESSED_TOO_LONG"
+                else -> "OTHER($reason)"
+            }
+            BtLog.audio("LocalPlayer onPlayWhenReadyChanged: playWhenReady=$playWhenReady reason=$reasonName")
+        }
+
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            BtLog.e("LocalPlayer onPlayerError: ${error.errorCodeName}", error)
             consecutiveErrorCount++
             _playbackState.update { it.copy(errorMessage = error.localizedMessage) }
 
@@ -109,6 +124,7 @@ class Media3PlaybackController(
         }
 
         override fun onPlaybackStateChanged(playbackStateInt: Int) {
+            BtLog.audio("LocalPlayer onPlaybackStateChanged: state=$playbackStateInt")
             if (playbackStateInt == Player.STATE_READY) {
                 consecutiveErrorCount = 0
             } else if (playbackStateInt == Player.STATE_ENDED) {

@@ -306,6 +306,27 @@ fun BluetoothScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.bluetooth_activate_audio))
                             }
+
+                            val sinkLabel = if (current.a2dpSinkConnectionState == 2 || current.a2dpSinkSupported) {
+                                stringResource(R.string.bluetooth_device_connected)
+                            } else {
+                                stringResource(R.string.bluetooth_diag_Idle)
+                            }
+                            val streamLabel = if (current.a2dpSinkStreaming) {
+                                stringResource(R.string.bluetooth_diag_Streaming)
+                            } else {
+                                stringResource(R.string.bluetooth_diag_Idle)
+                            }
+                            val avrcpLabel = if (current.avrcpConnected) {
+                                stringResource(R.string.bluetooth_device_connected)
+                            } else {
+                                stringResource(R.string.bluetooth_diag_Idle)
+                            }
+                            Text(
+                                text = stringResource(R.string.bluetooth_diag_summary, sinkLabel, streamLabel, avrcpLabel),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 

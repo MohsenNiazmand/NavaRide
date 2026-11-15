@@ -263,4 +263,16 @@
 
     <string name="crafted_by">Crafted by Mohsen Niazmand</string>
     <string name="app_version_label">v1.0</string>
+
+    <string name="settings_logs_title">گزارش‌ها و عیب‌یابی برنامه (Logs)</string>
+    <string name="settings_logs_desc">مشاهده، ذخیره و کپی لاگ‌های بلوتوث و پخش صوتی</string>
+    <string name="logs_action_copy">کپی متن لاگ</string>
+    <string name="logs_action_snapshot">ثبت وضعیت لحظه‌ای</string>
+    <string name="logs_action_clear">پاک کردن</string>
+    <string name="logs_copied_message">متن لاگ‌ها در کلیپ‌بورد کپی شد (%d خط)</string>
+    <string name="logs_empty">هنوز لاگی ثبت نشده است. دکمه ثبت وضعیت لحظه‌ای را بزنید.</string>
+    <string name="logs_count_label">%d خط گزارش ذخیره شده</string>
+    <string name="bluetooth_diag_summary">گیرنده A2DP: %1$s • استریم: %2$s • کنترل AVRCP: %3$s</string>
+    <string name="bluetooth_diag_Streaming">فعال</string>
+    <string name="bluetooth_diag_Idle">غیرفعال</string>
 </resources>

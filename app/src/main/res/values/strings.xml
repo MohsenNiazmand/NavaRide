@@ -278,4 +278,16 @@
 
     <string name="crafted_by">Crafted by Mohsen Niazmand</string>
     <string name="app_version_label">v1.0</string>
+
+    <string name="settings_logs_title">App Logs &amp; Diagnostics</string>
+    <string name="settings_logs_desc">View, save and copy Bluetooth and audio diagnostic logs</string>
+    <string name="logs_action_copy">Copy Logs</string>
+    <string name="logs_action_snapshot">Capture Status</string>
+    <string name="logs_action_clear">Clear</string>
+    <string name="logs_copied_message">Logs copied to clipboard (%d lines)</string>
+    <string name="logs_empty">No logs recorded yet. Tap Capture Status or interact with Bluetooth/Playback.</string>
+    <string name="logs_count_label">%d log entries saved</string>
+    <string name="bluetooth_diag_summary">A2DP Sink: %1$s • Stream: %2$s • AVRCP: %3$s</string>
+    <string name="bluetooth_diag_Streaming">Active</string>
+    <string name="bluetooth_diag_Idle">Idle</string>
 </resources>

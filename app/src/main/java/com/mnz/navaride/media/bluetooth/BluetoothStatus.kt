@@ -43,6 +43,11 @@ data class BluetoothStatus(
     val a2dpSinkSupported: Boolean = false,
     val mediaControllerConnected: Boolean = false,
     val mediaMetadata: BluetoothMediaMetadata = BluetoothMediaMetadata(),
-    val hasOemBluetoothApp: Boolean = false
+    val hasOemBluetoothApp: Boolean = false,
+    val a2dpSinkConnectionState: Int? = null,
+    val a2dpSinkStreaming: Boolean = false,
+    val avrcpConnected: Boolean = false,
+    val hfpClientConnected: Boolean = false,
+    val lastCommandResult: String? = null
 )
 

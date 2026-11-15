@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Palette
@@ -90,6 +91,7 @@ import com.mnz.navaride.feature.bluetooth.BluetoothScreen
 import com.mnz.navaride.feature.equalizer.EqualizerScreen
 import com.mnz.navaride.feature.library.LibraryScreen
 import com.mnz.navaride.feature.nowplaying.NowPlayingScreen
+import com.mnz.navaride.feature.settings.AppLogsScreen
 import com.mnz.navaride.feature.settings.DrivingUxScreen
 import com.mnz.navaride.feature.settings.StartupSettingsScreen
 import com.mnz.navaride.feature.settings.VehicleKeysScreen
@@ -108,7 +110,8 @@ enum class SettingsSubScreen {
     DRIVING_UX,
     STARTUP,
     VEHICLE_KEYS,
-    APPEARANCE
+    APPEARANCE,
+    LOGS
 }
 
 @Composable
@@ -467,6 +470,9 @@ fun MainNavigationRoot(
                                                     onLanguageChange = onLanguageChange,
                                                     onThemeChange = onThemeChange
                                                 )
+                                                SettingsSubScreen.LOGS -> AppLogsScreen(
+                                                    bluetoothAdapter = appContainer.bluetoothAudioAdapter
+                                                )
                                             }
                                         }
                                     }
@@ -519,7 +525,8 @@ fun SettingsMenu(
         SettingsEntry(SettingsSubScreen.APPEARANCE, Icons.Default.Palette, R.string.appearance_title, R.string.settings_appearance_desc),
         SettingsEntry(SettingsSubScreen.DRIVING_UX, Icons.Default.DirectionsCar, R.string.driving_ux_title, R.string.settings_driving_desc),
         SettingsEntry(SettingsSubScreen.STARTUP, Icons.Default.PowerSettingsNew, R.string.startup_settings_title, R.string.settings_startup_desc),
-        SettingsEntry(SettingsSubScreen.VEHICLE_KEYS, Icons.Default.Keyboard, R.string.vehicle_keys_title, R.string.settings_keys_desc)
+        SettingsEntry(SettingsSubScreen.VEHICLE_KEYS, Icons.Default.Keyboard, R.string.vehicle_keys_title, R.string.settings_keys_desc),
+        SettingsEntry(SettingsSubScreen.LOGS, Icons.Default.BugReport, R.string.settings_logs_title, R.string.settings_logs_desc)
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 20.dp),
