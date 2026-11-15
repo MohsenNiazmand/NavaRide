@@ -1,5 +1,26 @@
 # NavaRide Release Notes
 
+## v0.3.0 — Cold Start Speedup, Throttled Media Scanning & Power-Cycle Safe Auto-Resume
+
+### Features & Fixes Implemented
+- **Instant Cold Start (`ScanLoadingOverlay`, `MainNavigationRoot`)**:
+  - Full-screen scan loading overlay skipped when library tracks already exist in Room database (`isScanning && !hasTracksInDb`).
+  - Cold start renders library and UI immediately with background non-blocking scan and preparing player indicator.
+- **Throttled MediaStore & Filesystem Indexing (`MediaStoreScanner`, `ScanThrottle`)**:
+  - Throttles redundant scans when `MediaStore.getGeneration` is unchanged within 6 hours.
+  - Limits heavy filesystem tree walking (`MediaFileIndexer`) to manual force rescan or 24h intervals.
+  - Startup scan deferred by 1.5s post-render to ensure smooth cold start frame rates.
+- **Playback Intent & Resume Policy (`PlaybackSnapshotEntity`, `ResumePolicy`)**:
+  - Persists `wasPlayingIntent: Boolean` and `intentUpdatedAt: Long` in Room schema 6 (`MIGRATION_5_6`).
+  - Distinguishes intentional user pause from involuntary focus loss or source switching.
+  - Configurable auto-resume max power-off duration window (15m, 30m, 60m, unlimited).
+- **Power-Cycle Auto-Resume Receiver (`PowerResumeReceiver`)**:
+  - Broadcast receiver for `BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED`, `QUICKBOOT_POWERON`, `ACTION_POWER_CONNECTED`, `ACTION_SCREEN_ON`, and custom OEM ACC broadcast actions.
+  - Automatically restores playback session after vehicle power restore if user intent was playing and within time window, strictly respecting Bluetooth arbitration.
+  - Diagnostics tag `POWER` (`BtLog.power`) tracking all power cycle and resume decisions in in-app logs.
+
+---
+
 ## v0.2.0 — Bluetooth Audio Receiver Arbitration, Explicit AVRCP Controls & Diagnostics
 
 ### Features & Fixes Implemented
