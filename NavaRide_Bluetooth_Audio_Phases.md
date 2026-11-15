@@ -265,6 +265,21 @@ interface BluetoothRemoteGate { val isRemotePlaying: Boolean; fun pauseRemote();
 
 ---
 
+## 4. وضعیت اجرای فازها (Implementation Status)
+
+| فاز | وضعیت | تست‌های واحد مرتبط | وضعیت تست سخت‌افزار |
+|---|---|---|---|
+| Phase 0 — ابزار تشخیص، لاگ و صفحه لاگ در تنظیمات | Implemented | `BtLogBufferTest` | `NOT VERIFIED ON HARDWARE` |
+| Phase 1 — `PlaybackSourceCoordinator` | Implemented | `SourceCoordinatorTest` | `NOT VERIFIED ON HARDWARE` |
+| Phase 2 — اصلاح مسیر پخش بلوتوث و Verify | Implemented | `BluetoothPlayVerifyTest` | `NOT VERIFIED ON HARDWARE` |
+| Phase 3 — Audio Focus و مهار Auto-Resume محلی | Implemented | `SourceCoordinatorTest` (R4/R7) | `NOT VERIFIED ON HARDWARE` |
+| Phase 4 — مسیریابی کلیدها و جهت معکوس (محلی ↔ بلوتوث) | Implemented | `KeyRoutingTest` | `NOT VERIFIED ON HARDWARE` |
+| Phase 5 — `OemAudioSourceSwitcher` | Implemented | Build & unit suite | `NOT VERIFIED ON HARDWARE` |
+| Phase 6 — Localization، تست نهایی و مستندات | Implemented | `./gradlew testDebugUnitTest assembleDebug` | `NOT VERIFIED ON HARDWARE` |
+
+
+---
+
 ## 4. ریسک‌ها و محدودیت‌های شناخته‌شده
 
 - **API مخفی:** اپ عادی نمی‌تواند اتصال A2DP Sink را خودش برقرار یا مسیردهی کند؛ این وظیفه‌ی سیستم/گوشی است. راه‌حل این برنامه: تشخیص صادقانه + هماهنگی صحیح منابع، نه دور زدن مجوزها.

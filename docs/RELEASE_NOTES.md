@@ -1,5 +1,27 @@
 # NavaRide Release Notes
 
+## v0.2.0 — Bluetooth Audio Receiver Arbitration, Explicit AVRCP Controls & Diagnostics
+
+### Features & Fixes Implemented
+- **Bidirectional Audio Source Arbitration (`PlaybackSourceCoordinator`)**:
+  - Starting local playback from Library, Folders, Shuffle All, MiniPlayer, NowPlaying, or steering wheel keys automatically pauses active phone Bluetooth playback (`pauseRemote()`) and switches `activeSource` to `LOCAL`.
+  - Starting Bluetooth playback (from the head unit UI or initiated externally on the connected phone) automatically pauses local storage playback (`pauseForSourceSwitch()`) and switches `activeSource` to `BLUETOOTH`.
+  - Anti-ping-pong suppression window prevents delayed AVRCP/A2DP state broadcasts from re-triggering source switches.
+- **Explicit Bluetooth Play/Pause & Stream Verification (`BluetoothPlayVerifier`)**:
+  - Replaced toggle `KEYCODE_MEDIA_PLAY_PAUSE` fallback with explicit `playRemote()` (`KEYCODE_MEDIA_PLAY`) and `pauseRemote()` (`KEYCODE_MEDIA_PAUSE`).
+  - Added 3-second stream verification with single retry and honest localized error hints (`NO_STREAM`, `PRIVILEGED_CONNECT_REJECTED`).
+  - Added 3x delayed retry on `ACL_CONNECTED` when binding to system Bluetooth `MediaBrowserService`.
+- **Audio Focus Auto-Resume Suppression**:
+  - Pinned `playWhenReady = false` on `AUDIO_FOCUS_LOSS` and blocked non-user local auto-resume while `activeSource == BLUETOOTH`, preventing ExoPlayer from stealing audio focus back from A2DP Sink.
+- **Active-Source Key Routing & UI Indicators**:
+  - Steering wheel keys (`PLAY_PAUSE`, `NEXT`, `PREVIOUS`), `MiniPlayer`, and `NowPlayingScreen` automatically control and display Bluetooth metadata when `activeSource == BLUETOOTH`.
+- **OEM Head Unit Audio Switcher (`OemAudioSourceSwitcher`)**:
+  - Added public Intent-based switcher for proprietary head units (FYT/SYU, Topway, TS10, Autochips, etc.) without hidden API reflection.
+- **In-App Logs & Diagnostics (`AppLogsScreen`, `BtLog`)**:
+  - Added `App Logs & Diagnostics` in Settings with persistent file logging (`filesDir/navaride_logs.txt`), live status snapshot capture, and one-tap Copy to Clipboard.
+
+---
+
 ## v0.1.0-alpha (Phase 31 — Hotfix: Database Integrity, Scan Pipeline & Docs Truth)
 
 ### Features & Fixes Implemented

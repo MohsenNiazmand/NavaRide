@@ -11,8 +11,10 @@
 | Android API | minSdk 24, targetSdk 37 | Implemented (unit-tested) | Tested via automated unit/Robolectric test suite. |
 | Screen Orientation | Landscape default (Head Unit) | Implemented (NOT VERIFIED ON HARDWARE) | Layout uses NavigationRail and adaptive Compose containers. |
 | Audio Formats | MP3, AAC, FLAC, WAV, OGG, OPUS | Implemented (NOT VERIFIED ON HARDWARE) | Relies on ExoPlayer Media3 format support. |
-| Bluetooth | A2DP Sink, AVRCP Media Controls | Implemented (NOT VERIFIED ON HARDWARE) | Runtime permission flow implemented; hardware routing depends on OEM firmware. |
-| Physical Keys | Steering wheel / media buttons via key mapping | Implemented (unit-tested) | VehicleInputAdapter mapping unit tested; key propagation depends on OS dispatch. |
+| Bluetooth | A2DP Sink (11), AVRCP Controller (12), HFP Client (16) | Implemented (NOT VERIFIED ON HARDWARE) | Supports AOSP A2DP Sink (`BluetoothMediaBrowserService` / `A2dpMediaBrowserService`) and optional OEM Bluetooth app handoff (`OemAudioSourceSwitcher`). |
+| Audio Source Arbitration | Bidirectional Local ↔ Bluetooth arbitration (`PlaybackSourceCoordinator`) | Implemented (unit-tested) | Local play pauses Bluetooth (`pauseRemote()`); Bluetooth play pauses local (`pauseForSourceSwitch()`); prevents ExoPlayer auto-resume after focus loss. |
+| Physical Keys | Steering wheel / media buttons via key mapping & active source routing | Implemented (unit-tested) | Routes `PLAY_PAUSE`, `NEXT`, `PREVIOUS` to Bluetooth remote when `activeSource == BLUETOOTH`, otherwise to local player (`KeyRoutingTest`). |
+| Diagnostics & Logs | In-app App Logs & Diagnostics screen (`AppLogsScreen`, `BtLog`) | Implemented (unit-tested) | Ring buffer (500 entries) persisted to `filesDir/navaride_logs.txt` with one-tap Copy to Clipboard and Bluetooth/Audio snapshot capture. |
 | Storage & USB | MediaStore batch scanning, Room persistence | Implemented (unit-tested) | Batch scanning with transaction safety, unit tested. USB/SAF tree scanning: Not implemented. |
 | Equalizer | 10-band software EQ (31 Hz - 16 kHz, ±12 dB) inside the player pipeline | Implemented (NOT VERIFIED ON HARDWARE) | Filter math unit tested; audible result not yet checked on a device. Processes 16-bit PCM only. A preamp cut prevents clipping when bands are boosted. |
 | BassBoost / LoudnessEnhancer / Crossfade / ReplayGain / Balance / Fader | — | Not implemented | Removed from UI. |
