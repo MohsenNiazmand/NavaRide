@@ -85,7 +85,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -104,7 +104,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.os.Build
 import com.mnz.navaride.R
+import com.mnz.navaride.core.perf.LocalPerformanceProfile
 import com.mnz.navaride.domain.playback.PlayOrderMode
 import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
@@ -200,10 +202,15 @@ fun NowPlayingScreen(
         }
     }
 
+    val perf = LocalPerformanceProfile.current
+
     // Skip redundant Palette extraction when parent already supplies unifiedAccent
     val artColor by rememberArtworkAccent(if (accentOverride == null) playbackState.currentTrackUri else null)
-    val animatedAccent by animateColorAsState(artColor ?: NavaElectricCyan, tween(600), label = "accent")
-    val accent = accentOverride ?: animatedAccent
+    val accent = when {
+        accentOverride != null -> accentOverride
+        !perf.animateAccent -> artColor ?: NavaElectricCyan
+        else -> animateColorAsState(artColor ?: NavaElectricCyan, tween(300), label = "accent").value
+    }
     // Darker, richer base: deepen the theme background and tint it with a darkened accent
     val background = lerp(MaterialTheme.colorScheme.background, Color.Black, 0.55f)
     val glow = lerp(accent, Color.Black, 0.45f)
@@ -218,45 +225,62 @@ fun NowPlayingScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(background)
-            .background(
-                Brush.verticalGradient(
+            .drawWithCache {
+                val topGlow = Brush.verticalGradient(
                     colors = listOf(glow.copy(alpha = 0.50f), glow.copy(alpha = 0.14f), Color.Transparent)
                 )
-            )
+                onDrawBehind {
+                    drawRect(background)
+                    drawRect(topGlow)
+                }
+            }
     ) {
-        // Ambient Blurred Backdrop behind visualizer
+        // Ambient Backdrop behind visualizer:
+        // In Lite (or API < 31 where Modifier.blur is a no-op), upscale a tiny 64px bitmap
+        // with bilinear filtering for a free soft-blur effect without GPU blur passes.
         if (!playbackState.currentTrackUri.isNullOrEmpty()) {
+            val useGpuBlur = perf.enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = 1.35f
-                        scaleY = 1.35f
+                        if (useGpuBlur) {
+                            scaleX = 1.25f
+                            scaleY = 1.25f
+                        }
                         alpha = 0.18f
                     }
-                    .blur(60.dp)
+                    .then(if (useGpuBlur) Modifier.blur(24.dp) else Modifier)
             ) {
                 ArtworkImage(
                     contentUri = playbackState.currentTrackUri,
-                    sizePx = 256,
+                    sizePx = if (useGpuBlur) 128 else 64,
                     modifier = Modifier.fillMaxSize()
                 ) {}
             }
-            // Dark radial vignette overlay for rich depth without hurting legibility
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.45f),
-                                Color.Black.copy(alpha = 0.85f)
+            // Dark vignette overlay (cached Brush in Full, cheap flat scrim in Lite)
+            if (perf.isLite) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.35f))
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val vignette = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.45f),
+                                    Color.Black.copy(alpha = 0.85f)
+                                )
                             )
-                        )
-                    )
-            )
+                            onDrawBehind { drawRect(vignette) }
+                        }
+                )
+            }
         }
 
         Column(
@@ -455,82 +479,74 @@ fun NowPlayingScreen(
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Cover area: visualizer rises behind a glassy cover
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        VisualizerBackground(
-                            isPlaying = playbackState.isPlaying,
-                            accent = accent,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (perf.enableVisualizer) {
+                            VisualizerBackground(
+                                isPlaying = playbackState.isPlaying,
+                                accent = accent,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         BoxWithConstraints(
                             modifier = Modifier.fillMaxSize().padding(vertical = 2.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             val side = minOf(maxHeight, maxWidth * 0.62f)
-                            Box(
-                                modifier = Modifier
-                                    .size(side * 1.25f)
-                                    .background(
-                                        Brush.radialGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))
-                                    )
-                            )
-                            // Lightweight GPU-only cover carousel transition: horizontal for tracks, vertical for folders
-                            AnimatedContent(
-                                targetState = playbackState.currentTrackUri,
-                                transitionSpec = {
-                                    val enterSpec = tween<androidx.compose.ui.unit.IntOffset>(260, easing = FastOutSlowInEasing)
-                                    val exitSpec = tween<androidx.compose.ui.unit.IntOffset>(220, easing = FastOutSlowInEasing)
-                                    val enterScale = scaleIn(
-                                        animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                        initialScale = 0.78f
-                                    ) + fadeIn(tween(200))
-                                    val exitScale = scaleOut(
-                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                        targetScale = 0.78f
-                                    ) + fadeOut(tween(160))
-
-                                    val transform = when (coverTransition) {
-                                        CoverTransition.NEXT_HORIZONTAL ->
-                                            (slideInHorizontally(enterSpec) { (it * 0.55f).toInt() } + enterScale) togetherWith
-                                                (slideOutHorizontally(exitSpec) { (-it * 0.55f).toInt() } + exitScale)
-                                        CoverTransition.PREVIOUS_HORIZONTAL ->
-                                            (slideInHorizontally(enterSpec) { (-it * 0.55f).toInt() } + enterScale) togetherWith
-                                                (slideOutHorizontally(exitSpec) { (it * 0.55f).toInt() } + exitScale)
-                                        CoverTransition.NEXT_VERTICAL ->
-                                            // Swipe bottom -> top: new cover rises from bottom (+Y), old exits to top (-Y)
-                                            (slideInVertically(enterSpec) { (it * 0.55f).toInt() } + enterScale) togetherWith
-                                                (slideOutVertically(exitSpec) { (-it * 0.55f).toInt() } + exitScale)
-                                        CoverTransition.PREVIOUS_VERTICAL ->
-                                            // Swipe top -> bottom: new cover drops from top (-Y), old exits to bottom (+Y)
-                                            (slideInVertically(enterSpec) { (-it * 0.55f).toInt() } + enterScale) togetherWith
-                                                (slideOutVertically(exitSpec) { (it * 0.55f).toInt() } + exitScale)
-                                    }
-                                    transform.using(SizeTransform(clip = false))
-                                },
-                                label = "coverSlide"
-                            ) { trackUri ->
-                                ArtworkImage(
-                                    contentUri = trackUri,
-                                    sizePx = 640,
+                            if (!perf.isLite) {
+                                Box(
                                     modifier = Modifier
+                                        .size(side * 1.25f)
+                                        .drawWithCache {
+                                            val glowBrush = Brush.radialGradient(
+                                                listOf(accent.copy(alpha = 0.32f), Color.Transparent)
+                                            )
+                                            onDrawBehind { drawRect(glowBrush) }
+                                        }
+                                )
+                            }
+                            val coverShape = RoundedCornerShape(if (perf.isLite) 16.dp else 26.dp)
+                            val coverContent: @Composable (String?) -> Unit = { trackUri ->
+                                val coverModifier = if (perf.isLite) {
+                                    Modifier
                                         .size(side)
-                                        .clip(RoundedCornerShape(26.dp))
+                                        .clip(coverShape)
+                                        .background(NavaSurface)
+                                        .drawWithCache {
+                                            val bottomScrim = Brush.verticalGradient(
+                                                0.55f to Color.Transparent,
+                                                1f to Color.Black.copy(alpha = 0.25f)
+                                            )
+                                            onDrawWithContent {
+                                                drawContent()
+                                                drawRect(bottomScrim)
+                                            }
+                                        }
+                                } else {
+                                    Modifier
+                                        .size(side)
+                                        .clip(coverShape)
                                         .background(
                                             Brush.linearGradient(
                                                 listOf(accent.copy(alpha = 0.28f), NavaSurface.copy(alpha = 0.6f))
                                             )
                                         )
-                                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(26.dp))
+                                        .border(1.dp, Color.White.copy(alpha = 0.18f), coverShape)
                                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                        .drawWithContent {
-                                            drawContent()
-                                            drawRect(
-                                                brush = Brush.verticalGradient(
-                                                    0f to Color.Black,
-                                                    0.45f to Color.Black,
-                                                    1f to Color.Black.copy(alpha = 0.18f)
-                                                ),
-                                                blendMode = BlendMode.DstIn
+                                        .drawWithCache {
+                                            val fadeMask = Brush.verticalGradient(
+                                                0f to Color.Black,
+                                                0.45f to Color.Black,
+                                                1f to Color.Black.copy(alpha = 0.18f)
                                             )
+                                            onDrawWithContent {
+                                                drawContent()
+                                                drawRect(brush = fadeMask, blendMode = BlendMode.DstIn)
+                                            }
                                         }
+                                }
+                                ArtworkImage(
+                                    contentUri = trackUri,
+                                    sizePx = perf.artworkMaxPx,
+                                    modifier = coverModifier
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.MusicNote,
@@ -540,6 +556,47 @@ fun NowPlayingScreen(
                                     )
                                 }
                             }
+                            // Lightweight cover transition: simple fade in Lite, carousel slide in Full
+                            AnimatedContent(
+                                targetState = playbackState.currentTrackUri,
+                                transitionSpec = {
+                                    if (!perf.enableTransitions) {
+                                        fadeIn(tween(120)) togetherWith fadeOut(tween(90))
+                                    } else {
+                                        val enterSpec = tween<androidx.compose.ui.unit.IntOffset>(260, easing = FastOutSlowInEasing)
+                                        val exitSpec = tween<androidx.compose.ui.unit.IntOffset>(220, easing = FastOutSlowInEasing)
+                                        val enterScale = scaleIn(
+                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                            initialScale = 0.78f
+                                        ) + fadeIn(tween(200))
+                                        val exitScale = scaleOut(
+                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                            targetScale = 0.78f
+                                        ) + fadeOut(tween(160))
+
+                                        val transform = when (coverTransition) {
+                                            CoverTransition.NEXT_HORIZONTAL ->
+                                                (slideInHorizontally(enterSpec) { (it * 0.55f).toInt() } + enterScale) togetherWith
+                                                    (slideOutHorizontally(exitSpec) { (-it * 0.55f).toInt() } + exitScale)
+                                            CoverTransition.PREVIOUS_HORIZONTAL ->
+                                                (slideInHorizontally(enterSpec) { (-it * 0.55f).toInt() } + enterScale) togetherWith
+                                                    (slideOutHorizontally(exitSpec) { (it * 0.55f).toInt() } + exitScale)
+                                            CoverTransition.NEXT_VERTICAL ->
+                                                // Swipe bottom -> top: new cover rises from bottom (+Y), old exits to top (-Y)
+                                                (slideInVertically(enterSpec) { (it * 0.55f).toInt() } + enterScale) togetherWith
+                                                    (slideOutVertically(exitSpec) { (-it * 0.55f).toInt() } + exitScale)
+                                            CoverTransition.PREVIOUS_VERTICAL ->
+                                                // Swipe top -> bottom: new cover drops from top (-Y), old exits to bottom (+Y)
+                                                (slideInVertically(enterSpec) { (-it * 0.55f).toInt() } + enterScale) togetherWith
+                                                    (slideOutVertically(exitSpec) { (it * 0.55f).toInt() } + exitScale)
+                                        }
+                                        transform.using(SizeTransform(clip = false))
+                                    }
+                                },
+                                label = "coverSlide"
+                            ) { trackUri ->
+                                coverContent(trackUri)
+                            }
                         }
                     }
 
@@ -547,8 +604,17 @@ fun NowPlayingScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(
-                                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))
+                            .then(
+                                if (perf.isLite) {
+                                    Modifier.background(Color.Black.copy(alpha = 0.25f))
+                                } else {
+                                    Modifier.drawWithCache {
+                                        val stripGrad = Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f))
+                                        )
+                                        onDrawBehind { drawRect(stripGrad) }
+                                    }
+                                }
                             )
                             .padding(top = 8.dp, bottom = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -661,10 +727,18 @@ fun NowPlayingScreen(
                             contentColor = Color.White
                         )
                     ) {
-                        Crossfade(targetState = playbackState.isPlaying, animationSpec = tween(180), label = "playPause") { playing ->
+                        if (perf.enableTransitions) {
+                            Crossfade(targetState = playbackState.isPlaying, animationSpec = tween(180), label = "playPause") { playing ->
+                                Icon(
+                                    imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = stringResource(if (playing) R.string.action_pause else R.string.action_play),
+                                    modifier = Modifier.size(48.dp)
+                                )
+                            }
+                        } else {
                             Icon(
-                                imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = stringResource(if (playing) R.string.action_pause else R.string.action_play),
+                                imageVector = if (playbackState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = stringResource(if (playbackState.isPlaying) R.string.action_pause else R.string.action_play),
                                 modifier = Modifier.size(48.dp)
                             )
                         }
@@ -925,10 +999,11 @@ private fun ProgressSection(
                 },
                 modifier = Modifier.fillMaxWidth().height(32.dp),
                 thumb = {
+                    val isLite = LocalPerformanceProfile.current.isLite
                     Box(
                         Modifier
                             .size(22.dp)
-                            .shadow(4.dp, CircleShape)
+                            .then(if (isLite) Modifier else Modifier.shadow(4.dp, CircleShape))
                             .background(Color.White, CircleShape)
                             .border(4.dp, accent, CircleShape)
                     )
@@ -964,15 +1039,9 @@ private fun ProgressSection(
 
 @Composable
 private fun PlayOrderButton(mode: PlayOrderMode, accent: Color, onClick: () -> Unit) {
+    val enableTransitions = LocalPerformanceProfile.current.enableTransitions
     IconButton(onClick = onClick, modifier = Modifier.size(54.dp)) {
-        AnimatedContent(
-            targetState = mode,
-            transitionSpec = {
-                (fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f)) togetherWith
-                    (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.6f))
-            },
-            label = "playOrder"
-        ) { m ->
+        val iconContent: @Composable (PlayOrderMode) -> Unit = { m ->
             Icon(
                 imageVector = when (m) {
                     PlayOrderMode.NORMAL -> Icons.AutoMirrored.Filled.PlaylistPlay
@@ -989,6 +1058,18 @@ private fun PlayOrderButton(mode: PlayOrderMode, accent: Color, onClick: () -> U
                 tint = if (m == PlayOrderMode.NORMAL) MaterialTheme.colorScheme.onSurfaceVariant else accent,
                 modifier = Modifier.size(30.dp)
             )
+        }
+        if (enableTransitions) {
+            AnimatedContent(
+                targetState = mode,
+                transitionSpec = {
+                    (fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f)) togetherWith
+                        (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.6f))
+                },
+                label = "playOrder"
+            ) { m -> iconContent(m) }
+        } else {
+            iconContent(mode)
         }
     }
 }
