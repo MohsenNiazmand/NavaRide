@@ -572,8 +572,7 @@ class Media3PlaybackController(
         if (prevTracks.isEmpty()) return
         fContext.currentFolderIndex = prevIdx
 
-        val lastIndex = (prevTracks.size - 1).coerceAtLeast(0)
-        playTracksInternal(prevTracks, lastIndex, resetFolderContext = false)
+        playTracksInternal(prevTracks, 0, resetFolderContext = false)
     }
 
     override fun playTrack(track: Track) {
