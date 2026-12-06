@@ -40,12 +40,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -146,6 +149,7 @@ fun MainNavigationRoot(
     onStatusBarColorChange: (Color) -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(NavTab.NOW_PLAYING) }
+    var openHomeFromMiniPlayer by remember { mutableStateOf(false) }
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
 
     val scope = rememberCoroutineScope()
@@ -372,6 +376,7 @@ fun MainNavigationRoot(
                             onClick = {
                                 navFocusManager.clearFocus()
                                 navKeyboardController?.hide()
+                                openHomeFromMiniPlayer = false
                                 selectedTab = tab
                                 if (tab == NavTab.SETTINGS) {
                                     settingsSubScreen = SettingsSubScreen.MAIN
@@ -413,7 +418,20 @@ fun MainNavigationRoot(
                                 .fillMaxWidth()
                                 .clipToBounds()
                         ) {
-                            Crossfade(targetState = selectedTab, animationSpec = tween(200), label = "tab") { tab ->
+                            AnimatedContent(
+                                targetState = selectedTab,
+                                transitionSpec = {
+                                    if (targetState == NavTab.NOW_PLAYING && openHomeFromMiniPlayer) {
+                                        (slideInVertically(
+                                            animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                        ) { fullHeight -> fullHeight / 3 } + fadeIn(tween(180))) togetherWith
+                                            fadeOut(tween(140))
+                                    } else {
+                                        fadeIn(tween(180)) togetherWith fadeOut(tween(150))
+                                    }
+                                },
+                                label = "tab"
+                            ) { tab ->
                                 when (tab) {
                                     NavTab.NOW_PLAYING -> {
                                         NowPlayingScreen(
@@ -446,6 +464,15 @@ fun MainNavigationRoot(
                                                 ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
                                                 ?.let { t -> { pendingDelete = t } },
                                             accentOverride = unifiedAccent,
+                                            currentFolderName = if (isBluetoothActive) null else {
+                                                liveCurrentTrack?.folderPath
+                                                    ?.replace('\\', '/')
+                                                    ?.trim()
+                                                    ?.trim('/')
+                                                    ?.substringAfterLast('/')
+                                                    ?.ifBlank { null }
+                                                    ?: stringResource(R.string.label_root_folder)
+                                            },
                                             onNextFolder = if (isBluetoothActive) null else {
                                                 { appContainer.playbackController.skipToNextFolder() }
                                             },
@@ -658,7 +685,13 @@ fun MainNavigationRoot(
                                     appContainer.playbackSourceCoordinator.dispatchVehicleAction(VehicleAction.NEXT)
                                 },
                                 onOpen = {
-                                    selectedTab = if (isBluetoothActive) NavTab.BLUETOOTH else NavTab.NOW_PLAYING
+                                    if (isBluetoothActive) {
+                                        openHomeFromMiniPlayer = false
+                                        selectedTab = NavTab.BLUETOOTH
+                                    } else {
+                                        openHomeFromMiniPlayer = true
+                                        selectedTab = NavTab.NOW_PLAYING
+                                    }
                                 },
                                 accentColor = unifiedAccent
                             )

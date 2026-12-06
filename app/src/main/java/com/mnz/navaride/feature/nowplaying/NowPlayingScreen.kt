@@ -5,12 +5,16 @@ import android.media.AudioManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,6 +131,7 @@ fun NowPlayingScreen(
     onFavoriteToggle: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
     accentOverride: Color? = null,
+    currentFolderName: String? = null,
     onNextFolder: (() -> Unit)? = null,
     onPreviousFolder: (() -> Unit)? = null,
     swipeTrackEnabled: Boolean = true,
@@ -156,11 +161,17 @@ fun NowPlayingScreen(
 
     var hudState by remember { mutableStateOf<GestureHudState?>(null) }
     var hudTriggerNonce by remember { mutableIntStateOf(0) }
+    // +1 = Next (slide from right), -1 = Previous (slide from left)
+    var coverSlideDirection by remember { mutableIntStateOf(1) }
 
     // Auto-hide gesture HUD after brief feedback window
     LaunchedEffect(hudTriggerNonce) {
         if (hudState != null) {
-            val timeoutMs = if (hudState is GestureHudState.Volume) 1200L else 750L
+            val timeoutMs = when (hudState) {
+                is GestureHudState.Volume,
+                is GestureHudState.FolderSkip -> 1250L
+                else -> 750L
+            }
             delay(timeoutMs)
             hudState = null
         }
@@ -297,21 +308,25 @@ fun NowPlayingScreen(
                                             )
                                             when (action) {
                                                 SingleFingerSwipeAction.NEXT_TRACK -> {
+                                                    coverSlideDirection = 1
                                                     latestOnSkipNext()
                                                     hudState = GestureHudState.TrackSkip(HorizontalSwipeAction.NEXT)
                                                     hudTriggerNonce++
                                                 }
                                                 SingleFingerSwipeAction.PREVIOUS_TRACK -> {
+                                                    coverSlideDirection = -1
                                                     latestOnSkipPrevious()
                                                     hudState = GestureHudState.TrackSkip(HorizontalSwipeAction.PREVIOUS)
                                                     hudTriggerNonce++
                                                 }
                                                 SingleFingerSwipeAction.NEXT_FOLDER -> {
+                                                    coverSlideDirection = 1
                                                     latestOnNextFolder?.invoke()
                                                     hudState = GestureHudState.FolderSkip(HorizontalSwipeAction.NEXT)
                                                     hudTriggerNonce++
                                                 }
                                                 SingleFingerSwipeAction.PREVIOUS_FOLDER -> {
+                                                    coverSlideDirection = -1
                                                     latestOnPreviousFolder?.invoke()
                                                     hudState = GestureHudState.FolderSkip(HorizontalSwipeAction.PREVIOUS)
                                                     hudTriggerNonce++
@@ -383,37 +398,63 @@ fun NowPlayingScreen(
                                         Brush.radialGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))
                                     )
                             )
-                            ArtworkImage(
-                                contentUri = playbackState.currentTrackUri,
-                                sizePx = 640,
-                                modifier = Modifier
-                                    .size(side)
-                                    .clip(RoundedCornerShape(26.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(accent.copy(alpha = 0.28f), NavaSurface.copy(alpha = 0.6f))
+                            // Lightweight GPU-only cover carousel transition: slide + depth scale + fade
+                            AnimatedContent(
+                                targetState = playbackState.currentTrackUri,
+                                transitionSpec = {
+                                    val dir = coverSlideDirection
+                                    val enter = slideInHorizontally(
+                                        animationSpec = tween(260, easing = FastOutSlowInEasing)
+                                    ) { (it * 0.55f * dir).toInt() } +
+                                        scaleIn(
+                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                            initialScale = 0.78f
+                                        ) +
+                                        fadeIn(tween(200))
+                                    val exit = slideOutHorizontally(
+                                        animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                    ) { (-it * 0.55f * dir).toInt() } +
+                                        scaleOut(
+                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                            targetScale = 0.78f
+                                        ) +
+                                        fadeOut(tween(160))
+                                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                                },
+                                label = "coverSlide"
+                            ) { trackUri ->
+                                ArtworkImage(
+                                    contentUri = trackUri,
+                                    sizePx = 640,
+                                    modifier = Modifier
+                                        .size(side)
+                                        .clip(RoundedCornerShape(26.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(accent.copy(alpha = 0.28f), NavaSurface.copy(alpha = 0.6f))
+                                            )
                                         )
+                                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(26.dp))
+                                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                        .drawWithContent {
+                                            drawContent()
+                                            drawRect(
+                                                brush = Brush.verticalGradient(
+                                                    0f to Color.Black,
+                                                    0.45f to Color.Black,
+                                                    1f to Color.Black.copy(alpha = 0.18f)
+                                                ),
+                                                blendMode = BlendMode.DstIn
+                                            )
+                                        }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.MusicNote,
+                                        contentDescription = null,
+                                        tint = Color.White.copy(alpha = 0.85f),
+                                        modifier = Modifier.size(92.dp)
                                     )
-                                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(26.dp))
-                                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                    .drawWithContent {
-                                        drawContent()
-                                        drawRect(
-                                            brush = Brush.verticalGradient(
-                                                0f to Color.Black,
-                                                0.45f to Color.Black,
-                                                1f to Color.Black.copy(alpha = 0.18f)
-                                            ),
-                                            blendMode = BlendMode.DstIn
-                                        )
-                                    }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.85f),
-                                    modifier = Modifier.size(92.dp)
-                                )
+                                }
                             }
                         }
                     }
@@ -445,7 +486,7 @@ fun NowPlayingScreen(
                     }
                 }
 
-                // Live Gesture Feedback HUD (Volume bar or Track Skip indicator)
+                // Live Gesture Feedback HUD (Volume bar, Folder preview, or Track Skip indicator)
                 androidx.compose.animation.AnimatedVisibility(
                     visible = hudState != null && !showGestureGuide,
                     enter = fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.92f),
@@ -453,7 +494,11 @@ fun NowPlayingScreen(
                     modifier = Modifier.align(Alignment.Center)
                 ) {
                     hudState?.let { hud ->
-                        GestureFeedbackHud(hud = hud, accent = accent)
+                        GestureFeedbackHud(
+                            hud = hud,
+                            accent = accent,
+                            currentFolderName = currentFolderName
+                        )
                     }
                 }
 
@@ -507,7 +552,10 @@ fun NowPlayingScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilledIconButton(
-                        onClick = onSkipPrevious,
+                        onClick = {
+                            coverSlideDirection = -1
+                            onSkipPrevious()
+                        },
                         enabled = playbackState.hasPrevious || playbackState.repeatMode == RepeatMode.ALL,
                         modifier = Modifier.size(66.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
@@ -538,7 +586,10 @@ fun NowPlayingScreen(
                         }
                     }
                     FilledIconButton(
-                        onClick = onSkipNext,
+                        onClick = {
+                            coverSlideDirection = 1
+                            onSkipNext()
+                        },
                         enabled = playbackState.hasNext || playbackState.repeatMode == RepeatMode.ALL,
                         modifier = Modifier.size(66.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
@@ -583,7 +634,8 @@ fun NowPlayingScreen(
 @Composable
 private fun GestureFeedbackHud(
     hud: GestureHudState,
-    accent: Color
+    accent: Color,
+    currentFolderName: String? = null
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -618,25 +670,48 @@ private fun GestureFeedbackHud(
                 }
             }
             is GestureHudState.FolderSkip -> {
+                val label = stringResource(
+                    if (hud.action == HorizontalSwipeAction.NEXT) R.string.gesture_next_folder else R.string.gesture_prev_folder
+                )
+                val folderDisplay = currentFolderName?.takeIf { it.isNotBlank() }
                 Row(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                    modifier = Modifier
+                        .widthIn(min = 210.dp, max = 380.dp)
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Folder,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(30.dp)
-                    )
-                    Text(
-                        text = stringResource(
-                            if (hud.action == HorizontalSwipeAction.NEXT) R.string.gesture_next_folder else R.string.gesture_prev_folder
-                        ),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .background(accent.copy(alpha = 0.18f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Folder,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accent,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (folderDisplay != null) {
+                            Text(
+                                text = folderDisplay,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
             is GestureHudState.PlayPauseToggle -> {
