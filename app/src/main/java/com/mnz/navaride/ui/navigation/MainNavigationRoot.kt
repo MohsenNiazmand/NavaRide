@@ -43,8 +43,12 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -319,50 +323,67 @@ fun MainNavigationRoot(
     val realDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     val navFocusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val navKeyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    var isSidebarCollapsed by rememberSaveable { mutableStateOf(false) }
+    val isHomeTab = selectedTab == NavTab.NOW_PLAYING
+    val effectiveSidebarCollapsed = isSidebarCollapsed && isHomeTab
+    val sidebarWidth by animateDpAsState(
+        targetValue = if (effectiveSidebarCollapsed) 0.dp else 104.dp,
+        animationSpec = tween(200),
+        label = "sidebarWidth"
+    )
 
     val navigationRailContent = @Composable {
-        NavigationRail(
-            modifier = Modifier.fillMaxHeight().width(104.dp),
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Spacer(Modifier.weight(1f))
-            NavTab.values().forEach { tab ->
-                NavigationRailItem(
-                    modifier = Modifier
-                        .padding(vertical = 4.dp)
-                        .defaultMinSize(minHeight = 64.dp),
-                    icon = {
-                        Icon(
-                            tab.icon,
-                            contentDescription = stringResource(tab.labelRes),
-                            modifier = Modifier.size(30.dp)
+        if (sidebarWidth > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(sidebarWidth)
+                    .clipToBounds()
+            ) {
+                NavigationRail(
+                    modifier = Modifier.fillMaxHeight().width(104.dp),
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    Spacer(Modifier.weight(1f))
+                    NavTab.entries.forEach { tab ->
+                        NavigationRailItem(
+                            modifier = Modifier
+                                .padding(vertical = 4.dp)
+                                .defaultMinSize(minHeight = 64.dp),
+                            icon = {
+                                Icon(
+                                    tab.icon,
+                                    contentDescription = stringResource(tab.labelRes),
+                                    modifier = Modifier.size(30.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    stringResource(tab.labelRes),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            },
+                            selected = selectedTab == tab,
+                            colors = NavigationRailItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                            ),
+                            onClick = {
+                                navFocusManager.clearFocus()
+                                navKeyboardController?.hide()
+                                selectedTab = tab
+                                if (tab == NavTab.SETTINGS) {
+                                    settingsSubScreen = SettingsSubScreen.MAIN
+                                } else if (tab == NavTab.BLUETOOTH) {
+                                    onBluetoothTabSelected()
+                                }
+                            }
                         )
-                    },
-                    label = {
-                        Text(
-                            stringResource(tab.labelRes),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    },
-                    selected = selectedTab == tab,
-                    colors = NavigationRailItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                    ),
-                    onClick = {
-                        navFocusManager.clearFocus()
-                        navKeyboardController?.hide()
-                        selectedTab = tab
-                        if (tab == NavTab.SETTINGS) {
-                            settingsSubScreen = SettingsSubScreen.MAIN
-                        } else if (tab == NavTab.BLUETOOTH) {
-                            onBluetoothTabSelected()
-                        }
                     }
-                )
+                    Spacer(Modifier.weight(1f))
+                }
             }
-            Spacer(Modifier.weight(1f))
         }
     }
 
@@ -376,7 +397,8 @@ fun MainNavigationRoot(
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
         ) {
-            Row(modifier = modifier.fillMaxSize()) {
+            Box(modifier = modifier.fillMaxSize()) {
+                Row(modifier = Modifier.fillMaxSize()) {
                 if (isLeftHandDrive) {
                     navigationRailContent()
                 }
@@ -644,8 +666,45 @@ fun MainNavigationRoot(
                     }
                 }
 
-                if (!isLeftHandDrive) {
-                    navigationRailContent()
+                    if (!isLeftHandDrive) {
+                        navigationRailContent()
+                    }
+                }
+
+                // Single outer-edge toggle handle shown only on Home tab
+                if (isHomeTab) {
+                    val handleShape = if (isLeftHandDrive) {
+                        RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+                    } else {
+                        RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+                    }
+                    val handleIcon = if (isLeftHandDrive) {
+                        if (isSidebarCollapsed) Icons.Default.ChevronRight else Icons.Default.ChevronLeft
+                    } else {
+                        if (isSidebarCollapsed) Icons.Default.ChevronLeft else Icons.Default.ChevronRight
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(if (isLeftHandDrive) androidx.compose.ui.Alignment.TopStart else androidx.compose.ui.Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(top = 18.dp)
+                            .offset(x = if (isLeftHandDrive) sidebarWidth else -sidebarWidth)
+                            .width(34.dp)
+                            .height(58.dp)
+                            .clip(handleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .clickable { isSidebarCollapsed = !isSidebarCollapsed },
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = handleIcon,
+                            contentDescription = stringResource(
+                                if (isSidebarCollapsed) R.string.sidebar_expand else R.string.sidebar_collapse
+                            ),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }

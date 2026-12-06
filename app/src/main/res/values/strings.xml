@@ -389,4 +389,6 @@
     <string name="gesture_prev_folder">Previous Folder</string>
     <string name="settings_gestures_section_title">Home Screen Gestures</string>
     <string name="settings_gestures_replay_guide">Replay Guide</string>
+    <string name="sidebar_collapse">Collapse Sidebar</string>
+    <string name="sidebar_expand">Expand Sidebar</string>
 </resources>

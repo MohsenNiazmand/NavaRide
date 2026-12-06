@@ -374,4 +374,6 @@
     <string name="gesture_prev_folder">پوشه قبلی</string>
     <string name="settings_gestures_section_title">ژست‌های حرکتی صفحه اصلی</string>
     <string name="settings_gestures_replay_guide">نمایش دوباره آموزش</string>
+    <string name="sidebar_collapse">بستن نوار کناری</string>
+    <string name="sidebar_expand">باز کردن نوار کناری</string>
 </resources>
