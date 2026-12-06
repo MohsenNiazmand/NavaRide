@@ -349,4 +349,25 @@
     <string name="bt_tech_explain_oem">This head unit routes Bluetooth music through a dedicated hardware/MCU audio channel controlled by its manufacturer Bluetooth app.</string>
     <string name="bt_tech_explain_hybrid">AVRCP controls work inside NavaRide, while speaker audio routing may require switching to the manufacturer Bluetooth app channel.</string>
     <string name="bt_tech_explain_unsupported">No A2DP Sink profile or OEM car Bluetooth receiver package was detected on this device.</string>
+
+    <string name="equalizer_tab_eq">Equalizer</string>
+    <string name="equalizer_tab_balance_fader">Balance / Fader</string>
+    <string name="equalizer_preset_picker_title">Sound Preset</string>
+    <string name="balance_label">Balance</string>
+    <string name="fader_label">Fader</string>
+    <string name="balance_front">Front</string>
+    <string name="balance_rear">Rear</string>
+    <string name="balance_left">Left</string>
+    <string name="balance_right">Right</string>
+    <string name="balance_center">Center</string>
+    <string name="balance_value_left">L %d</string>
+    <string name="balance_value_right">R %d</string>
+    <string name="fader_value_front">F %d</string>
+    <string name="fader_value_rear">R %d</string>
+    <string name="balance_presets_title">Quick Sound Focus</string>
+    <string name="balance_preset_all">All Seats</string>
+    <string name="balance_preset_driver">Driver</string>
+    <string name="balance_preset_front">Front</string>
+    <string name="balance_preset_rear">Rear</string>
+    <string name="balance_fader_hardware_note">Left/Right balance is applied in real time on all devices. Front/Rear fader applies directly to 4-channel audio; on 2-channel stereo head units, physical front/rear speaker fading depends on the car\'s built-in DSP.</string>
 </resources>

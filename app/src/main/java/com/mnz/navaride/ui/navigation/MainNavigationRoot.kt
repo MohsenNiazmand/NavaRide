@@ -464,7 +464,8 @@ fun MainNavigationRoot(
                                                 .statusBarsPadding()
                                         ) {
                                             EqualizerScreen(
-                                                manager = appContainer.equalizerManager
+                                                manager = appContainer.equalizerManager,
+                                                isLeftHandDrive = isLeftHandDrive
                                             )
                                         }
                                     }

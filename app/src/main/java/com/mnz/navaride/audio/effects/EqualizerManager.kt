@@ -31,10 +31,17 @@ class EqualizerManager(context: Context? = null) {
     private val _preset = MutableStateFlow(EqPreset.FLAT)
     val preset: StateFlow<EqPreset> = _preset.asStateFlow()
 
+    private val _balanceFader = MutableStateFlow(BalanceFaderState())
+    val balanceFader: StateFlow<BalanceFaderState> = _balanceFader.asStateFlow()
+
     init {
         val saved = prefs?.getString(KEY_LAST_PRESET, null)
             ?.let { name -> EqPreset.values().firstOrNull { it.name == name } }
         applyPreset(saved ?: EqPreset.FLAT)
+
+        val savedBalance = prefs?.getFloat(KEY_BALANCE, 0f)?.coerceIn(-1f, 1f) ?: 0f
+        val savedFader = prefs?.getFloat(KEY_FADER, 0f)?.coerceIn(-1f, 1f) ?: 0f
+        pushBalanceFader(savedBalance, savedFader, persist = false)
     }
 
     fun applyPreset(preset: EqPreset) {
@@ -63,6 +70,33 @@ class EqualizerManager(context: Context? = null) {
     /** Back to flat bands in both the sound and the UI state. */
     fun reset() = applyPreset(EqPreset.FLAT)
 
+    fun setBalanceFader(balance: Float, fader: Float) {
+        pushBalanceFader(balance.coerceIn(-1f, 1f), fader.coerceIn(-1f, 1f), persist = true)
+    }
+
+    fun nudgeBalanceFader(deltaBalance: Float, deltaFader: Float) {
+        val current = _balanceFader.value
+        val nextBalance = ((current.balance + deltaBalance) * 10f).let { kotlin.math.round(it) / 10f }.coerceIn(-1f, 1f)
+        val nextFader = ((current.fader + deltaFader) * 10f).let { kotlin.math.round(it) / 10f }.coerceIn(-1f, 1f)
+        pushBalanceFader(nextBalance, nextFader, persist = true)
+    }
+
+    fun resetBalanceFader() {
+        pushBalanceFader(0f, 0f, persist = true)
+    }
+
+    private fun pushBalanceFader(balance: Float, fader: Float, persist: Boolean) {
+        val state = BalanceFaderState(balance = balance, fader = fader)
+        _balanceFader.value = state
+        processor.setBalanceFader(balance, fader)
+        if (persist) {
+            prefs?.edit()
+                ?.putFloat(KEY_BALANCE, balance)
+                ?.putFloat(KEY_FADER, fader)
+                ?.apply()
+        }
+    }
+
     private fun push(levels: List<Int>) {
         _bandLevels.value = levels
         processor.setGains(FloatArray(EqBands.COUNT) { levels[it] / 100f })
@@ -75,6 +109,8 @@ class EqualizerManager(context: Context? = null) {
 
     companion object {
         private const val KEY_LAST_PRESET = "last_preset"
+        private const val KEY_BALANCE = "sound_balance"
+        private const val KEY_FADER = "sound_fader"
 
         /** Preset gains in millibel for the bands in [EqBands.CENTERS]. */
         val PRESET_GAINS: Map<EqPreset, IntArray> = mapOf(

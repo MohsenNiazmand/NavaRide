@@ -334,4 +334,25 @@
     <string name="bt_tech_explain_oem">در این مانیتور، صدای بلوتوث از یک کانال سخت‌افزاری/MCU جدا عبور می‌کند که توسط برنامه بلوتوث سازنده فعال می‌شود.</string>
     <string name="bt_tech_explain_hybrid">کنترل‌های AVRCP در NavaRide کار می‌کنند، اما برای شنیدن صدا روی بلندگوها ممکن است لازم باشد کانال صوتی برنامه بلوتوث سازنده فعال شود.</string>
     <string name="bt_tech_explain_unsupported">پروفایل A2DP Sink یا پکیج بلوتوث خودرویی سازنده روی این دستگاه شناسایی نشد.</string>
+
+    <string name="equalizer_tab_eq">اکولایزر</string>
+    <string name="equalizer_tab_balance_fader">بالانس و فیدر</string>
+    <string name="equalizer_preset_picker_title">پیش‌تنظیم صدا</string>
+    <string name="balance_label">بالانس (چپ / راست)</string>
+    <string name="fader_label">فیدر (جلو / عقب)</string>
+    <string name="balance_front">جلو</string>
+    <string name="balance_rear">عقب</string>
+    <string name="balance_left">چپ</string>
+    <string name="balance_right">راست</string>
+    <string name="balance_center">مرکز</string>
+    <string name="balance_value_left">چپ %d</string>
+    <string name="balance_value_right">راست %d</string>
+    <string name="fader_value_front">جلو %d</string>
+    <string name="fader_value_rear">عقب %d</string>
+    <string name="balance_presets_title">تمرکز سریع صدا</string>
+    <string name="balance_preset_all">همه صندلی‌ها</string>
+    <string name="balance_preset_driver">راننده</string>
+    <string name="balance_preset_front">جلو</string>
+    <string name="balance_preset_rear">عقب</string>
+    <string name="balance_fader_hardware_note">بالانس چپ و راست به‌صورت آنی روی همه دستگاه‌ها اعمال می‌شود. فیدر جلو و عقب روی صدای ۴ کاناله مستقیم عمل می‌کند؛ در مانیتورهای استریوی ۲ کاناله، تفکیک فیزیکی بلندگوهای جلو و عقب به DSP داخلی خودرو وابسته است.</string>
 </resources>

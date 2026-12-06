@@ -16,13 +16,24 @@ import java.nio.ByteOrder
 class SoftwareEqProcessor : BaseAudioProcessor() {
 
     @Volatile private var pendingGainsDb = FloatArray(EqBands.COUNT)
+    @Volatile private var pendingBalance = 0f
+    @Volatile private var pendingFader = 0f
     @Volatile private var dirty = true
     private var bank: EqFilterBank? = null
     private var channels = 2
+    private var channelGains = floatArrayOf(1f, 1f)
+    private var isBalanceFaderNeutral = true
 
     /** Safe to call from any thread; applied on the audio thread before the next buffer. */
     fun setGains(gainsDb: FloatArray) {
         pendingGainsDb = gainsDb.copyOf()
+        dirty = true
+    }
+
+    /** Safe to call from any thread; applied on the audio thread before the next buffer. */
+    fun setBalanceFader(balance: Float, fader: Float) {
+        pendingBalance = balance.coerceIn(-1f, 1f)
+        pendingFader = fader.coerceIn(-1f, 1f)
         dirty = true
     }
 
@@ -45,17 +56,26 @@ class SoftwareEqProcessor : BaseAudioProcessor() {
         if (dirty) {
             dirty = false
             filters.setGains(pendingGainsDb)
+            val b = pendingBalance
+            val f = pendingFader
+            channelGains = computeChannelGains(b, f, channels)
+            isBalanceFaderNeutral = channelGains.all { kotlin.math.abs(it - 1f) < 0.005f }
         }
         val output = replaceOutputBuffer(size)
-        if (filters.isFlat) {
+        if (filters.isFlat && isBalanceFaderNeutral) {
             output.put(inputBuffer)
         } else {
             val input = inputBuffer.order(ByteOrder.nativeOrder())
             output.order(ByteOrder.nativeOrder())
+            val applyEq = !filters.isFlat
+            val gains = channelGains
             var channel = 0
             while (input.remaining() >= 2) {
-                val x = input.short / 32768f
-                val y = filters.process(x, channel)
+                var y = input.short / 32768f
+                if (applyEq) {
+                    y = filters.process(y, channel)
+                }
+                y *= gains[channel]
                 output.putShort((y * 32768f).toInt().coerceIn(-32768, 32767).toShort())
                 channel = (channel + 1) % channels
             }
