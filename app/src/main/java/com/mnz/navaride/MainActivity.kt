@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
                 var statusBarColor by remember { mutableStateOf<Color?>(null) }
                 val activeStatusBarColor = statusBarColor ?: defaultBg
                 val view = LocalView.current
-                SideEffect {
+                LaunchedEffect(activeStatusBarColor) {
                     @Suppress("DEPRECATION")
                     window.statusBarColor = activeStatusBarColor.toArgb()
                     WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =

@@ -65,6 +65,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
+import com.mnz.navaride.core.perf.LocalPerformanceProfile
 import com.mnz.navaride.core.perf.PerfMonitor
 import com.mnz.navaride.core.perf.PerformanceMode
 import com.mnz.navaride.core.perf.VisualizerQuality
@@ -350,16 +351,21 @@ fun MainNavigationRoot(
         allTracks.firstOrNull { it.contentUri == playbackState.currentTrackUri } ?: currentTrack
     }
 
+    val perf = LocalPerformanceProfile.current
     val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
-    val unifiedAccent by animateColorAsState(artColor ?: NavaElectricCyan, tween(600), label = "unifiedAccent")
+    val targetAccent = artColor ?: NavaElectricCyan
+    val unifiedAccent = if (perf.animateAccent) {
+        animateColorAsState(targetAccent, tween(250), label = "unifiedAccent").value
+    } else {
+        targetAccent
+    }
     val targetStatusBarColor = computeStatusBarColor(
         isNowPlayingTab = selectedTab == NavTab.NOW_PLAYING,
         themeBackground = MaterialTheme.colorScheme.background,
-        nowPlayingAccent = unifiedAccent
+        nowPlayingAccent = targetAccent
     )
-    val statusBarColor by animateColorAsState(targetStatusBarColor, tween(300), label = "statusBarColor")
-    SideEffect {
-        onStatusBarColorChange(statusBarColor)
+    LaunchedEffect(targetStatusBarColor) {
+        onStatusBarColorChange(targetStatusBarColor)
     }
 
     val realDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
@@ -368,11 +374,16 @@ fun MainNavigationRoot(
     var isSidebarCollapsed by rememberSaveable { mutableStateOf(false) }
     val isHomeTab = selectedTab == NavTab.NOW_PLAYING
     val effectiveSidebarCollapsed = isSidebarCollapsed && isHomeTab
-    val sidebarWidth by animateDpAsState(
-        targetValue = if (effectiveSidebarCollapsed) 0.dp else 104.dp,
-        animationSpec = tween(200),
-        label = "sidebarWidth"
-    )
+    val targetSidebarWidth = if (effectiveSidebarCollapsed) 0.dp else 104.dp
+    val sidebarWidth = if (perf.enableTransitions) {
+        animateDpAsState(
+            targetValue = targetSidebarWidth,
+            animationSpec = tween(200),
+            label = "sidebarWidth"
+        ).value
+    } else {
+        targetSidebarWidth
+    }
 
     val navigationRailContent = @Composable {
         if (sidebarWidth > 0.dp) {
@@ -430,11 +441,16 @@ fun MainNavigationRoot(
         }
     }
 
+    val baseColorScheme = MaterialTheme.colorScheme
+    val themedColorScheme = remember(baseColorScheme, targetAccent) {
+        baseColorScheme.copy(
+            primary = targetAccent,
+            secondary = targetAccent
+        )
+    }
+
     MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(
-            primary = unifiedAccent,
-            secondary = unifiedAccent
-        ),
+        colorScheme = themedColorScheme,
         typography = MaterialTheme.typography
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
@@ -456,20 +472,7 @@ fun MainNavigationRoot(
                                 .fillMaxWidth()
                                 .clipToBounds()
                         ) {
-                            AnimatedContent(
-                                targetState = selectedTab,
-                                transitionSpec = {
-                                    if (targetState == NavTab.NOW_PLAYING && openHomeFromMiniPlayer) {
-                                        (slideInVertically(
-                                            animationSpec = tween(220, easing = FastOutSlowInEasing)
-                                        ) { fullHeight -> fullHeight / 3 } + fadeIn(tween(180))) togetherWith
-                                            fadeOut(tween(140))
-                                    } else {
-                                        fadeIn(tween(180)) togetherWith fadeOut(tween(150))
-                                    }
-                                },
-                                label = "tab"
-                            ) { tab ->
+                            val renderTab: @Composable (NavTab) -> Unit = { tab ->
                                 when (tab) {
                                     NavTab.NOW_PLAYING -> {
                                         NowPlayingScreen(
@@ -712,6 +715,26 @@ fun MainNavigationRoot(
                                         }
                                     }
                                 }
+                            }
+                            if (perf.enableTransitions) {
+                                AnimatedContent(
+                                    targetState = selectedTab,
+                                    transitionSpec = {
+                                        if (targetState == NavTab.NOW_PLAYING && openHomeFromMiniPlayer) {
+                                            (slideInVertically(
+                                                animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                            ) { fullHeight -> fullHeight / 3 } + fadeIn(tween(180))) togetherWith
+                                                fadeOut(tween(140))
+                                        } else {
+                                            fadeIn(tween(180)) togetherWith fadeOut(tween(150))
+                                        }
+                                    },
+                                    label = "tab"
+                                ) { tab ->
+                                    renderTab(tab)
+                                }
+                            } else {
+                                renderTab(selectedTab)
                             }
                             // First launch: keep overlay visible until the first track list is loaded into player
                             androidx.compose.animation.AnimatedVisibility(

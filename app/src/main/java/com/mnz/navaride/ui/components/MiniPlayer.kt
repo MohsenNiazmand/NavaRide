@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mnz.navaride.R
+import com.mnz.navaride.core.perf.LocalPerformanceProfile
 import com.mnz.navaride.domain.playback.PlaybackState
 
 /** Compact now-playing bar shown on every screen except Home. */
@@ -59,7 +60,11 @@ fun MiniPlayer(
     val artColor by rememberArtworkAccent(if (accentColor == null) playbackState.currentTrackUri else null)
     val defaultAccent = MaterialTheme.colorScheme.primary
     val targetAccent = accentColor ?: artColor ?: defaultAccent
-    val activeAccent by animateColorAsState(targetAccent, tween(500), label = "miniPlayerAccent")
+    val activeAccent = if (LocalPerformanceProfile.current.animateAccent) {
+        animateColorAsState(targetAccent, tween(250), label = "miniPlayerAccent").value
+    } else {
+        targetAccent
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
