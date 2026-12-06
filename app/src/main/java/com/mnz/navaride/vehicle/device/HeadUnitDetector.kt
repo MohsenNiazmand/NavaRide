@@ -109,7 +109,9 @@ fun classifyHeadUnit(
     }
 
     val hasOemBt = detectedOemPackages.isNotEmpty()
-    val hasAospSink = a2dpSinkSupported || avrcpControllerSupported || mediaBrowserServices.isNotEmpty()
+    // Require actual A2DP Sink (profile 11) support; many standard phones (e.g. Xiaomi/HyperOS)
+    // expose BluetoothMediaBrowserService in com.android.bluetooth without enabling A2DP Sink.
+    val hasAospSink = a2dpSinkSupported
 
     val btTechnology = when {
         hasOemBt && hasAospSink -> BluetoothAudioTechnology.HYBRID_SINK_AND_OEM
@@ -245,7 +247,7 @@ class AndroidHeadUnitDetector(
                 isLowRamDevice = isLowRam,
                 hasAutomotiveFeature = hasAutomotive,
                 a2dpSinkSupported = btStatus?.a2dpSinkSupported == true,
-                avrcpControllerSupported = btStatus?.avrcpConnected == true || btMediaBrowsers.isNotEmpty(),
+                avrcpControllerSupported = btStatus?.a2dpSinkSupported == true && btStatus.avrcpConnected,
                 mediaBrowserServices = btMediaBrowsers,
                 detectedOemPackages = detectedOem
             )

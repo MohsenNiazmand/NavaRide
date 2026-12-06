@@ -70,6 +70,16 @@ data class HeadUnitProfile(
     val detectedOemPackages: List<DetectedOemPackage>,
     val primaryOemPackage: String?
 ) {
+    /**
+     * True when this device can act as a Bluetooth audio receiver (car head unit / A2DP Sink / OEM BT)
+     * or the user explicitly configured an OEM Bluetooth package. False on standard phones/tablets/TVs.
+     */
+    fun shouldShowBluetoothReceiverUi(customOemPackage: String = ""): Boolean {
+        if (customOemPackage.isNotBlank()) return true
+        if (btTechnology != BluetoothAudioTechnology.SOURCE_ONLY_OR_UNSUPPORTED) return true
+        return platform != HeadUnitPlatform.GENERIC_ANDROID
+    }
+
     fun toReportString(): String = buildString {
         appendLine("=== NavaRide Head Unit & Bluetooth Profile ===")
         appendLine("Detected Platform: $platform")

@@ -6,6 +6,7 @@ import com.mnz.navaride.vehicle.device.DetectedOemPackage
 import com.mnz.navaride.vehicle.device.HeadUnitPlatform
 import com.mnz.navaride.vehicle.device.classifyHeadUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -126,5 +127,37 @@ class HeadUnitDetectorTest {
         assertEquals(HeadUnitPlatform.GENERIC_ANDROID, profile.platform)
         assertEquals(BluetoothAudioTechnology.SOURCE_ONLY_OR_UNSUPPORTED, profile.btTechnology)
         assertEquals(BluetoothRoutingStrategy.UNSUPPORTED, profile.routingStrategy)
+        assertFalse(profile.shouldShowBluetoothReceiverUi())
+        assertTrue(profile.shouldShowBluetoothReceiverUi(customOemPackage = "com.xyauto.bt"))
+    }
+
+    @Test
+    fun xiaomiPhoneWithUnusedBluetoothMediaBrowserServiceHidesBluetoothReceiverUi() {
+        val profile = classifyHeadUnit(
+            manufacturer = "Xiaomi",
+            brand = "Redmi",
+            model = "23090RA98G",
+            board = "zircon",
+            hardware = "mt6886",
+            device = "zircon",
+            fingerprint = "Redmi/zircon_global/zircon:16/BP2A.250605.031.A3/OS3.0.302.0.WNOMIXM:user/release-keys",
+            androidVersion = "16",
+            sdkInt = 36,
+            totalRamMb = 11385L,
+            cpuCores = 8,
+            isLowRamDevice = false,
+            hasAutomotiveFeature = false,
+            a2dpSinkSupported = false,
+            avrcpControllerSupported = false,
+            mediaBrowserServices = listOf(
+                "com.android.bluetooth/com.android.bluetooth.avrcpcontroller.BluetoothMediaBrowserService"
+            ),
+            detectedOemPackages = emptyList()
+        )
+
+        assertEquals(HeadUnitPlatform.GENERIC_ANDROID, profile.platform)
+        assertEquals(BluetoothAudioTechnology.SOURCE_ONLY_OR_UNSUPPORTED, profile.btTechnology)
+        assertEquals(BluetoothRoutingStrategy.UNSUPPORTED, profile.routingStrategy)
+        assertFalse(profile.shouldShowBluetoothReceiverUi())
     }
 }

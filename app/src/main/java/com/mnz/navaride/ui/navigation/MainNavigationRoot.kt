@@ -81,10 +81,12 @@ import com.mnz.navaride.ui.theme.NavaElectricCyan
 import com.mnz.navaride.ui.theme.NavaBlue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -209,7 +211,26 @@ fun MainNavigationRoot(
 
     val activeSource by appContainer.playbackSourceCoordinator.activeSource.collectAsState()
     val btStatus by appContainer.bluetoothAudioAdapter.status.collectAsState(initial = null)
-    val isBluetoothActive = activeSource == ActiveAudioSource.BLUETOOTH && btStatus?.connectedDeviceName != null
+    val headUnitProfile by produceState(initialValue = appContainer.headUnitDetector.getCachedProfile()) {
+        if (value == null) {
+            value = appContainer.headUnitDetector.detect(forceRefresh = false)
+        }
+    }
+    var customOemPackage by remember { mutableStateOf(appContainer.appSettings.oemBtPackage) }
+    val showBluetoothReceiver = remember(headUnitProfile, btStatus, customOemPackage) {
+        val fromProfile = headUnitProfile?.shouldShowBluetoothReceiverUi(customOemPackage) == true
+        val fromLiveBt = btStatus?.a2dpSinkSupported == true || btStatus?.hasOemBluetoothApp == true
+        fromProfile || fromLiveBt || customOemPackage.isNotBlank()
+    }
+    val visibleTabs = remember(showBluetoothReceiver) {
+        if (showBluetoothReceiver) NavTab.entries else NavTab.entries.filter { it != NavTab.BLUETOOTH }
+    }
+    LaunchedEffect(showBluetoothReceiver, selectedTab) {
+        if (!showBluetoothReceiver && selectedTab == NavTab.BLUETOOTH) {
+            selectedTab = NavTab.NOW_PLAYING
+        }
+    }
+    val isBluetoothActive = showBluetoothReceiver && activeSource == ActiveAudioSource.BLUETOOTH && btStatus?.connectedDeviceName != null
     val btBannerText = stringResource(
         R.string.bluetooth_playing_from,
         btStatus?.connectedDeviceName ?: stringResource(R.string.source_bluetooth)
@@ -352,7 +373,7 @@ fun MainNavigationRoot(
                     containerColor = MaterialTheme.colorScheme.surface
                 ) {
                     Spacer(Modifier.weight(1f))
-                    NavTab.entries.forEach { tab ->
+                    visibleTabs.forEach { tab ->
                         NavigationRailItem(
                             modifier = Modifier
                                 .padding(vertical = 4.dp)
@@ -575,8 +596,9 @@ fun MainNavigationRoot(
                                                     appContainer.playbackSourceCoordinator.onUserRequestsBluetoothPlayback()
                                                 },
                                                 onOpenAppSettings = onOpenSettings,
-                                                oemPackage = appContainer.appSettings.oemBtPackage,
+                                                oemPackage = customOemPackage,
                                                 onOemPackageSave = {
+                                                    customOemPackage = it
                                                     appContainer.appSettings.oemBtPackage = it
                                                     appContainer.bluetoothAudioAdapter.refreshState()
                                                 }
@@ -656,8 +678,9 @@ fun MainNavigationRoot(
                                                 SettingsSubScreen.DEVICE_INFO -> DeviceInfoScreen(
                                                     detector = appContainer.headUnitDetector,
                                                     bluetoothAdapter = appContainer.bluetoothAudioAdapter,
-                                                    currentOemPackage = appContainer.appSettings.oemBtPackage,
+                                                    currentOemPackage = customOemPackage,
                                                     onApplyOemPackage = { pkg ->
+                                                        customOemPackage = pkg
                                                         appContainer.appSettings.oemBtPackage = pkg
                                                         appContainer.bluetoothAudioAdapter.refreshState()
                                                     }
