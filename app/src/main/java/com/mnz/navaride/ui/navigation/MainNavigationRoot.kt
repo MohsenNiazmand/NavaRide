@@ -158,6 +158,7 @@ fun MainNavigationRoot(
     visualizerQuality: VisualizerQuality = VisualizerQuality.AUTO,
     onVisualizerQualityChange: (VisualizerQuality) -> Unit = {},
     autoDetectedLite: Boolean = false,
+    onGestureGuideCompleted: () -> Unit = {},
     onStatusBarColorChange: (Color) -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(NavTab.NOW_PLAYING) }
@@ -274,20 +275,19 @@ fun MainNavigationRoot(
         playbackState
     }
 
+    var showHomeGestureGuide by remember {
+        mutableStateOf(!appContainer.appSettings.hasSeenHomeGestureGuide)
+    }
     var initialLoadCompleted by rememberSaveable { mutableStateOf(false) }
     val playerHasTrack = isPlayerTrackLoaded(playbackState.currentTrackUri, queue.size)
     if (playerHasTrack || allTracks.isNotEmpty() || appContainer.appSettings.lastFullScanAt > 0L) {
         initialLoadCompleted = true
     }
-    val showInitialOverlay = !initialLoadCompleted && shouldShowInitialScanOverlay(
+    val showInitialOverlay = !showHomeGestureGuide && !initialLoadCompleted && shouldShowInitialScanOverlay(
         isScanning = scanProgress.isScanning,
         hasTracksInDb = allTracks.isNotEmpty(),
         playerHasTrack = playerHasTrack
     )
-
-    var showHomeGestureGuide by remember {
-        mutableStateOf(!appContainer.appSettings.hasSeenHomeGestureGuide)
-    }
     var gestureSwipeTrackEnabled by remember {
         mutableStateOf(appContainer.appSettings.gestureSwipeTrackEnabled)
     }
@@ -529,6 +529,7 @@ fun MainNavigationRoot(
                                             onDismissGestureGuide = {
                                                 showHomeGestureGuide = false
                                                 appContainer.appSettings.hasSeenHomeGestureGuide = true
+                                                onGestureGuideCompleted()
                                             }
                                         )
                                     }

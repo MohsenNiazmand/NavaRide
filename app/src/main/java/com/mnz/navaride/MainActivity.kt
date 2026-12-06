@@ -83,12 +83,17 @@ class MainActivity : ComponentActivity() {
     var permissionState by mutableStateOf(PermissionState.DENIED)
         private set
 
+    private var pendingBluetoothScan = false
+    private var pendingBluetoothEnableAfterPermission = false
+    private var hasCompletedInitialResume = false
+    private var hasStartedPostGuideFlow = false
+    private var isRunningStartupPermissionFlow = false
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
             permissionState = PermissionState.GRANTED
-            triggerScan()
         } else {
             val permission = getStoragePermission()
             val showRationale = ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
@@ -98,11 +103,16 @@ class MainActivity : ComponentActivity() {
                 PermissionState.DENIED
             }
         }
+        if (isRunningStartupPermissionFlow) {
+            window.decorView.postDelayed({
+                continueToNotificationPermissionAndScan()
+            }, 450L)
+        } else if (isGranted) {
+            window.decorView.postDelayed({
+                triggerScan()
+            }, 450L)
+        }
     }
-
-    private var pendingBluetoothScan = false
-    private var pendingBluetoothEnableAfterPermission = false
-    private var hasCompletedInitialResume = false
 
     private val bluetoothPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -131,7 +141,16 @@ class MainActivity : ComponentActivity() {
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* handle notification permission result if needed */ }
+    ) {
+        if (isRunningStartupPermissionFlow) {
+            isRunningStartupPermissionFlow = false
+            if (permissionState == PermissionState.GRANTED) {
+                window.decorView.postDelayed({
+                    triggerScan()
+                }, 500L)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -217,6 +236,7 @@ class MainActivity : ComponentActivity() {
                             appContainer.appSettings.visualizerQuality = it
                         },
                         autoDetectedLite = appContainer.performanceProfileProvider.autoDetectedLite,
+                        onGestureGuideCompleted = { onHomeGestureGuideCompleted() },
                         onStatusBarColorChange = { statusBarColor = it },
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -227,9 +247,14 @@ class MainActivity : ComponentActivity() {
 
         handleIncomingIntent(intent)
 
-        window.decorView.postDelayed({
-            checkPermissionAndScan()
-        }, 1500L)
+        // First launch: wait until the user finishes or skips the Home gesture walkthrough
+        // before prompting permissions or starting the media scan.
+        if (appContainer.appSettings.hasSeenHomeGestureGuide) {
+            hasStartedPostGuideFlow = true
+            window.decorView.postDelayed({
+                startStartupPermissionsSequence()
+            }, 1200L)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -310,6 +335,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         appContainer.bluetoothAudioAdapter.refreshState()
+        // Do not scan while the first-launch gesture guide or sequential permission dialogs are active.
+        if (!hasStartedPostGuideFlow || isRunningStartupPermissionFlow) {
+            return
+        }
         if (permissionState != PermissionState.GRANTED) {
             val permission = getStoragePermission()
             if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
@@ -322,21 +351,46 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun onHomeGestureGuideCompleted() {
+        if (hasStartedPostGuideFlow) return
+        hasStartedPostGuideFlow = true
+        window.decorView.postDelayed({
+            startStartupPermissionsSequence()
+        }, 450L)
+    }
+
+    private fun startStartupPermissionsSequence() {
+        val permission = getStoragePermission()
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            permissionState = PermissionState.GRANTED
+            isRunningStartupPermissionFlow = true
+            continueToNotificationPermissionAndScan()
+        } else {
+            isRunningStartupPermissionFlow = true
+            requestStoragePermission()
+        }
+    }
+
+    private fun continueToNotificationPermissionAndScan() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermission()
+            return
+        }
+        isRunningStartupPermissionFlow = false
+        if (permissionState == PermissionState.GRANTED) {
+            window.decorView.postDelayed({
+                triggerScan()
+            }, 500L)
+        }
+    }
+
     private fun getStoragePermission(): String {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
-        }
-    }
-
-    private fun checkPermissionAndScan() {
-        val permission = getStoragePermission()
-        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
-            permissionState = PermissionState.GRANTED
-            triggerScan()
-        } else {
-            requestStoragePermission()
         }
     }
 
