@@ -14,7 +14,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,6 +120,13 @@ private sealed class GestureHudState {
     data class Volume(val current: Int, val max: Int) : GestureHudState()
 }
 
+private enum class CoverTransition {
+    NEXT_HORIZONTAL,
+    PREVIOUS_HORIZONTAL,
+    NEXT_VERTICAL,
+    PREVIOUS_VERTICAL
+}
+
 @Composable
 fun NowPlayingScreen(
     playbackState: PlaybackState,
@@ -161,8 +170,7 @@ fun NowPlayingScreen(
 
     var hudState by remember { mutableStateOf<GestureHudState?>(null) }
     var hudTriggerNonce by remember { mutableIntStateOf(0) }
-    // +1 = Next (slide from right), -1 = Previous (slide from left)
-    var coverSlideDirection by remember { mutableIntStateOf(1) }
+    var coverTransition by remember { mutableStateOf(CoverTransition.NEXT_HORIZONTAL) }
 
     // Auto-hide gesture HUD after brief feedback window
     LaunchedEffect(hudTriggerNonce) {
@@ -309,25 +317,25 @@ fun NowPlayingScreen(
                                             )
                                             when (action) {
                                                 SingleFingerSwipeAction.NEXT_TRACK -> {
-                                                    coverSlideDirection = 1
+                                                    coverTransition = CoverTransition.NEXT_HORIZONTAL
                                                     latestOnSkipNext()
                                                     hudState = GestureHudState.TrackSkip(HorizontalSwipeAction.NEXT)
                                                     hudTriggerNonce++
                                                 }
                                                 SingleFingerSwipeAction.PREVIOUS_TRACK -> {
-                                                    coverSlideDirection = -1
+                                                    coverTransition = CoverTransition.PREVIOUS_HORIZONTAL
                                                     latestOnSkipPrevious()
                                                     hudState = GestureHudState.TrackSkip(HorizontalSwipeAction.PREVIOUS)
                                                     hudTriggerNonce++
                                                 }
                                                 SingleFingerSwipeAction.NEXT_FOLDER -> {
-                                                    coverSlideDirection = 1
+                                                    coverTransition = CoverTransition.NEXT_VERTICAL
                                                     latestOnNextFolder?.invoke()
                                                     hudState = GestureHudState.FolderSkip(HorizontalSwipeAction.NEXT)
                                                     hudTriggerNonce++
                                                 }
                                                 SingleFingerSwipeAction.PREVIOUS_FOLDER -> {
-                                                    coverSlideDirection = -1
+                                                    coverTransition = CoverTransition.PREVIOUS_VERTICAL
                                                     latestOnPreviousFolder?.invoke()
                                                     hudState = GestureHudState.FolderSkip(HorizontalSwipeAction.PREVIOUS)
                                                     hudTriggerNonce++
@@ -399,28 +407,38 @@ fun NowPlayingScreen(
                                         Brush.radialGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))
                                     )
                             )
-                            // Lightweight GPU-only cover carousel transition: slide + depth scale + fade
+                            // Lightweight GPU-only cover carousel transition: horizontal for tracks, vertical for folders
                             AnimatedContent(
                                 targetState = playbackState.currentTrackUri,
                                 transitionSpec = {
-                                    val dir = coverSlideDirection
-                                    val enter = slideInHorizontally(
-                                        animationSpec = tween(260, easing = FastOutSlowInEasing)
-                                    ) { (it * 0.55f * dir).toInt() } +
-                                        scaleIn(
-                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
-                                            initialScale = 0.78f
-                                        ) +
-                                        fadeIn(tween(200))
-                                    val exit = slideOutHorizontally(
-                                        animationSpec = tween(220, easing = FastOutSlowInEasing)
-                                    ) { (-it * 0.55f * dir).toInt() } +
-                                        scaleOut(
-                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                            targetScale = 0.78f
-                                        ) +
-                                        fadeOut(tween(160))
-                                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                                    val enterSpec = tween<androidx.compose.ui.unit.IntOffset>(260, easing = FastOutSlowInEasing)
+                                    val exitSpec = tween<androidx.compose.ui.unit.IntOffset>(220, easing = FastOutSlowInEasing)
+                                    val enterScale = scaleIn(
+                                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                        initialScale = 0.78f
+                                    ) + fadeIn(tween(200))
+                                    val exitScale = scaleOut(
+                                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                        targetScale = 0.78f
+                                    ) + fadeOut(tween(160))
+
+                                    val transform = when (coverTransition) {
+                                        CoverTransition.NEXT_HORIZONTAL ->
+                                            (slideInHorizontally(enterSpec) { (it * 0.55f).toInt() } + enterScale) togetherWith
+                                                (slideOutHorizontally(exitSpec) { (-it * 0.55f).toInt() } + exitScale)
+                                        CoverTransition.PREVIOUS_HORIZONTAL ->
+                                            (slideInHorizontally(enterSpec) { (-it * 0.55f).toInt() } + enterScale) togetherWith
+                                                (slideOutHorizontally(exitSpec) { (it * 0.55f).toInt() } + exitScale)
+                                        CoverTransition.NEXT_VERTICAL ->
+                                            // Swipe bottom -> top: new cover rises from bottom (+Y), old exits to top (-Y)
+                                            (slideInVertically(enterSpec) { (it * 0.55f).toInt() } + enterScale) togetherWith
+                                                (slideOutVertically(exitSpec) { (-it * 0.55f).toInt() } + exitScale)
+                                        CoverTransition.PREVIOUS_VERTICAL ->
+                                            // Swipe top -> bottom: new cover drops from top (-Y), old exits to bottom (+Y)
+                                            (slideInVertically(enterSpec) { (-it * 0.55f).toInt() } + enterScale) togetherWith
+                                                (slideOutVertically(exitSpec) { (it * 0.55f).toInt() } + exitScale)
+                                    }
+                                    transform.using(SizeTransform(clip = false))
                                 },
                                 label = "coverSlide"
                             ) { trackUri ->
@@ -554,7 +572,7 @@ fun NowPlayingScreen(
                 ) {
                     FilledIconButton(
                         onClick = {
-                            coverSlideDirection = -1
+                            coverTransition = CoverTransition.PREVIOUS_HORIZONTAL
                             onSkipPrevious()
                         },
                         enabled = playbackState.hasPrevious || playbackState.repeatMode == RepeatMode.ALL,
@@ -588,7 +606,7 @@ fun NowPlayingScreen(
                     }
                     FilledIconButton(
                         onClick = {
-                            coverSlideDirection = 1
+                            coverTransition = CoverTransition.NEXT_HORIZONTAL
                             onSkipNext()
                         },
                         enabled = playbackState.hasNext || playbackState.repeatMode == RepeatMode.ALL,
