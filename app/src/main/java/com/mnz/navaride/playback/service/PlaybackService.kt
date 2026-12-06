@@ -28,6 +28,9 @@ class PlaybackService : MediaSessionService() {
             .setUsage(C.USAGE_MEDIA)
             .build()
 
+        val appContainer = (application as com.mnz.navaride.app.CarMusicApplication).container
+        val fftSize = if (appContainer.performanceProfileProvider.autoDetectedLite) 512 else 1024
+
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
@@ -37,8 +40,8 @@ class PlaybackService : MediaSessionService() {
                 .setEnableFloatOutput(false)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioProcessors(arrayOf<AudioProcessor>(
-                    (application as com.mnz.navaride.app.CarMusicApplication).container.equalizerManager.processor,
-                    SpectrumAudioProcessor()
+                    appContainer.equalizerManager.processor,
+                    SpectrumAudioProcessor(fftSize = fftSize)
                 ))
                 .build()
         }
