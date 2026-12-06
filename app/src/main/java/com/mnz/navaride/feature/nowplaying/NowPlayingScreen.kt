@@ -64,6 +64,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -87,10 +88,12 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mnz.navaride.R
@@ -717,44 +720,46 @@ private fun ProgressSection(
     val fraction = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
     val onBackground = MaterialTheme.colorScheme.onBackground
 
-    Column {
-        Slider(
-            value = fraction,
-            onValueChange = { onSeekTo((it * duration).toLong()) },
-            modifier = Modifier.fillMaxWidth().height(32.dp),
-            thumb = {
-                Box(
-                    Modifier
-                        .size(22.dp)
-                        .shadow(4.dp, CircleShape)
-                        .background(Color.White, CircleShape)
-                        .border(4.dp, accent, CircleShape)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column {
+            Slider(
+                value = fraction,
+                onValueChange = { onSeekTo((it * duration).toLong()) },
+                modifier = Modifier.fillMaxWidth().height(32.dp),
+                thumb = {
+                    Box(
+                        Modifier
+                            .size(22.dp)
+                            .shadow(4.dp, CircleShape)
+                            .background(Color.White, CircleShape)
+                            .border(4.dp, accent, CircleShape)
+                    )
+                },
+                track = { sliderState ->
+                    SliderDefaults.Track(
+                        sliderState = sliderState,
+                        modifier = Modifier.height(8.dp),
+                        colors = SliderDefaults.colors(
+                            activeTrackColor = accent,
+                            inactiveTrackColor = onBackground.copy(alpha = 0.22f)
+                        ),
+                        thumbTrackGapSize = 0.dp,
+                        drawStopIndicator = null
+                    )
+                }
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    formatTime(position),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            },
-            track = { sliderState ->
-                SliderDefaults.Track(
-                    sliderState = sliderState,
-                    modifier = Modifier.height(8.dp),
-                    colors = SliderDefaults.colors(
-                        activeTrackColor = accent,
-                        inactiveTrackColor = onBackground.copy(alpha = 0.22f)
-                    ),
-                    thumbTrackGapSize = 0.dp,
-                    drawStopIndicator = null
+                Text(
+                    formatTime(duration),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                formatTime(position),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                formatTime(duration),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
