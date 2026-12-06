@@ -290,4 +290,48 @@
     <string name="startup_duration_30min">۳۰ دقیقه</string>
     <string name="startup_duration_60min">۱ ساعت</string>
     <string name="startup_duration_unlimited">بدون محدودیت</string>
+
+    <string name="settings_device_info_title">اطلاعات دستگاه و فناوری بلوتوث</string>
+    <string name="settings_device_info_desc">تشخیص سخت‌افزار واقعی مانیتور، پلتفرم و روش پخش صدای بلوتوث</string>
+    <string name="device_info_hardware_section">سخت‌افزار و پلتفرم</string>
+    <string name="device_info_bt_section">فناوری صدای بلوتوث</string>
+    <string name="device_info_platform">پلتفرم تشخیص‌داده‌شده</string>
+    <string name="device_info_manufacturer_model">سازنده / مدل</string>
+    <string name="device_info_board_hardware">بُرد / سخت‌افزار</string>
+    <string name="device_info_android">نسخه اندروید</string>
+    <string name="device_info_memory_cpu">حافظه رم و پردازنده</string>
+    <string name="device_info_low_ram">رم پایین</string>
+    <string name="device_info_bt_tech">فناوری تشخیص‌داده‌شده</string>
+    <string name="device_info_bt_strategy">روش پیشنهادی مسیردهی صدا</string>
+    <string name="device_info_bt_profiles">پروفایل‌های سیستم</string>
+    <string name="device_info_oem_packages">پکیج‌های بلوتوث سازنده (OEM)</string>
+    <string name="device_info_none">موردی یافت نشد</string>
+    <string name="device_info_refresh">به‌روزرسانی</string>
+    <string name="device_info_copy_report">کپی گزارش کامل</string>
+    <string name="device_info_copied">گزارش کامل دستگاه و بلوتوث در کلیپ‌بورد کپی شد</string>
+    <string name="device_info_use_oem_pkg">تنظیم %s به‌عنوان اپ بلوتوث خودرو</string>
+    <string name="device_info_oem_applied">به‌عنوان پکیج بلوتوث سازنده ذخیره شد</string>
+
+    <string name="platform_xyauto_ac8227l">XYAuto / مدیاتک AC8227L</string>
+    <string name="platform_fyt_syu">مانیتور FYT / SYU</string>
+    <string name="platform_topway_ts">Topway (سری TS7 / TS10 / TS18)</string>
+    <string name="platform_allwinner">مانیتور خودرویی Allwinner</string>
+    <string name="platform_rockchip_mtc">Rockchip / Microntek (MTC)</string>
+    <string name="platform_goodocom">مانیتور چینی (بلوتوث Goodocom)</string>
+    <string name="platform_aosp_automotive">اندروید خودرویی استاندارد (AOSP)</string>
+    <string name="platform_generic_android">دستگاه اندرویدی عمومی</string>
+
+    <string name="bt_tech_aosp_sink">گیرنده استاندارد اندروید (A2DP Sink)</string>
+    <string name="bt_tech_oem_mcu">بلوتوث سخت‌افزاری / کانال MCU سازنده</string>
+    <string name="bt_tech_hybrid">ترکیبی (A2DP Sink + کانال MCU سازنده)</string>
+    <string name="bt_tech_unsupported">فقط فرستنده / بدون گیرنده بلوتوث</string>
+
+    <string name="bt_strategy_direct">پخش مستقیم از طریق A2DP Sink اندروید</string>
+    <string name="bt_strategy_oem_handoff">انتقال کانال صدا از طریق برنامه بلوتوث سازنده</string>
+    <string name="bt_strategy_unsupported">پشتیبانی نمی‌شود</string>
+
+    <string name="bt_tech_explain_aosp">این مانیتور از گیرنده استاندارد A2DP Sink اندروید پشتیبانی می‌کند و صدا مستقیماً از مسیر صوتی سیستم پخش می‌شود.</string>
+    <string name="bt_tech_explain_oem">در این مانیتور، صدای بلوتوث از یک کانال سخت‌افزاری/MCU جدا عبور می‌کند که توسط برنامه بلوتوث سازنده فعال می‌شود.</string>
+    <string name="bt_tech_explain_hybrid">کنترل‌های AVRCP در NavaRide کار می‌کنند، اما برای شنیدن صدا روی بلندگوها ممکن است لازم باشد کانال صوتی برنامه بلوتوث سازنده فعال شود.</string>
+    <string name="bt_tech_explain_unsupported">پروفایل A2DP Sink یا پکیج بلوتوث خودرویی سازنده روی این دستگاه شناسایی نشد.</string>
 </resources>

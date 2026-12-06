@@ -18,6 +18,8 @@ import com.mnz.navaride.media.bluetooth.SystemBluetoothAudioAdapter
 import com.mnz.navaride.audio.effects.AudioCapabilitiesProvider
 import com.mnz.navaride.audio.effects.EqualizerManager
 import com.mnz.navaride.app.startup.StartupPreferences
+import com.mnz.navaride.vehicle.device.AndroidHeadUnitDetector
+import com.mnz.navaride.vehicle.device.HeadUnitDetector
 import com.mnz.navaride.vehicle.ignition.DefaultIgnitionStateProvider
 import com.mnz.navaride.vehicle.ignition.IgnitionStateProvider
 import com.mnz.navaride.vehicle.keys.DefaultVehicleInputAdapter
@@ -134,5 +136,9 @@ class AppContainer(private val context: Context) {
 
     val ignitionStateProvider: IgnitionStateProvider by lazy {
         DefaultIgnitionStateProvider()
+    }
+
+    val headUnitDetector: HeadUnitDetector by lazy {
+        AndroidHeadUnitDetector(context, bluetoothAudioAdapter)
     }
 }

@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
 
     private var pendingBluetoothScan = false
     private var pendingBluetoothEnableAfterPermission = false
+    private var hasCompletedInitialResume = false
 
     private val bluetoothPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -258,6 +259,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!hasCompletedInitialResume) {
+            hasCompletedInitialResume = true
+            // Defer Bluetooth Binder IPC off frame 0 on weak head units; initial scan is
+            // already scheduled 1500ms after onCreate to avoid blocking first paint.
+            window.decorView.postDelayed({
+                appContainer.bluetoothAudioAdapter.refreshState()
+            }, 400L)
+            return
+        }
         appContainer.bluetoothAudioAdapter.refreshState()
         if (permissionState != PermissionState.GRANTED) {
             val permission = getStoragePermission()

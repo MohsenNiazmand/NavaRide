@@ -43,7 +43,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import com.mnz.navaride.ui.components.ArtworkImage
@@ -119,9 +122,21 @@ fun LibraryScreen(
         stringResource(R.string.nav_favorites)
     )
 
-    val artistGroups = remember(tracks) { groupByArtist(tracks) }
-    val albumGroups = remember(tracks) { groupByAlbum(tracks) }
-    val folderGroups = remember(tracks) { groupByFolder(tracks) }
+    // Compute only the active tab's grouping, off the main thread for larger libraries,
+    // so opening Library on weak head units does not freeze the UI computing unused tabs.
+    val groupSource by produceState<List<LibraryGroup>>(
+        initialValue = emptyList(),
+        key1 = tracks,
+        key2 = selectedTabIndex
+    ) {
+        value = when (selectedTabIndex) {
+            1 -> if (tracks.size <= 150) groupByArtist(tracks) else withContext(Dispatchers.Default) { groupByArtist(tracks) }
+            2 -> if (tracks.size <= 150) groupByAlbum(tracks) else withContext(Dispatchers.Default) { groupByAlbum(tracks) }
+            3 -> if (tracks.size <= 150) groupByFolder(tracks) else withContext(Dispatchers.Default) { groupByFolder(tracks) }
+            else -> emptyList()
+        }
+    }
+    val folderGroups = if (selectedTabIndex == 3) groupSource else emptyList()
     val query = searchQuery.trim().lowercase()
 
     fun List<Track>.matching(): List<Track> = if (query.isEmpty()) this else filter {
@@ -131,12 +146,6 @@ fun LibraryScreen(
             it.displayName.lowercase().contains(query)
     }
 
-    val groupSource = when (selectedTabIndex) {
-        1 -> artistGroups
-        2 -> albumGroups
-        3 -> folderGroups
-        else -> emptyList()
-    }
     val openedGroup = groupSource.firstOrNull { it.key == openedGroupKey }
 
     // Tracks shown as rows (null while a group list is shown instead)

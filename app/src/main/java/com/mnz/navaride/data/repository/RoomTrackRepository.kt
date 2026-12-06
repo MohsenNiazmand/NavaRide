@@ -8,6 +8,7 @@ import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.domain.repository.TrackRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -16,15 +17,15 @@ class RoomTrackRepository(
 ) : TrackRepository {
 
     override fun observeAllTracks(): Flow<List<Track>> {
-        return trackDao.observeAllTracks().map { list ->
-            list.map { it.toDomain() }
-        }
+        return trackDao.observeAllTracks()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(Dispatchers.Default)
     }
 
     override fun observeFavorites(): Flow<List<Track>> {
-        return trackDao.observeFavorites().map { list ->
-            list.map { it.toDomain() }
-        }
+        return trackDao.observeFavorites()
+            .map { list -> list.map { it.toDomain() } }
+            .flowOn(Dispatchers.Default)
     }
 
     override suspend fun getTrackById(id: Long): AppResult<Track> = withContext(Dispatchers.IO) {

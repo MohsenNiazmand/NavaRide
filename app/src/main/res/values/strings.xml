@@ -305,4 +305,48 @@
     <string name="startup_duration_30min">30 minutes</string>
     <string name="startup_duration_60min">1 hour</string>
     <string name="startup_duration_unlimited">No limit</string>
+
+    <string name="settings_device_info_title">Device &amp; Bluetooth Info</string>
+    <string name="settings_device_info_desc">Detect real head unit hardware, platform and Bluetooth audio technology</string>
+    <string name="device_info_hardware_section">Hardware &amp; Platform</string>
+    <string name="device_info_bt_section">Bluetooth Audio Technology</string>
+    <string name="device_info_platform">Detected Platform</string>
+    <string name="device_info_manufacturer_model">Manufacturer / Model</string>
+    <string name="device_info_board_hardware">Board / Hardware</string>
+    <string name="device_info_android">Android Version</string>
+    <string name="device_info_memory_cpu">Memory &amp; CPU</string>
+    <string name="device_info_low_ram">Low RAM</string>
+    <string name="device_info_bt_tech">Detected Technology</string>
+    <string name="device_info_bt_strategy">Recommended Audio Routing</string>
+    <string name="device_info_bt_profiles">System Profiles</string>
+    <string name="device_info_oem_packages">Detected OEM Bluetooth Packages</string>
+    <string name="device_info_none">None detected</string>
+    <string name="device_info_refresh">Refresh</string>
+    <string name="device_info_copy_report">Copy Full Report</string>
+    <string name="device_info_copied">Full device &amp; Bluetooth report copied to clipboard</string>
+    <string name="device_info_use_oem_pkg">Use %s as OEM BT App</string>
+    <string name="device_info_oem_applied">Saved as OEM Bluetooth package</string>
+
+    <string name="platform_xyauto_ac8227l">XYAuto / MediaTek AC8227L</string>
+    <string name="platform_fyt_syu">FYT / SYU Head Unit</string>
+    <string name="platform_topway_ts">Topway (TS7 / TS10 / TS18)</string>
+    <string name="platform_allwinner">Allwinner Car Head Unit</string>
+    <string name="platform_rockchip_mtc">Rockchip / Microntek (MTC)</string>
+    <string name="platform_goodocom">Chinese Head Unit (Goodocom BT)</string>
+    <string name="platform_aosp_automotive">Android Automotive OS (AOSP)</string>
+    <string name="platform_generic_android">Generic Android Device</string>
+
+    <string name="bt_tech_aosp_sink">Standard Android A2DP Sink</string>
+    <string name="bt_tech_oem_mcu">OEM Hardware / MCU Bluetooth</string>
+    <string name="bt_tech_hybrid">Hybrid (A2DP Sink + OEM MCU)</string>
+    <string name="bt_tech_unsupported">Source Only / No Receiver Detected</string>
+
+    <string name="bt_strategy_direct">Direct Android A2DP Sink playback</string>
+    <string name="bt_strategy_oem_handoff">OEM Bluetooth app audio channel handoff</string>
+    <string name="bt_strategy_unsupported">Not supported as Bluetooth receiver</string>
+
+    <string name="bt_tech_explain_aosp">This head unit supports standard Android A2DP Sink audio routing directly through the system audio pipeline.</string>
+    <string name="bt_tech_explain_oem">This head unit routes Bluetooth music through a dedicated hardware/MCU audio channel controlled by its manufacturer Bluetooth app.</string>
+    <string name="bt_tech_explain_hybrid">AVRCP controls work inside NavaRide, while speaker audio routing may require switching to the manufacturer Bluetooth app channel.</string>
+    <string name="bt_tech_explain_unsupported">No A2DP Sink profile or OEM car Bluetooth receiver package was detected on this device.</string>
 </resources>

@@ -25,12 +25,17 @@ class IntentBasedOemSwitcher(
             "com.syu.bt",
             "com.ts.bt",
             "com.tw.bt",
+            "com.xyauto.bt",
+            "com.xyauto.bluetooth",
             "com.autochips.bluetooth",
             "com.car.bt",
             "com.goodocom.gocsdk",
+            "com.goc.bt",
             "com.hzbhd.bt",
+            "com.forfan.bt",
+            "com.microntek.bluetooth",
+            "com.hct.bt",
             "com.my.bt",
-            "com.xyauto.bt",
             "com.roadrover.bt"
         )
     }

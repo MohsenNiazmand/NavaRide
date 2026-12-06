@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.ui.draw.clip
@@ -93,6 +94,7 @@ import com.mnz.navaride.feature.equalizer.EqualizerScreen
 import com.mnz.navaride.feature.library.LibraryScreen
 import com.mnz.navaride.feature.nowplaying.NowPlayingScreen
 import com.mnz.navaride.feature.settings.AppLogsScreen
+import com.mnz.navaride.feature.settings.DeviceInfoScreen
 import com.mnz.navaride.feature.settings.DrivingUxScreen
 import com.mnz.navaride.feature.settings.StartupSettingsScreen
 import com.mnz.navaride.feature.settings.VehicleKeysScreen
@@ -113,6 +115,7 @@ enum class SettingsSubScreen {
     STARTUP,
     VEHICLE_KEYS,
     APPEARANCE,
+    DEVICE_INFO,
     LOGS
 }
 
@@ -180,10 +183,20 @@ fun MainNavigationRoot(
     }
     val queue by appContainer.playbackController.queue.collectAsState()
     val currentIndex by appContainer.playbackController.currentIndex.collectAsState()
-    // Debounced so a scan that commits in several chunks does not rebuild the whole list each time
+    // Emit the initial Room snapshot immediately (0ms delay) so weak head units show the library
+    // without waiting, then debounce rapid multi-chunk scan updates by 350ms.
     @OptIn(kotlinx.coroutines.FlowPreview::class)
-    val allTracks by remember { appContainer.trackRepository.observeAllTracks().debounce(400) }
-        .collectAsState(initial = emptyList())
+    val allTracks by remember {
+        var emittedInitial = false
+        appContainer.trackRepository.observeAllTracks().debounce { list ->
+            if (!emittedInitial && list.isNotEmpty()) {
+                emittedInitial = true
+                0L
+            } else {
+                350L
+            }
+        }
+    }.collectAsState(initial = emptyList())
     val scanProgress by appContainer.mediaStoreScanner.scanProgress.collectAsState()
 
     val activeSource by appContainer.playbackSourceCoordinator.activeSource.collectAsState()
@@ -524,6 +537,15 @@ fun MainNavigationRoot(
                                                     onLanguageChange = onLanguageChange,
                                                     onThemeChange = onThemeChange
                                                 )
+                                                SettingsSubScreen.DEVICE_INFO -> DeviceInfoScreen(
+                                                    detector = appContainer.headUnitDetector,
+                                                    bluetoothAdapter = appContainer.bluetoothAudioAdapter,
+                                                    currentOemPackage = appContainer.appSettings.oemBtPackage,
+                                                    onApplyOemPackage = { pkg ->
+                                                        appContainer.appSettings.oemBtPackage = pkg
+                                                        appContainer.bluetoothAudioAdapter.refreshState()
+                                                    }
+                                                )
                                                 SettingsSubScreen.LOGS -> AppLogsScreen(
                                                     bluetoothAdapter = appContainer.bluetoothAudioAdapter
                                                 )
@@ -588,6 +610,7 @@ fun SettingsMenu(
         SettingsEntry(SettingsSubScreen.DRIVING_UX, Icons.Default.DirectionsCar, R.string.driving_ux_title, R.string.settings_driving_desc),
         SettingsEntry(SettingsSubScreen.STARTUP, Icons.Default.PowerSettingsNew, R.string.startup_settings_title, R.string.settings_startup_desc),
         SettingsEntry(SettingsSubScreen.VEHICLE_KEYS, Icons.Default.Keyboard, R.string.vehicle_keys_title, R.string.settings_keys_desc),
+        SettingsEntry(SettingsSubScreen.DEVICE_INFO, Icons.Default.Memory, R.string.settings_device_info_title, R.string.settings_device_info_desc),
         SettingsEntry(SettingsSubScreen.LOGS, Icons.Default.BugReport, R.string.settings_logs_title, R.string.settings_logs_desc)
     )
     LazyColumn(
