@@ -1,6 +1,7 @@
 package com.mnz.navaride.feature.library
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,10 +32,14 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +53,6 @@ import androidx.compose.material.icons.filled.Person
 import com.mnz.navaride.ui.theme.NavaSurface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -147,20 +152,31 @@ fun LibraryScreen(
         groupSource.filter { query.isEmpty() || (it.name ?: "").lowercase().contains(query) }
     } else emptyList()
 
-    BackHandler(enabled = openedGroup != null) { onOpenedGroupChange(null) }
-
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    var isSearchActive by remember { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
 
-    // Explicitly prevent auto-focusing on the search field and auto-showing soft keyboard on enter
-    LaunchedEffect(Unit) {
+    fun deactivateSearch() {
+        isSearchActive = false
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
     }
 
-    LaunchedEffect(selectedTabIndex, openedGroupKey) {
-        focusManager.clearFocus(force = true)
+    BackHandler(enabled = openedGroup != null) { onOpenedGroupChange(null) }
+    BackHandler(enabled = isSearchActive) { deactivateSearch() }
+
+    // Ensure keyboard is hidden on enter and whenever tab or group changes without focusing any TextField
+    LaunchedEffect(Unit) {
         keyboardController?.hide()
+    }
+
+    LaunchedEffect(selectedTabIndex, openedGroupKey) {
+        if (isSearchActive) {
+            deactivateSearch()
+        } else {
+            keyboardController?.hide()
+        }
     }
 
     Column(
@@ -280,36 +296,107 @@ fun LibraryScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChange,
-                modifier = Modifier.weight(1f).height(60.dp),
-                placeholder = { Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
+            if (isSearchActive) {
+                var textFieldValue by remember {
+                    mutableStateOf(
+                        TextFieldValue(
+                            text = searchQuery,
+                            selection = TextRange(searchQuery.length)
+                        )
+                    )
+                }
+                LaunchedEffect(searchQuery) {
+                    if (textFieldValue.text != searchQuery) {
+                        textFieldValue = TextFieldValue(
+                            text = searchQuery,
+                            selection = TextRange(searchQuery.length)
+                        )
+                    }
+                }
+                LaunchedEffect(Unit) {
+                    searchFocusRequester.requestFocus()
+                    keyboardController?.show()
+                }
+                OutlinedTextField(
+                    value = textFieldValue,
+                    onValueChange = { updated ->
+                        textFieldValue = updated
+                        if (updated.text != searchQuery) {
+                            onSearchChange(updated.text)
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(60.dp)
+                        .focusRequester(searchFocusRequester),
+                    placeholder = { Text(stringResource(R.string.search_hint), style = MaterialTheme.typography.bodyLarge) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = {
+                                onSearchChange("")
+                                deactivateSearch()
+                            }) {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_search))
+                            }
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Search
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSearch = { deactivateSearch() }
+                    ),
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    singleLine = true,
+                    shape = RoundedCornerShape(30.dp)
+                )
+            } else {
+                // Non-focusable placeholder bar until explicitly tapped, preventing Android/Compose
+                // from auto-focusing a TextField and opening the soft keyboard on screen/tab/folder changes.
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(60.dp)
+                        .clip(RoundedCornerShape(30.dp))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline,
+                            shape = RoundedCornerShape(30.dp)
+                        )
+                        .clickable { isSearchActive = true }
+                        .padding(start = 16.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = searchQuery.ifEmpty { stringResource(R.string.search_hint) },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (searchQuery.isEmpty()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = {
-                            onSearchChange("")
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
-                        }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear_search))
+                        IconButton(onClick = { onSearchChange("") }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.action_clear_search),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
-                },
-                keyboardOptions = KeyboardOptions(
-                    imeAction = ImeAction.Search
-                ),
-                keyboardActions = KeyboardActions(
-                    onSearch = {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                    }
-                ),
-                textStyle = MaterialTheme.typography.bodyLarge,
-                singleLine = true,
-                shape = RoundedCornerShape(30.dp)
-            )
+                }
+            }
             if (onShuffleAll != null) {
                 Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
@@ -353,8 +440,7 @@ fun LibraryScreen(
                             else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.06f)
                         )
                         .clickable {
-                            focusManager.clearFocus()
-                            keyboardController?.hide()
+                            if (isSearchActive) deactivateSearch()
                             onTabSelected(index)
                             onOpenedGroupChange(null)
                         }
@@ -418,10 +504,10 @@ fun LibraryScreen(
         }
 
         val listState = rememberLazyListState()
-        LaunchedEffect(listState.isScrollInProgress) {
-            if (listState.isScrollInProgress) {
-                focusManager.clearFocus()
-                keyboardController?.hide()
+        val gridState = rememberLazyGridState()
+        LaunchedEffect(listState.isScrollInProgress, gridState.isScrollInProgress) {
+            if ((listState.isScrollInProgress || gridState.isScrollInProgress) && isSearchActive) {
+                deactivateSearch()
             }
         }
         val rows = filteredTracks
@@ -468,6 +554,7 @@ fun LibraryScreen(
                         TrackListItem(
                             track = track,
                             onClick = {
+                                if (isSearchActive) deactivateSearch()
                                 if (selectedTabIndex == 3 && openedGroup != null && onFolderTrackClick != null) {
                                     val folderIdx = folderGroups.indexOfFirst { it.key == openedGroup.key }
                                     if (folderIdx >= 0) {
@@ -492,6 +579,7 @@ fun LibraryScreen(
                     unknownLabelRes(selectedTabIndex)
                 )
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Adaptive(190.dp),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(vertical = 4.dp),
@@ -504,7 +592,10 @@ fun LibraryScreen(
                             unknownLabel = unknownLabel,
                             round = selectedTabIndex == 1,
                             folder = selectedTabIndex == 3,
-                            onClick = { onOpenedGroupChange(group.key) }
+                            onClick = {
+                                if (isSearchActive) deactivateSearch()
+                                onOpenedGroupChange(group.key)
+                            }
                         )
                     }
                 }
