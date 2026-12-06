@@ -26,7 +26,12 @@ data class Track(
     val replayGainAlbumDb: Float? = null,
     val availabilityState: AvailabilityState = AvailabilityState.AVAILABLE,
     val folderPath: String = ""
-)
+) {
+    /** Cached lowercase search haystack to avoid repeated String.lowercase() allocations per keystroke. */
+    val searchKey: String by lazy(LazyThreadSafetyMode.NONE) {
+        "$title\n$artist\n$album\n$displayName".lowercase()
+    }
+}
 
 enum class SourceType { INTERNAL, USB, BLUETOOTH, REMOTE, OTHER }
 enum class AvailabilityState { AVAILABLE, UNAVAILABLE, UNKNOWN }

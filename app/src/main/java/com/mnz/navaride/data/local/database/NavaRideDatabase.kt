@@ -2,6 +2,8 @@ package com.mnz.navaride.data.local.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mnz.navaride.data.local.dao.PlaybackSnapshotDao
 import com.mnz.navaride.data.local.dao.PlaylistDao
 import com.mnz.navaride.data.local.dao.TrackDao
@@ -21,7 +23,7 @@ import com.mnz.navaride.playback.persistence.PlaybackSnapshotEntity
         PlaybackSnapshotEntity::class,
         PlaybackQueueItemEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class NavaRideDatabase : RoomDatabase() {
@@ -31,5 +33,12 @@ abstract class NavaRideDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "navaride_music.db"
+
+        /** Preserves all user favorites, play counts, and playlists while adding the isFavorite index. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_tracks_isFavorite` ON `tracks` (`isFavorite`)")
+            }
+        }
     }
 }

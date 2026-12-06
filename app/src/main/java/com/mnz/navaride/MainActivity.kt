@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
     private var visualizerQuality by mutableStateOf(VisualizerQuality.AUTO)
 
     override fun attachBaseContext(newBase: Context) {
-        val tag = AppSettings(newBase).languageTag
+        val tag = AppSettings.readLanguageTag(newBase)
         if (tag.isEmpty()) {
             super.attachBaseContext(newBase)
         } else {

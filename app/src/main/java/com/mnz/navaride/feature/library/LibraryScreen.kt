@@ -122,44 +122,88 @@ fun LibraryScreen(
         stringResource(R.string.nav_favorites)
     )
 
-    // Compute only the active tab's grouping, off the main thread for larger libraries,
+    // Compute only the active tab's grouping, off the main thread for libraries > 40 tracks,
     // so opening Library on weak head units does not freeze the UI computing unused tabs.
     val groupSource by produceState<List<LibraryGroup>>(
         initialValue = emptyList(),
         key1 = tracks,
         key2 = selectedTabIndex
     ) {
+        val startMs = if (com.mnz.navaride.core.perf.PerfMonitor.enabled.value) {
+            android.os.SystemClock.elapsedRealtime()
+        } else 0L
         value = when (selectedTabIndex) {
-            1 -> if (tracks.size <= 150) groupByArtist(tracks) else withContext(Dispatchers.Default) { groupByArtist(tracks) }
-            2 -> if (tracks.size <= 150) groupByAlbum(tracks) else withContext(Dispatchers.Default) { groupByAlbum(tracks) }
-            3 -> if (tracks.size <= 150) groupByFolder(tracks) else withContext(Dispatchers.Default) { groupByFolder(tracks) }
+            1 -> if (tracks.size <= 40) groupByArtist(tracks) else withContext(Dispatchers.Default) { groupByArtist(tracks) }
+            2 -> if (tracks.size <= 40) groupByAlbum(tracks) else withContext(Dispatchers.Default) { groupByAlbum(tracks) }
+            3 -> if (tracks.size <= 40) groupByFolder(tracks) else withContext(Dispatchers.Default) { groupByFolder(tracks) }
             else -> emptyList()
+        }
+        if (startMs > 0L && selectedTabIndex in 1..3) {
+            com.mnz.navaride.core.perf.PerfMonitor.recordTiming(
+                "library_group_tab_$selectedTabIndex",
+                android.os.SystemClock.elapsedRealtime() - startMs,
+                "tracks=${tracks.size} groups=${value.size}"
+            )
         }
     }
     val folderGroups = if (selectedTabIndex == 3) groupSource else emptyList()
-    val query = searchQuery.trim().lowercase()
 
-    fun List<Track>.matching(): List<Track> = if (query.isEmpty()) this else filter {
-        it.title.lowercase().contains(query) ||
-            it.artist.lowercase().contains(query) ||
-            it.album.lowercase().contains(query) ||
-            it.displayName.lowercase().contains(query)
+    // Debounce search query by 200ms so rapid typing never stalls the main thread on weak CPUs
+    var debouncedQuery by remember { mutableStateOf(searchQuery.trim().lowercase()) }
+    LaunchedEffect(searchQuery) {
+        val normalized = searchQuery.trim().lowercase()
+        if (normalized.isEmpty()) {
+            debouncedQuery = ""
+        } else {
+            kotlinx.coroutines.delay(200L)
+            debouncedQuery = normalized
+        }
     }
 
-    val openedGroup = groupSource.firstOrNull { it.key == openedGroupKey }
+    val openedGroup = remember(groupSource, openedGroupKey) {
+        groupSource.firstOrNull { it.key == openedGroupKey }
+    }
 
-    // Tracks shown as rows (null while a group list is shown instead)
-    val filteredTracks: List<Track>? = remember(tracks, selectedTabIndex, openedGroup, query) {
-        when {
-            selectedTabIndex == 0 -> tracks.matching()
-            selectedTabIndex == 4 -> tracks.filter { it.isFavorite }.matching()
-            openedGroup != null -> openedGroup.tracks.matching()
+    // Tracks shown as rows (null while a group list is shown instead), filtered off the main thread
+    val filteredTracks by produceState<List<Track>?>(
+        initialValue = when {
+            selectedTabIndex == 0 && debouncedQuery.isEmpty() -> tracks
+            openedGroup != null && debouncedQuery.isEmpty() -> openedGroup.tracks
+            selectedTabIndex == 0 || selectedTabIndex == 4 || openedGroup != null -> emptyList()
+            else -> null
+        },
+        tracks, selectedTabIndex, openedGroup, debouncedQuery
+    ) {
+        value = when {
+            selectedTabIndex == 0 -> {
+                if (debouncedQuery.isEmpty()) tracks
+                else if (tracks.size <= 40) tracks.filter { it.searchKey.contains(debouncedQuery) }
+                else withContext(Dispatchers.Default) { tracks.filter { it.searchKey.contains(debouncedQuery) } }
+            }
+            selectedTabIndex == 4 -> {
+                if (tracks.size <= 40) {
+                    tracks.filter { it.isFavorite && (debouncedQuery.isEmpty() || it.searchKey.contains(debouncedQuery)) }
+                } else {
+                    withContext(Dispatchers.Default) {
+                        tracks.filter { it.isFavorite && (debouncedQuery.isEmpty() || it.searchKey.contains(debouncedQuery)) }
+                    }
+                }
+            }
+            openedGroup != null -> {
+                val src = openedGroup.tracks
+                if (debouncedQuery.isEmpty()) src
+                else if (src.size <= 40) src.filter { it.searchKey.contains(debouncedQuery) }
+                else withContext(Dispatchers.Default) { src.filter { it.searchKey.contains(debouncedQuery) } }
+            }
             else -> null
         }
     }
-    val visibleGroups: List<LibraryGroup> = if (filteredTracks == null) {
-        groupSource.filter { query.isEmpty() || (it.name ?: "").lowercase().contains(query) }
-    } else emptyList()
+    val visibleGroups: List<LibraryGroup> = remember(filteredTracks, groupSource, debouncedQuery) {
+        if (filteredTracks == null) {
+            if (debouncedQuery.isEmpty()) groupSource
+            else groupSource.filter { (it.name ?: "").lowercase().contains(debouncedQuery) }
+        } else emptyList()
+    }
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current

@@ -11,8 +11,21 @@ class AppSettings(context: Context) {
 
     /** "" = system default, otherwise a language tag such as "en" or "fa". */
     var languageTag: String
-        get() = prefs.getString("language", "") ?: ""
-        set(value) = prefs.edit().putString("language", value).apply()
+        get() = cachedLanguageTag ?: (prefs.getString("language", "") ?: "").also { cachedLanguageTag = it }
+        set(value) {
+            cachedLanguageTag = value
+            prefs.edit().putString("language", value).apply()
+        }
+
+    companion object {
+        @Volatile
+        private var cachedLanguageTag: String? = null
+
+        /** Fast path for Activity.attachBaseContext() avoiding redundant SharedPreferences disk reads. */
+        fun readLanguageTag(context: Context): String {
+            return cachedLanguageTag ?: AppSettings(context).languageTag
+        }
+    }
 
     var theme: AppTheme
         get() = runCatching { AppTheme.valueOf(prefs.getString("theme", AppTheme.DARK.name)!!) }

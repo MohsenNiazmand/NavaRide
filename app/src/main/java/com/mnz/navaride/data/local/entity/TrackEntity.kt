@@ -7,7 +7,10 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "tracks",
-    indices = [Index(value = ["sourceId", "contentUri"], unique = true)]
+    indices = [
+        Index(value = ["sourceId", "contentUri"], unique = true),
+        Index(value = ["isFavorite"])
+    ]
 )
 data class TrackEntity(
     @PrimaryKey(autoGenerate = true)
