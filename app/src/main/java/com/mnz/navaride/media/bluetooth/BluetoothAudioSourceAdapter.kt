@@ -214,6 +214,7 @@ class SystemBluetoothAudioAdapter(
 
     /** Active BluetoothProfile proxies keyed by profile ID (11=A2DP_SINK, 12=AVRCP_CONTROLLER, 16=HFP_CLIENT, 2=A2DP, 1=HEADSET). */
     private val profileProxies = ConcurrentHashMap<Int, BluetoothProfile>()
+    private val bindingProfiles = java.util.Collections.newSetFromMap(ConcurrentHashMap<Int, Boolean>())
 
     /** Metadata received from either BluetoothMediaBrowserService or AVRCP broadcasts. */
     @Volatile
@@ -360,6 +361,14 @@ class SystemBluetoothAudioAdapter(
                     if (playing) {
                         logSinkRoutingStatus()
                         ensureBluetoothMediaControllerConnected()
+                        // On AOSP Android 8.1 A2dpMediaBrowserService, sending play() triggers
+                        // AUDIOFOCUS_GAIN on the A2DP Sink audio track so speakers unmute.
+                        btMediaController?.let { ctrl ->
+                            if (!ctrl.isPlaying) {
+                                BtLog.i("A2DP_SINK playing=true -> invoking btMediaController.play() to activate A2DP Sink audio focus")
+                                ctrl.play()
+                            }
+                        }
                     }
                 }
                 ACTION_MUSIC_METACHANGED,
@@ -486,10 +495,11 @@ class SystemBluetoothAudioAdapter(
             BluetoothProfile.HEADSET
         )
         for (profileId in profilesToQuery) {
-            if (profileProxies.containsKey(profileId)) continue
+            if (profileProxies.containsKey(profileId) || !bindingProfiles.add(profileId)) continue
             try {
-                adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
+                val ok = adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
                     override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                        bindingProfiles.remove(profile)
                         profileProxies[profile] = proxy
                         BtLog.i("ProfileProxy connected: profileId=$profile (${proxy.javaClass.simpleName})")
                         syncConnectedFromProxies()
@@ -497,12 +507,17 @@ class SystemBluetoothAudioAdapter(
                     }
 
                     override fun onServiceDisconnected(profile: Int) {
+                        bindingProfiles.remove(profile)
                         profileProxies.remove(profile)
                         BtLog.w("ProfileProxy disconnected: profileId=$profile")
                         refreshState()
                     }
                 }, profileId)
+                if (!ok) {
+                    bindingProfiles.remove(profileId)
+                }
             } catch (t: Throwable) {
+                bindingProfiles.remove(profileId)
                 BtLog.e("getProfileProxy failed for profileId=$profileId", t)
             }
         }
