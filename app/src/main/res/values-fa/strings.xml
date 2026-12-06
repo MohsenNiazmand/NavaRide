@@ -383,4 +383,15 @@
     <string name="perf_hud_desc">نمایش زنده FPS، لگ، زمان فریم و حافظه مصرفی روی صفحه</string>
     <string name="perf_report_copy">کپی گزارش عملکرد</string>
     <string name="perf_report_copied">گزارش عملکرد در حافظه کپی شد</string>
+
+    <string name="perf_mode_title">حالت عملکرد</string>
+    <string name="perf_mode_auto">خودکار</string>
+    <string name="perf_mode_lite">سبک</string>
+    <string name="perf_mode_full">کامل</string>
+    <string name="perf_mode_auto_hint_lite">تشخیص خودکار: سخت‌افزار ضعیف (حالت سبک پیشنهاد می‌شود)</string>
+    <string name="perf_mode_auto_hint_full">تشخیص خودکار: سخت‌افزار مناسب (حالت کامل)</string>
+    <string name="visualizer_quality_title">ویژوالایزر طیف صدا</string>
+    <string name="visualizer_quality_off">خاموش</string>
+    <string name="visualizer_quality_low">سبک</string>
+    <string name="visualizer_quality_high">کامل</string>
 </resources>

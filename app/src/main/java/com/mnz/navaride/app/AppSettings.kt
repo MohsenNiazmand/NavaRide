@@ -1,6 +1,8 @@
 package com.mnz.navaride.app
 
 import android.content.Context
+import com.mnz.navaride.core.perf.PerformanceMode
+import com.mnz.navaride.core.perf.VisualizerQuality
 import com.mnz.navaride.ui.theme.AppTheme
 
 /** Persisted user choices for language and theme. */
@@ -72,4 +74,16 @@ class AppSettings(context: Context) {
     var perfHudEnabled: Boolean
         get() = prefs.getBoolean("perf_hud_enabled", false)
         set(value) = prefs.edit().putBoolean("perf_hud_enabled", value).apply()
+
+    var performanceMode: PerformanceMode
+        get() = runCatching {
+            PerformanceMode.valueOf(prefs.getString("performance_mode", PerformanceMode.AUTO.name)!!)
+        }.getOrDefault(PerformanceMode.AUTO)
+        set(value) = prefs.edit().putString("performance_mode", value.name).apply()
+
+    var visualizerQuality: VisualizerQuality
+        get() = runCatching {
+            VisualizerQuality.valueOf(prefs.getString("visualizer_quality", VisualizerQuality.AUTO.name)!!)
+        }.getOrDefault(VisualizerQuality.AUTO)
+        set(value) = prefs.edit().putString("visualizer_quality", value.name).apply()
 }

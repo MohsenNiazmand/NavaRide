@@ -66,6 +66,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import com.mnz.navaride.core.perf.PerfMonitor
+import com.mnz.navaride.core.perf.PerformanceMode
+import com.mnz.navaride.core.perf.VisualizerQuality
 import com.mnz.navaride.ui.components.PerfHudOverlay
 import com.mnz.navaride.ui.components.MiniPlayer
 import com.mnz.navaride.ui.components.ScanLoadingOverlay
@@ -150,6 +152,11 @@ fun MainNavigationRoot(
     onThemeChange: (AppTheme) -> Unit = {},
     languageTag: String = "",
     onLanguageChange: (String) -> Unit = {},
+    performanceMode: PerformanceMode = PerformanceMode.AUTO,
+    onPerformanceModeChange: (PerformanceMode) -> Unit = {},
+    visualizerQuality: VisualizerQuality = VisualizerQuality.AUTO,
+    onVisualizerQualityChange: (VisualizerQuality) -> Unit = {},
+    autoDetectedLite: Boolean = false,
     onStatusBarColorChange: (Color) -> Unit = {}
 ) {
     var selectedTab by remember { mutableStateOf(NavTab.NOW_PLAYING) }
@@ -680,7 +687,12 @@ fun MainNavigationRoot(
                                                     languageTag = languageTag,
                                                     theme = theme,
                                                     onLanguageChange = onLanguageChange,
-                                                    onThemeChange = onThemeChange
+                                                    onThemeChange = onThemeChange,
+                                                    performanceMode = performanceMode,
+                                                    onPerformanceModeChange = onPerformanceModeChange,
+                                                    visualizerQuality = visualizerQuality,
+                                                    onVisualizerQualityChange = onVisualizerQualityChange,
+                                                    autoDetectedLite = autoDetectedLite
                                                 )
                                                 SettingsSubScreen.DEVICE_INFO -> DeviceInfoScreen(
                                                     detector = appContainer.headUnitDetector,

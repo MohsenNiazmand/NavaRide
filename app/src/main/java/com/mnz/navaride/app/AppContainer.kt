@@ -3,6 +3,7 @@ package com.mnz.navaride.app
 import android.content.Context
 import androidx.room.Room
 import com.mnz.navaride.core.coroutine.AppDispatchers
+import com.mnz.navaride.core.perf.PerformanceProfileProvider
 import com.mnz.navaride.data.local.database.NavaRideDatabase
 import com.mnz.navaride.data.repository.RoomPlaylistRepository
 import com.mnz.navaride.data.repository.RoomTrackRepository
@@ -129,6 +130,10 @@ class AppContainer(private val context: Context) {
     }
 
     val appSettings: AppSettings by lazy { AppSettings(context) }
+
+    val performanceProfileProvider: PerformanceProfileProvider by lazy {
+        PerformanceProfileProvider(context, appSettings)
+    }
 
     val startupPreferences: StartupPreferences by lazy {
         StartupPreferences(context)

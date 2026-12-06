@@ -398,4 +398,15 @@
     <string name="perf_hud_desc">Show live FPS, jank, frame time, and memory overlay</string>
     <string name="perf_report_copy">Copy Perf Report</string>
     <string name="perf_report_copied">Performance report copied to clipboard</string>
+
+    <string name="perf_mode_title">Performance Mode</string>
+    <string name="perf_mode_auto">Auto</string>
+    <string name="perf_mode_lite">Lite</string>
+    <string name="perf_mode_full">Full</string>
+    <string name="perf_mode_auto_hint_lite">Auto detected low-spec head unit (Lite mode recommended)</string>
+    <string name="perf_mode_auto_hint_full">Auto detected capable hardware (Full mode)</string>
+    <string name="visualizer_quality_title">Spectrum Visualizer</string>
+    <string name="visualizer_quality_off">Off</string>
+    <string name="visualizer_quality_low">Low</string>
+    <string name="visualizer_quality_high">High</string>
 </resources>

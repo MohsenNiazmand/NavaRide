@@ -23,11 +23,15 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.mnz.navaride.core.perf.LocalPerformanceProfile
+import com.mnz.navaride.core.perf.PerformanceMode
+import com.mnz.navaride.core.perf.VisualizerQuality
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -59,6 +63,8 @@ class MainActivity : ComponentActivity() {
 
     private var theme by mutableStateOf(AppTheme.DARK)
     private var languageTag by mutableStateOf("")
+    private var performanceMode by mutableStateOf(PerformanceMode.AUTO)
+    private var visualizerQuality by mutableStateOf(VisualizerQuality.AUTO)
 
     override fun attachBaseContext(newBase: Context) {
         val tag = AppSettings(newBase).languageTag
@@ -133,12 +139,18 @@ class MainActivity : ComponentActivity() {
 
         theme = appContainer.appSettings.theme
         languageTag = appContainer.appSettings.languageTag
+        performanceMode = appContainer.appSettings.performanceMode
+        visualizerQuality = appContainer.appSettings.visualizerQuality
 
         if (ContextCompat.checkSelfPermission(this, getStoragePermission()) == PackageManager.PERMISSION_GRANTED) {
             permissionState = PermissionState.GRANTED
         }
 
         setContent {
+            val perfProfile = remember(performanceMode, visualizerQuality) {
+                appContainer.performanceProfileProvider.resolve(performanceMode, visualizerQuality)
+            }
+            CompositionLocalProvider(LocalPerformanceProfile provides perfProfile) {
             NavaRideTheme(appTheme = theme) {
                 val defaultBg = MaterialTheme.colorScheme.background
                 var statusBarColor by remember { mutableStateOf<Color?>(null) }
@@ -190,10 +202,22 @@ class MainActivity : ComponentActivity() {
                             languageTag = it
                             recreate()
                         },
+                        performanceMode = performanceMode,
+                        onPerformanceModeChange = {
+                            performanceMode = it
+                            appContainer.appSettings.performanceMode = it
+                        },
+                        visualizerQuality = visualizerQuality,
+                        onVisualizerQualityChange = {
+                            visualizerQuality = it
+                            appContainer.appSettings.visualizerQuality = it
+                        },
+                        autoDetectedLite = appContainer.performanceProfileProvider.autoDetectedLite,
                         onStatusBarColorChange = { statusBarColor = it },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
+            }
             }
         }
 
