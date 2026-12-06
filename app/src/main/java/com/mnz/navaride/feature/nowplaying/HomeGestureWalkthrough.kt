@@ -59,6 +59,7 @@ private enum class GuideStep(val titleRes: Int, val descRes: Int) {
     TRACK_SWIPE(R.string.gesture_guide_swipe_title, R.string.gesture_guide_swipe_desc),
     FOLDER_SWIPE(R.string.gesture_guide_folder_title, R.string.gesture_guide_folder_desc),
     TWO_FINGER_VOLUME(R.string.gesture_guide_volume_title, R.string.gesture_guide_volume_desc),
+    TWO_FINGER_SEEK(R.string.gesture_guide_seek_title, R.string.gesture_guide_seek_desc),
     DOUBLE_TAP_PLAY_PAUSE(R.string.gesture_guide_double_tap_title, R.string.gesture_guide_double_tap_desc)
 }
 
@@ -142,6 +143,7 @@ fun HomeGestureWalkthroughOverlay(
                             GuideStep.TRACK_SWIPE -> TrackSwipeAnimation(accent = accent)
                             GuideStep.FOLDER_SWIPE -> OneFingerFolderAnimation(accent = accent)
                             GuideStep.TWO_FINGER_VOLUME -> TwoFingerVolumeAnimation(accent = accent)
+                            GuideStep.TWO_FINGER_SEEK -> TwoFingerSeekAnimation(accent = accent)
                             GuideStep.DOUBLE_TAP_PLAY_PAUSE -> DoubleTapPlayPauseAnimation(accent = accent)
                         }
                     }
@@ -377,6 +379,55 @@ private fun OneFingerFolderAnimation(accent: Color) {
             cap = StrokeCap.Round
         )
         drawFingerOrb(center = Offset(fingerX, curY), accent = accent)
+    }
+}
+
+@Composable
+private fun TwoFingerSeekAnimation(accent: Color) {
+    val transition = rememberInfiniteTransition(label = "seekDrag")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "seekX"
+    )
+
+    Canvas(modifier = Modifier.fillMaxSize().padding(18.dp)) {
+        val startX = size.width * 0.16f
+        val endX = size.width * 0.84f
+        val curX = startX + (endX - startX) * progress
+
+        // Mini animated seek bar at the top
+        val barY = size.height * 0.28f
+        val barH = 8.dp.toPx()
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.16f),
+            topLeft = Offset(startX, barY - barH / 2f),
+            size = Size(endX - startX, barH),
+            cornerRadius = CornerRadius(barH / 2f, barH / 2f)
+        )
+        drawRoundRect(
+            color = accent,
+            topLeft = Offset(startX, barY - barH / 2f),
+            size = Size((curX - startX).coerceAtLeast(barH), barH),
+            cornerRadius = CornerRadius(barH / 2f, barH / 2f)
+        )
+        drawCircle(
+            color = Color.White,
+            radius = 8.dp.toPx(),
+            center = Offset(curX, barY)
+        )
+
+        // Two vertically-paired finger orbs gliding horizontally
+        val y1 = size.height * 0.56f
+        val y2 = size.height * 0.76f
+        drawLine(accent.copy(alpha = 0.35f), Offset(startX, y1), Offset(endX, y1), 2.dp.toPx(), StrokeCap.Round)
+        drawLine(accent.copy(alpha = 0.35f), Offset(startX, y2), Offset(endX, y2), 2.dp.toPx(), StrokeCap.Round)
+        drawFingerOrb(center = Offset(curX, y1), accent = accent, radiusDp = 10f)
+        drawFingerOrb(center = Offset(curX, y2), accent = accent, radiusDp = 10f)
     }
 }
 

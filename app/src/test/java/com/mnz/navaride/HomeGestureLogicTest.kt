@@ -1,10 +1,13 @@
 package com.mnz.navaride
 
 import com.mnz.navaride.feature.nowplaying.SingleFingerSwipeAction
+import com.mnz.navaride.feature.nowplaying.TwoFingerAxis
 import com.mnz.navaride.feature.nowplaying.applyVolumeDelta
 import com.mnz.navaride.feature.nowplaying.classifySingleFingerSwipe
+import com.mnz.navaride.feature.nowplaying.computeScrubTargetMs
 import com.mnz.navaride.feature.nowplaying.computeVolumeSteps
 import com.mnz.navaride.feature.nowplaying.isDoubleTap
+import com.mnz.navaride.feature.nowplaying.resolveTwoFingerAxis
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -98,5 +101,50 @@ class HomeGestureLogicTest {
 
         assertEquals(15, applyVolumeDelta(currentVolume = 14, deltaSteps = 5, maxVolume = 15))
         assertEquals(0, applyVolumeDelta(currentVolume = 1, deltaSteps = -5, maxVolume = 15))
+    }
+
+    @Test
+    fun twoFingerHorizontalSeekAxisAndScrubCalculation() {
+        assertEquals(
+            TwoFingerAxis.HORIZONTAL_SEEK,
+            resolveTwoFingerAxis(
+                currentAxis = TwoFingerAxis.UNDECIDED,
+                totalDx = 45f,
+                totalDy = 10f,
+                lockThresholdPx = 18f,
+                volumeEnabled = true,
+                seekEnabled = true
+            )
+        )
+        assertEquals(
+            TwoFingerAxis.VERTICAL_VOLUME,
+            resolveTwoFingerAxis(
+                currentAxis = TwoFingerAxis.UNDECIDED,
+                totalDx = 8f,
+                totalDy = -40f,
+                lockThresholdPx = 18f,
+                volumeEnabled = true,
+                seekEnabled = true
+            )
+        )
+
+        // 200s track, dragging +25% of width right -> +50s
+        val forward = computeScrubTargetMs(
+            startPositionMs = 60_000L,
+            totalDx = 250f,
+            gestureWidthPx = 1000f,
+            durationMs = 200_000L
+        )
+        assertEquals(110_000L, forward)
+
+        // Clamps to 0 and durationMs
+        assertEquals(
+            0L,
+            computeScrubTargetMs(startPositionMs = 10_000L, totalDx = -500f, gestureWidthPx = 1000f, durationMs = 200_000L)
+        )
+        assertEquals(
+            200_000L,
+            computeScrubTargetMs(startPositionMs = 180_000L, totalDx = 500f, gestureWidthPx = 1000f, durationMs = 200_000L)
+        )
     }
 }

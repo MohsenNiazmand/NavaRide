@@ -44,6 +44,8 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -117,6 +119,7 @@ private sealed class GestureHudState {
     data class TrackSkip(val action: HorizontalSwipeAction) : GestureHudState()
     data class FolderSkip(val action: HorizontalSwipeAction) : GestureHudState()
     data class PlayPauseToggle(val isNowPlaying: Boolean) : GestureHudState()
+    data class SeekScrub(val targetMs: Long, val durationMs: Long, val deltaMs: Long) : GestureHudState()
     data class Volume(val current: Int, val max: Int) : GestureHudState()
 }
 
@@ -145,6 +148,7 @@ fun NowPlayingScreen(
     onPreviousFolder: (() -> Unit)? = null,
     swipeTrackEnabled: Boolean = true,
     twoFingerVolumeEnabled: Boolean = true,
+    twoFingerSeekEnabled: Boolean = true,
     folderSwipeEnabled: Boolean = true,
     doubleTapPlayPauseEnabled: Boolean = true,
     showGestureGuide: Boolean = false,
@@ -158,6 +162,8 @@ fun NowPlayingScreen(
     }
 
     val latestOnPlayPause by rememberUpdatedState(onPlayPause)
+    val latestOnSeekTo by rememberUpdatedState(onSeekTo)
+    val latestDurationMs by rememberUpdatedState(playbackState.durationMs)
     val latestIsPlaying by rememberUpdatedState(playbackState.isPlaying)
     val latestOnSkipNext by rememberUpdatedState(onSkipNext)
     val latestOnSkipPrevious by rememberUpdatedState(onSkipPrevious)
@@ -165,8 +171,17 @@ fun NowPlayingScreen(
     val latestOnPreviousFolder by rememberUpdatedState(onPreviousFolder)
     val latestSwipeTrackEnabled by rememberUpdatedState(swipeTrackEnabled)
     val latestTwoFingerVolumeEnabled by rememberUpdatedState(twoFingerVolumeEnabled)
+    val latestTwoFingerSeekEnabled by rememberUpdatedState(twoFingerSeekEnabled)
     val latestFolderSwipeEnabled by rememberUpdatedState(folderSwipeEnabled)
     val latestDoubleTapEnabled by rememberUpdatedState(doubleTapPlayPauseEnabled)
+
+    // Non-state ref for current playback position so 2-finger seek reads fresh position
+    // without causing NowPlayingScreen to recompose on every 500ms tick.
+    val latestPositionMsRef = remember { LongArray(1) }
+    LaunchedEffect(positionFlow) {
+        positionFlow.collect { latestPositionMsRef[0] = it }
+    }
+    var gestureScrubPositionMs by remember { mutableStateOf<Long?>(null) }
 
     var hudState by remember { mutableStateOf<GestureHudState?>(null) }
     var hudTriggerNonce by remember { mutableIntStateOf(0) }
@@ -195,6 +210,7 @@ fun NowPlayingScreen(
     val onBackground = MaterialTheme.colorScheme.onBackground
 
     val swipeThresholdPx = with(density) { 72.dp.toPx() }
+    val twoFingerLockPx = with(density) { 18.dp.toPx() }
     val tapSlopPx = with(density) { 18.dp.toPx() }
     val doubleTapDistancePx = with(density) { 56.dp.toPx() }
     val volumeStepPx = with(density) { 26.dp.toPx() }
@@ -270,14 +286,27 @@ fun NowPlayingScreen(
                             var totalDx = 0f
                             var totalDy = 0f
                             var sawMultiTouch = false
+                            var prevTwoFingerX: Float? = null
                             var prevTwoFingerY: Float? = null
+                            var twoFingerAxis = TwoFingerAxis.UNDECIDED
+                            var twoFingerTotalDx = 0f
+                            var twoFingerTotalDy = 0f
+                            var scrubStartPosMs = 0L
+                            var scrubTargetMs: Long? = null
                             var accumulatedVolDy = 0f
 
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val pressed = event.changes.filter { it.pressed }
                                 if (pressed.isEmpty()) {
-                                    if (!sawMultiTouch) {
+                                    if (sawMultiTouch && twoFingerAxis == TwoFingerAxis.HORIZONTAL_SEEK) {
+                                        val finalTarget = scrubTargetMs
+                                        gestureScrubPositionMs = null
+                                        if (finalTarget != null) {
+                                            latestOnSeekTo(finalTarget)
+                                        }
+                                        lastTapTimeMs = 0L
+                                    } else if (!sawMultiTouch) {
                                         val isTap = kotlin.math.abs(totalDx) < tapSlopPx &&
                                             kotlin.math.abs(totalDy) < tapSlopPx
                                         if (isTap && latestDoubleTapEnabled) {
@@ -350,31 +379,67 @@ fun NowPlayingScreen(
                                 }
 
                                 if (pressed.size >= 2) {
-                                    sawMultiTouch = true
+                                    if (!sawMultiTouch) {
+                                        sawMultiTouch = true
+                                        scrubStartPosMs = latestPositionMsRef[0].coerceAtLeast(0L)
+                                    }
+                                    val centroidX = (pressed[0].position.x + pressed[1].position.x) * 0.5f
                                     val centroidY = (pressed[0].position.y + pressed[1].position.y) * 0.5f
+                                    val prevX = prevTwoFingerX
                                     val prevY = prevTwoFingerY
-                                    if (prevY != null && latestTwoFingerVolumeEnabled) {
-                                        accumulatedVolDy += (centroidY - prevY)
-                                        val stepResult = computeVolumeSteps(accumulatedVolDy, volumeStepPx)
-                                        if (stepResult.deltaSteps != 0) {
-                                            accumulatedVolDy = stepResult.remainingDy
-                                            audioManager?.let { am ->
-                                                val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                                                val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-                                                val newVol = applyVolumeDelta(curVol, stepResult.deltaSteps, maxVol)
-                                                if (newVol != curVol) {
-                                                    try {
-                                                        am.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
-                                                    } catch (_: Throwable) {}
+                                    if (prevX != null && prevY != null) {
+                                        val dx = centroidX - prevX
+                                        val dy = centroidY - prevY
+                                        twoFingerTotalDx += dx
+                                        twoFingerTotalDy += dy
+                                        twoFingerAxis = resolveTwoFingerAxis(
+                                            currentAxis = twoFingerAxis,
+                                            totalDx = twoFingerTotalDx,
+                                            totalDy = twoFingerTotalDy,
+                                            lockThresholdPx = twoFingerLockPx,
+                                            volumeEnabled = latestTwoFingerVolumeEnabled,
+                                            seekEnabled = latestTwoFingerSeekEnabled && latestDurationMs > 0L
+                                        )
+                                        if (twoFingerAxis == TwoFingerAxis.VERTICAL_VOLUME && latestTwoFingerVolumeEnabled) {
+                                            accumulatedVolDy += dy
+                                            val stepResult = computeVolumeSteps(accumulatedVolDy, volumeStepPx)
+                                            if (stepResult.deltaSteps != 0) {
+                                                accumulatedVolDy = stepResult.remainingDy
+                                                audioManager?.let { am ->
+                                                    val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                                    val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                                    val newVol = applyVolumeDelta(curVol, stepResult.deltaSteps, maxVol)
+                                                    if (newVol != curVol) {
+                                                        try {
+                                                            am.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                                                        } catch (_: Throwable) {}
+                                                    }
+                                                    hudState = GestureHudState.Volume(current = newVol, max = maxVol)
+                                                    hudTriggerNonce++
                                                 }
-                                                hudState = GestureHudState.Volume(current = newVol, max = maxVol)
-                                                hudTriggerNonce++
                                             }
+                                        } else if (twoFingerAxis == TwoFingerAxis.HORIZONTAL_SEEK && latestTwoFingerSeekEnabled && latestDurationMs > 0L) {
+                                            val target = computeScrubTargetMs(
+                                                startPositionMs = scrubStartPosMs,
+                                                totalDx = twoFingerTotalDx,
+                                                gestureWidthPx = size.width.toFloat(),
+                                                durationMs = latestDurationMs
+                                            )
+                                            scrubTargetMs = target
+                                            gestureScrubPositionMs = target
+                                            hudState = GestureHudState.SeekScrub(
+                                                targetMs = target,
+                                                durationMs = latestDurationMs,
+                                                deltaMs = target - scrubStartPosMs
+                                            )
+                                            hudTriggerNonce++
                                         }
                                     }
+                                    prevTwoFingerX = centroidX
                                     prevTwoFingerY = centroidY
                                     pressed.forEach { it.consume() }
                                 } else {
+                                    prevTwoFingerX = null
                                     prevTwoFingerY = null
                                     if (!sawMultiTouch) {
                                         val curPos = pressed[0].position
@@ -536,7 +601,7 @@ fun NowPlayingScreen(
             }
 
             // Compact, driving-safe Bottom Dock: Seek Bar + Controls
-            ProgressSection(playbackState, positionFlow, accent, onSeekTo)
+            ProgressSection(playbackState, positionFlow, accent, onSeekTo, externalPreviewMs = gestureScrubPositionMs)
             Spacer(Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -753,6 +818,37 @@ private fun GestureFeedbackHud(
                     )
                 }
             }
+            is GestureHudState.SeekScrub -> {
+                val deltaSec = (hud.deltaMs / 1000L).toInt()
+                val deltaSign = if (deltaSec >= 0) "+" else "-"
+                val absSec = kotlin.math.abs(deltaSec)
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = if (hud.deltaMs >= 0L) Icons.Default.FastForward else Icons.Default.FastRewind,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${formatTime(hud.targetMs)} / ${formatTime(hud.durationMs)}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "${deltaSign}${absSec}s",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accent,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
             is GestureHudState.Volume -> {
                 val fraction = if (hud.max > 0) (hud.current.toFloat() / hud.max.toFloat()).coerceIn(0f, 1f) else 0f
                 val percent = (fraction * 100f).roundToInt()
@@ -806,15 +902,16 @@ private fun ProgressSection(
     state: PlaybackState,
     positionFlow: kotlinx.coroutines.flow.Flow<Long>,
     accent: Color,
-    onSeekTo: (Long) -> Unit
+    onSeekTo: (Long) -> Unit,
+    externalPreviewMs: Long? = null
 ) {
     val positionMs by positionFlow.collectAsState(initial = 0L)
     val duration = state.durationMs.coerceAtLeast(0L)
-    val position = positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
-    val playerFraction = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
+    val effectivePos = (externalPreviewMs ?: positionMs).coerceIn(0L, duration.coerceAtLeast(1L))
+    val playerFraction = if (duration > 0) effectivePos.toFloat() / duration.toFloat() else 0f
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     val displayFraction = dragFraction ?: playerFraction
-    val displayPositionMs = if (dragFraction != null) (dragFraction!! * duration).toLong() else position
+    val displayPositionMs = if (dragFraction != null) (dragFraction!! * duration).toLong() else effectivePos
     val onBackground = MaterialTheme.colorScheme.onBackground
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

@@ -46,6 +46,8 @@ fun DrivingUxScreen(
     onSwipeTrackEnabledChange: (Boolean) -> Unit = {},
     twoFingerVolumeEnabled: Boolean = true,
     onTwoFingerVolumeEnabledChange: (Boolean) -> Unit = {},
+    twoFingerSeekEnabled: Boolean = true,
+    onTwoFingerSeekEnabledChange: (Boolean) -> Unit = {},
     folderSwipeEnabled: Boolean = true,
     onFolderSwipeEnabledChange: (Boolean) -> Unit = {},
     doubleTapPlayPauseEnabled: Boolean = true,
@@ -113,6 +115,12 @@ fun DrivingUxScreen(
                     subtitle = stringResource(R.string.gesture_guide_volume_desc),
                     checked = twoFingerVolumeEnabled,
                     onCheckedChange = onTwoFingerVolumeEnabledChange
+                )
+                GestureToggleRow(
+                    title = stringResource(R.string.gesture_guide_seek_title),
+                    subtitle = stringResource(R.string.gesture_guide_seek_desc),
+                    checked = twoFingerSeekEnabled,
+                    onCheckedChange = onTwoFingerSeekEnabledChange
                 )
                 GestureToggleRow(
                     title = stringResource(R.string.gesture_guide_double_tap_title),

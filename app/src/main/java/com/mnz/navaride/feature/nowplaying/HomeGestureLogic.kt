@@ -17,6 +17,54 @@ enum class SingleFingerSwipeAction {
     PREVIOUS_FOLDER
 }
 
+enum class TwoFingerAxis {
+    UNDECIDED,
+    VERTICAL_VOLUME,
+    HORIZONTAL_SEEK
+}
+
+/**
+ * Locks a 2-finger gesture into either [TwoFingerAxis.VERTICAL_VOLUME] or
+ * [TwoFingerAxis.HORIZONTAL_SEEK] once centroid movement crosses [lockThresholdPx].
+ */
+fun resolveTwoFingerAxis(
+    currentAxis: TwoFingerAxis,
+    totalDx: Float,
+    totalDy: Float,
+    lockThresholdPx: Float,
+    volumeEnabled: Boolean,
+    seekEnabled: Boolean
+): TwoFingerAxis {
+    if (currentAxis != TwoFingerAxis.UNDECIDED) return currentAxis
+    if (lockThresholdPx <= 0f) return TwoFingerAxis.UNDECIDED
+    val absX = abs(totalDx)
+    val absY = abs(totalDy)
+    if (absX < lockThresholdPx && absY < lockThresholdPx) return TwoFingerAxis.UNDECIDED
+    return when {
+        absX > absY * 1.25f && seekEnabled -> TwoFingerAxis.HORIZONTAL_SEEK
+        absY >= absX && volumeEnabled -> TwoFingerAxis.VERTICAL_VOLUME
+        seekEnabled && absX >= lockThresholdPx -> TwoFingerAxis.HORIZONTAL_SEEK
+        volumeEnabled && absY >= lockThresholdPx -> TwoFingerAxis.VERTICAL_VOLUME
+        else -> TwoFingerAxis.UNDECIDED
+    }
+}
+
+/**
+ * Computes the scrubbed playback position in milliseconds from a 2-finger horizontal drag.
+ * Dragging right (`totalDx > 0`) seeks forward; dragging left (`totalDx < 0`) seeks backward.
+ */
+fun computeScrubTargetMs(
+    startPositionMs: Long,
+    totalDx: Float,
+    gestureWidthPx: Float,
+    durationMs: Long
+): Long {
+    if (durationMs <= 0L || gestureWidthPx <= 0f) return startPositionMs.coerceAtLeast(0L)
+    val spanMs = durationMs.coerceAtMost(240_000L).coerceAtLeast(30_000L)
+    val deltaMs = ((totalDx / gestureWidthPx) * spanMs).toLong()
+    return (startPositionMs + deltaMs).coerceIn(0L, durationMs)
+}
+
 /**
  * Pure classification of a 1-finger swipe on the Home gesture zone:
  * - Horizontal (`|dx| >= |dy| * 1.35`): Left (`dx < 0`) = [SingleFingerSwipeAction.NEXT_TRACK],

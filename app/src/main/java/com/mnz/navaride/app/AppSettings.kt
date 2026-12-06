@@ -64,4 +64,8 @@ class AppSettings(context: Context) {
     var gestureDoubleTapPlayPauseEnabled: Boolean
         get() = prefs.getBoolean("gesture_double_tap_play_pause_enabled", true)
         set(value) = prefs.edit().putBoolean("gesture_double_tap_play_pause_enabled", value).apply()
+
+    var gestureTwoFingerSeekEnabled: Boolean
+        get() = prefs.getBoolean("gesture_two_finger_seek_enabled", true)
+        set(value) = prefs.edit().putBoolean("gesture_two_finger_seek_enabled", value).apply()
 }

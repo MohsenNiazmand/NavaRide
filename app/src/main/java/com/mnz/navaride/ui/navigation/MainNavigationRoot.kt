@@ -258,6 +258,9 @@ fun MainNavigationRoot(
     var gestureTwoFingerVolumeEnabled by remember {
         mutableStateOf(appContainer.appSettings.gestureTwoFingerVolumeEnabled)
     }
+    var gestureTwoFingerSeekEnabled by remember {
+        mutableStateOf(appContainer.appSettings.gestureTwoFingerSeekEnabled)
+    }
     var gestureFolderSwipeEnabled by remember {
         mutableStateOf(appContainer.appSettings.gestureTwoFingerFolderEnabled)
     }
@@ -481,6 +484,7 @@ fun MainNavigationRoot(
                                             },
                                             swipeTrackEnabled = gestureSwipeTrackEnabled,
                                             twoFingerVolumeEnabled = gestureTwoFingerVolumeEnabled,
+                                            twoFingerSeekEnabled = gestureTwoFingerSeekEnabled && !isBluetoothActive,
                                             folderSwipeEnabled = gestureFolderSwipeEnabled,
                                             doubleTapPlayPauseEnabled = gestureDoubleTapPlayPauseEnabled,
                                             showGestureGuide = showHomeGestureGuide && !showInitialOverlay,
@@ -613,6 +617,11 @@ fun MainNavigationRoot(
                                                     onTwoFingerVolumeEnabledChange = {
                                                         gestureTwoFingerVolumeEnabled = it
                                                         appContainer.appSettings.gestureTwoFingerVolumeEnabled = it
+                                                    },
+                                                    twoFingerSeekEnabled = gestureTwoFingerSeekEnabled,
+                                                    onTwoFingerSeekEnabledChange = {
+                                                        gestureTwoFingerSeekEnabled = it
+                                                        appContainer.appSettings.gestureTwoFingerSeekEnabled = it
                                                     },
                                                     folderSwipeEnabled = gestureFolderSwipeEnabled,
                                                     onFolderSwipeEnabledChange = {

@@ -362,6 +362,8 @@
     <string name="gesture_guide_swipe_desc">با یک انگشت به چپ یا راست بکشید تا آهنگ بعدی یا قبلی پخش شود</string>
     <string name="gesture_guide_volume_title">کشیدن دو انگشتی بالا و پایین</string>
     <string name="gesture_guide_volume_desc">دو انگشت را روی این بخش به بالا یا پایین بکشید تا صدا کم و زیاد شود</string>
+    <string name="gesture_guide_seek_title">کشیدن دو انگشتی چپ و راست</string>
+    <string name="gesture_guide_seek_desc">دو انگشت را به چپ یا راست بکشید تا موقعیت پخش آهنگ فعلی جلو و عقب برود</string>
     <string name="gesture_guide_folder_title">کشیدن به بالا و پایین (تک‌انگشتی)</string>
     <string name="gesture_guide_folder_desc">با یک انگشت به بالا یا پایین بکشید تا به پوشه بعدی یا قبلی بپرید</string>
     <string name="gesture_guide_double_tap_title">دابل‌تپ (دو ضربه سریع)</string>

@@ -377,6 +377,8 @@
     <string name="gesture_guide_swipe_desc">Swipe with 1 finger to skip to the next or previous track</string>
     <string name="gesture_guide_volume_title">2-Finger Drag Up / Down</string>
     <string name="gesture_guide_volume_desc">Slide 2 fingers up or down to raise or lower the volume</string>
+    <string name="gesture_guide_seek_title">2-Finger Drag Left / Right</string>
+    <string name="gesture_guide_seek_desc">Slide 2 fingers left or right to seek backward or forward in the current track</string>
     <string name="gesture_guide_folder_title">Swipe Up / Down (1 Finger)</string>
     <string name="gesture_guide_folder_desc">Swipe up or down with 1 finger to jump to the next or previous folder</string>
     <string name="gesture_guide_double_tap_title">Double Tap</string>
