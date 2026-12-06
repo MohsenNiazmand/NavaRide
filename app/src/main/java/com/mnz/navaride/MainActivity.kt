@@ -150,6 +150,10 @@ class MainActivity : ComponentActivity() {
             val perfProfile = remember(performanceMode, visualizerQuality) {
                 appContainer.performanceProfileProvider.resolve(performanceMode, visualizerQuality)
             }
+            LaunchedEffect(perfProfile.isLite) {
+                (appContainer.playbackController as? com.mnz.navaride.playback.controller.Media3PlaybackController)
+                    ?.setLiteMode(perfProfile.isLite)
+            }
             CompositionLocalProvider(LocalPerformanceProfile provides perfProfile) {
             NavaRideTheme(appTheme = theme) {
                 val defaultBg = MaterialTheme.colorScheme.background
@@ -279,6 +283,19 @@ class MainActivity : ComponentActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (appContainer.playbackController as? com.mnz.navaride.playback.controller.Media3PlaybackController)
+            ?.setUiVisible(true)
+    }
+
+    override fun onStop() {
+        (appContainer.playbackController as? com.mnz.navaride.playback.controller.Media3PlaybackController)
+            ?.setUiVisible(false)
+        com.mnz.navaride.core.log.BtLog.buffer.flushNow()
+        super.onStop()
     }
 
     override fun onResume() {

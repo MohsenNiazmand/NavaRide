@@ -6,6 +6,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import com.mnz.navaride.audio.visualizer.SpectrumAudioProcessor
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -31,6 +32,11 @@ class PlaybackService : MediaSessionService() {
         val appContainer = (application as com.mnz.navaride.app.CarMusicApplication).container
         val fftSize = if (appContainer.performanceProfileProvider.autoDetectedLite) 512 else 1024
 
+        val bufferSizeProvider = DefaultAudioTrackBufferSizeProvider.Builder()
+            .setMinPcmBufferDurationUs(500_000)
+            .setMaxPcmBufferDurationUs(1_500_000)
+            .build()
+
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
@@ -39,6 +45,7 @@ class PlaybackService : MediaSessionService() {
             ): AudioSink = DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(false)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setAudioTrackBufferSizeProvider(bufferSizeProvider)
                 .setAudioProcessors(arrayOf<AudioProcessor>(
                     appContainer.equalizerManager.processor,
                     SpectrumAudioProcessor(fftSize = fftSize)

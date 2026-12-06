@@ -280,21 +280,43 @@ class Media3PlaybackController(
         }
     }
 
+    @Volatile private var uiVisible = true
+    @Volatile private var uiTickIntervalMs = 500L
+
+    fun setUiVisible(visible: Boolean) {
+        val wasHidden = !uiVisible
+        uiVisible = visible
+        if (visible && wasHidden) {
+            val controller = mediaController ?: return
+            val pos = controller.currentPosition.coerceAtLeast(0L)
+            val dur = controller.duration.coerceAtLeast(0L)
+            _playbackState.update { it.copy(currentPositionMs = pos, durationMs = dur) }
+        }
+    }
+
+    fun setLiteMode(isLite: Boolean) {
+        uiTickIntervalMs = if (isLite) 1_000L else 500L
+    }
+
     private fun startProgressTracker() {
         progressUpdateJob?.cancel()
         progressUpdateJob = coroutineScope.launch {
-            var tickCounter = 0
+            var elapsedSinceCheckpointMs = 0L
             while (isActive) {
+                val visible = uiVisible
+                val stepMs = if (visible) uiTickIntervalMs else 5_000L
                 val controller = mediaController
                 if (controller != null && controller.isPlaying) {
                     val pos = controller.currentPosition.coerceAtLeast(0L)
                     val dur = controller.duration.coerceAtLeast(0L)
 
-                    _playbackState.update {
-                        it.copy(
-                            currentPositionMs = pos,
-                            durationMs = dur
-                        )
+                    if (visible) {
+                        _playbackState.update {
+                            it.copy(
+                                currentPositionMs = pos,
+                                durationMs = dur
+                            )
+                        }
                     }
 
                     // Increment play count if threshold passed (30s or 50% of track)
@@ -303,14 +325,14 @@ class Media3PlaybackController(
                         incrementCurrentTrackPlayCount()
                     }
 
-                    // Periodic position checkpoint every 10 seconds (20 ticks of 500ms)
-                    tickCounter++
-                    if (tickCounter >= 20) {
-                        tickCounter = 0
+                    // Periodic position checkpoint every 10 seconds
+                    elapsedSinceCheckpointMs += stepMs
+                    if (elapsedSinceCheckpointMs >= 10_000L) {
+                        elapsedSinceCheckpointMs = 0L
                         persistenceManager?.updatePositionCheckpoint(pos)
                     }
                 }
-                delay(500)
+                delay(stepMs)
             }
         }
     }
