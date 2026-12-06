@@ -97,6 +97,7 @@ object BtLog {
     private const val TAG = "NavaBT"
     private const val AUDIO_TAG = "NavaAudio"
     private const val POWER_TAG = "NavaPower"
+    private const val PERF_TAG = "NavaPerf"
 
     val buffer = AppLogBuffer(maxEntries = 500)
 
@@ -132,5 +133,15 @@ object BtLog {
     fun power(message: String) {
         runCatching { Log.i(POWER_TAG, message) }
         buffer.append(POWER_TAG, "I", message)
+    }
+
+    fun perf(message: String) {
+        runCatching { Log.i(PERF_TAG, message) }
+        buffer.append(PERF_TAG, "I", message)
+    }
+
+    fun perf(tag: String, durationMs: Long, detail: String = "") {
+        val msg = if (detail.isBlank()) "$tag=${durationMs}ms" else "$tag=${durationMs}ms ($detail)"
+        perf(msg)
     }
 }

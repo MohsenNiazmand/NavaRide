@@ -31,6 +31,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,16 +50,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mnz.navaride.R
+import com.mnz.navaride.app.AppSettings
 import com.mnz.navaride.core.log.BtLog
+import com.mnz.navaride.core.perf.PerfMonitor
 import com.mnz.navaride.media.bluetooth.BluetoothAudioSourceAdapter
 
 @Composable
 fun AppLogsScreen(
     bluetoothAdapter: BluetoothAudioSourceAdapter,
+    appSettings: AppSettings? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val logEntries by BtLog.buffer.entries.collectAsState()
+    val perfHudEnabled by PerfMonitor.enabled.collectAsState()
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
 
@@ -69,6 +74,7 @@ fun AppLogsScreen(
     }
 
     val copiedFormat = stringResource(R.string.logs_copied_message, logEntries.size)
+    val perfCopiedMessage = stringResource(R.string.perf_report_copied)
 
     Column(
         modifier = modifier
@@ -144,6 +150,52 @@ fun AppLogsScreen(
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold
             )
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        // In-app Perf HUD toggle + Copy Perf Report (for weak head units without ADB)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.perf_hud_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.perf_hud_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = perfHudEnabled,
+                onCheckedChange = { checked ->
+                    appSettings?.perfHudEnabled = checked
+                    PerfMonitor.setEnabled(checked)
+                }
+            )
+            FilledTonalButton(
+                onClick = {
+                    val report = PerfMonitor.buildPerfReport(context) + "\n" + BtLog.buffer.formatAll()
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    cm?.setPrimaryClip(ClipData.newPlainText("NavaRide Perf Report", report))
+                    feedbackMessage = perfCopiedMessage
+                },
+                modifier = Modifier.height(42.dp)
+            ) {
+                Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.perf_report_copy))
+            }
         }
 
         Spacer(Modifier.height(12.dp))

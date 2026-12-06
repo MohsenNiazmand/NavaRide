@@ -68,4 +68,8 @@ class AppSettings(context: Context) {
     var gestureTwoFingerSeekEnabled: Boolean
         get() = prefs.getBoolean("gesture_two_finger_seek_enabled", true)
         set(value) = prefs.edit().putBoolean("gesture_two_finger_seek_enabled", value).apply()
+
+    var perfHudEnabled: Boolean
+        get() = prefs.getBoolean("perf_hud_enabled", false)
+        set(value) = prefs.edit().putBoolean("perf_hud_enabled", value).apply()
 }

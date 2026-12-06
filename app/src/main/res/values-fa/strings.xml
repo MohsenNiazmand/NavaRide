@@ -378,4 +378,9 @@
     <string name="settings_gestures_replay_guide">نمایش دوباره آموزش</string>
     <string name="sidebar_collapse">بستن نوار کناری</string>
     <string name="sidebar_expand">باز کردن نوار کناری</string>
+
+    <string name="perf_hud_title">نمایشگر عملکرد (Perf HUD)</string>
+    <string name="perf_hud_desc">نمایش زنده FPS، لگ، زمان فریم و حافظه مصرفی روی صفحه</string>
+    <string name="perf_report_copy">کپی گزارش عملکرد</string>
+    <string name="perf_report_copied">گزارش عملکرد در حافظه کپی شد</string>
 </resources>

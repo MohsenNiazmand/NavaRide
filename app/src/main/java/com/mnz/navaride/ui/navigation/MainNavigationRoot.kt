@@ -65,6 +65,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
+import com.mnz.navaride.core.perf.PerfMonitor
+import com.mnz.navaride.ui.components.PerfHudOverlay
 import com.mnz.navaride.ui.components.MiniPlayer
 import com.mnz.navaride.ui.components.ScanLoadingOverlay
 import com.mnz.navaride.ui.components.computeStatusBarColor
@@ -155,6 +157,11 @@ fun MainNavigationRoot(
     var settingsSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
 
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos {
+            PerfMonitor.markFirstFrameDrawn()
+        }
+    }
     // Library UI state lives here so it survives switching to other tabs; a fresh start resets it.
     var libraryTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     var librarySearch by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
@@ -686,7 +693,8 @@ fun MainNavigationRoot(
                                                     }
                                                 )
                                                 SettingsSubScreen.LOGS -> AppLogsScreen(
-                                                    bluetoothAdapter = appContainer.bluetoothAudioAdapter
+                                                    bluetoothAdapter = appContainer.bluetoothAudioAdapter,
+                                                    appSettings = appContainer.appSettings
                                                 )
                                             }
                                         }
@@ -771,6 +779,13 @@ fun MainNavigationRoot(
                         )
                     }
                 }
+
+                PerfHudOverlay(
+                    modifier = Modifier
+                        .align(androidx.compose.ui.Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 6.dp, end = 12.dp)
+                )
             }
         }
     }

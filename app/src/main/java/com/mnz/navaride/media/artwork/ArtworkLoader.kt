@@ -6,8 +6,10 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.util.LruCache
 import android.util.Size
+import com.mnz.navaride.core.perf.PerfMonitor
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -36,7 +38,15 @@ object ArtworkLoader {
         val key = "$uriString#$sizePx"
         cache.get(key)?.let { return it }
         if (missing.contains(key)) return null
+        val startMs = if (PerfMonitor.enabled.value) SystemClock.elapsedRealtime() else 0L
         val bitmap = limiter.withPermit { loadBlocking(context.applicationContext, uriString, sizePx) }
+        if (startMs > 0L) {
+            PerfMonitor.recordTiming(
+                "artwork_load",
+                SystemClock.elapsedRealtime() - startMs,
+                "size=${sizePx} hit=${bitmap != null}"
+            )
+        }
         if (bitmap != null) cache.put(key, bitmap) else missing.add(key)
         return bitmap
     }

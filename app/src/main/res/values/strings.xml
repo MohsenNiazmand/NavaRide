@@ -393,4 +393,9 @@
     <string name="settings_gestures_replay_guide">Replay Guide</string>
     <string name="sidebar_collapse">Collapse Sidebar</string>
     <string name="sidebar_expand">Expand Sidebar</string>
+
+    <string name="perf_hud_title">Performance HUD</string>
+    <string name="perf_hud_desc">Show live FPS, jank, frame time, and memory overlay</string>
+    <string name="perf_report_copy">Copy Perf Report</string>
+    <string name="perf_report_copied">Performance report copied to clipboard</string>
 </resources>

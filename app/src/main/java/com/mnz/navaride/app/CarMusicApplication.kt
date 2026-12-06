@@ -1,6 +1,7 @@
 package com.mnz.navaride.app
 
 import android.app.Application
+import com.mnz.navaride.core.perf.PerfMonitor
 import com.mnz.navaride.media.source.StorageMediaSourceManager
 import com.mnz.navaride.media.source.StorageVolumeReceiver
 import com.mnz.navaride.vehicle.power.PowerResumeReceiver
@@ -15,6 +16,7 @@ class CarMusicApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        PerfMonitor.markAppCreated(this, container.appSettings.perfHudEnabled)
 
         volumeReceiver = StorageVolumeReceiver {
             (container.mediaSourceRepository as? StorageMediaSourceManager)?.refreshSources()
