@@ -38,10 +38,13 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.mnz.navaride.app.AppContainer
 import com.mnz.navaride.app.CarMusicApplication
+import com.mnz.navaride.domain.model.SourceType
+import com.mnz.navaride.domain.model.Track
 import com.mnz.navaride.ui.components.shouldUseLightStatusBarIcons
 import com.mnz.navaride.ui.navigation.MainNavigationRoot
 import com.mnz.navaride.ui.theme.AppTheme
 import com.mnz.navaride.ui.theme.NavaRideTheme
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 enum class PermissionState {
@@ -193,9 +196,54 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        handleIncomingIntent(intent)
+
         window.decorView.postDelayed({
             checkPermissionAndScan()
         }, 1500L)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        val uriString = uri.toString()
+        lifecycleScope.launch {
+            val allTracks = appContainer.trackRepository.observeAllTracks().firstOrNull().orEmpty()
+            val existingIndex = allTracks.indexOfFirst { it.contentUri == uriString }
+            if (existingIndex >= 0) {
+                appContainer.playbackController.playTracks(allTracks, existingIndex)
+            } else {
+                val displayName = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: uriString
+                val title = displayName.substringBeforeLast('.').ifBlank { displayName }
+                val transientTrack = Track(
+                    id = -uriString.hashCode().toLong(),
+                    contentUri = uriString,
+                    sourceId = "external_intent",
+                    sourceType = SourceType.OTHER,
+                    displayName = displayName,
+                    title = title,
+                    artist = "",
+                    album = "",
+                    albumArtist = "",
+                    genre = "",
+                    year = null,
+                    trackNumber = null,
+                    discNumber = null,
+                    durationMs = 0L,
+                    mimeType = intent.type ?: "audio/*",
+                    sizeBytes = 0L,
+                    modifiedAt = System.currentTimeMillis(),
+                    albumArtCacheKey = null
+                )
+                appContainer.playbackController.playTrack(transientTrack)
+            }
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
