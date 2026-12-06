@@ -1,6 +1,9 @@
 package com.mnz.navaride.feature.nowplaying
 
+import android.content.Context
+import android.media.AudioManager
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -11,13 +14,15 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,10 +30,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -37,33 +47,49 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +101,15 @@ import com.mnz.navaride.ui.components.ArtworkImage
 import com.mnz.navaride.ui.components.rememberArtworkAccent
 import com.mnz.navaride.ui.theme.NavaElectricCyan
 import com.mnz.navaride.ui.theme.NavaSurface
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+private sealed class GestureHudState {
+    data class TrackSkip(val action: HorizontalSwipeAction) : GestureHudState()
+    data class FolderSkip(val action: HorizontalSwipeAction) : GestureHudState()
+    data class PlayPauseToggle(val isNowPlaying: Boolean) : GestureHudState()
+    data class Volume(val current: Int, val max: Int) : GestureHudState()
+}
 
 @Composable
 fun NowPlayingScreen(
@@ -89,8 +124,45 @@ fun NowPlayingScreen(
     onFavoriteToggle: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
     accentOverride: Color? = null,
+    onNextFolder: (() -> Unit)? = null,
+    onPreviousFolder: (() -> Unit)? = null,
+    swipeTrackEnabled: Boolean = true,
+    twoFingerVolumeEnabled: Boolean = true,
+    folderSwipeEnabled: Boolean = true,
+    doubleTapPlayPauseEnabled: Boolean = true,
+    showGestureGuide: Boolean = false,
+    onDismissGestureGuide: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val audioManager = remember(context) {
+        context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    }
+
+    val latestOnPlayPause by rememberUpdatedState(onPlayPause)
+    val latestIsPlaying by rememberUpdatedState(playbackState.isPlaying)
+    val latestOnSkipNext by rememberUpdatedState(onSkipNext)
+    val latestOnSkipPrevious by rememberUpdatedState(onSkipPrevious)
+    val latestOnNextFolder by rememberUpdatedState(onNextFolder)
+    val latestOnPreviousFolder by rememberUpdatedState(onPreviousFolder)
+    val latestSwipeTrackEnabled by rememberUpdatedState(swipeTrackEnabled)
+    val latestTwoFingerVolumeEnabled by rememberUpdatedState(twoFingerVolumeEnabled)
+    val latestFolderSwipeEnabled by rememberUpdatedState(folderSwipeEnabled)
+    val latestDoubleTapEnabled by rememberUpdatedState(doubleTapPlayPauseEnabled)
+
+    var hudState by remember { mutableStateOf<GestureHudState?>(null) }
+    var hudTriggerNonce by remember { mutableIntStateOf(0) }
+
+    // Auto-hide gesture HUD after brief feedback window
+    LaunchedEffect(hudTriggerNonce) {
+        if (hudState != null) {
+            val timeoutMs = if (hudState is GestureHudState.Volume) 1200L else 750L
+            delay(timeoutMs)
+            hudState = null
+        }
+    }
+
     val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
     val animatedAccent by animateColorAsState(artColor ?: NavaElectricCyan, tween(600), label = "accent")
     val accent = accentOverride ?: animatedAccent
@@ -98,6 +170,11 @@ fun NowPlayingScreen(
     val background = lerp(MaterialTheme.colorScheme.background, Color.Black, 0.55f)
     val glow = lerp(accent, Color.Black, 0.45f)
     val onBackground = MaterialTheme.colorScheme.onBackground
+
+    val swipeThresholdPx = with(density) { 72.dp.toPx() }
+    val tapSlopPx = with(density) { 18.dp.toPx() }
+    val doubleTapDistancePx = with(density) { 56.dp.toPx() }
+    val volumeStepPx = with(density) { 26.dp.toPx() }
 
     Box(
         modifier = modifier
@@ -125,9 +202,7 @@ fun NowPlayingScreen(
                     contentUri = playbackState.currentTrackUri,
                     sizePx = 256,
                     modifier = Modifier.fillMaxSize()
-                ) {
-                    // Empty fallback when no artwork
-                }
+                ) {}
             }
             // Dark radial vignette overlay for rich depth without hurting legibility
             Box(
@@ -149,100 +224,260 @@ fun NowPlayingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 16.dp)
+                .padding(start = 28.dp, end = 28.dp, top = 12.dp, bottom = 10.dp)
         ) {
-            // Cover area: the visualizer rises behind a glassy cover (bars never touch the title)
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                VisualizerBackground(
-                    isPlaying = playbackState.isPlaying,
-                    accent = accent,
-                    modifier = Modifier.fillMaxSize()
-                )
-                BoxWithConstraints(
-                    modifier = Modifier.fillMaxSize().padding(vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val side = minOf(maxHeight, maxWidth * 0.6f)
-                    // Soft glow behind the cover (a shadow would show through the translucent cover)
-                    Box(
-                        modifier = Modifier
-                            .size(side * 1.25f)
-                            .background(
-                                Brush.radialGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))
+            // Dedicated Upper Gesture Zone (everything above the Seek Bar):
+            // - 1-finger horizontal swipe -> Next / Previous track
+            // - 2-finger vertical drag -> Media volume up / down
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .pointerInput(showGestureGuide) {
+                        if (showGestureGuide) return@pointerInput
+                        var lastTapTimeMs = 0L
+                        var lastTapX = 0f
+                        var lastTapY = 0f
+                        var lastDoubleTapHandledMs = 0L
+
+                        awaitEachGesture {
+                            val firstDown = awaitFirstDown(requireUnconsumed = false)
+                            val downPos = firstDown.position
+                            var prevSinglePos = downPos
+                            var totalDx = 0f
+                            var totalDy = 0f
+                            var sawMultiTouch = false
+                            var prevTwoFingerY: Float? = null
+                            var accumulatedVolDy = 0f
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) {
+                                    if (!sawMultiTouch) {
+                                        val isTap = kotlin.math.abs(totalDx) < tapSlopPx &&
+                                            kotlin.math.abs(totalDy) < tapSlopPx
+                                        if (isTap && latestDoubleTapEnabled) {
+                                            val nowMs = android.os.SystemClock.uptimeMillis()
+                                            if (nowMs - lastDoubleTapHandledMs < 350L) {
+                                                lastTapTimeMs = 0L
+                                            } else if (isDoubleTap(
+                                                    lastTapTimeMs = lastTapTimeMs,
+                                                    nowMs = nowMs,
+                                                    lastTapX = lastTapX,
+                                                    lastTapY = lastTapY,
+                                                    nowX = prevSinglePos.x,
+                                                    nowY = prevSinglePos.y,
+                                                    maxDistancePx = doubleTapDistancePx
+                                                )
+                                            ) {
+                                                lastTapTimeMs = 0L
+                                                lastDoubleTapHandledMs = nowMs
+                                                val willBePlaying = !latestIsPlaying
+                                                latestOnPlayPause()
+                                                hudState = GestureHudState.PlayPauseToggle(willBePlaying)
+                                                hudTriggerNonce++
+                                            } else {
+                                                lastTapTimeMs = nowMs
+                                                lastTapX = prevSinglePos.x
+                                                lastTapY = prevSinglePos.y
+                                            }
+                                        } else {
+                                            lastTapTimeMs = 0L
+                                            val action = classifySingleFingerSwipe(
+                                                totalDx = totalDx,
+                                                totalDy = totalDy,
+                                                thresholdPx = swipeThresholdPx,
+                                                sawMultiTouch = false,
+                                                trackSwipeEnabled = latestSwipeTrackEnabled,
+                                                folderSwipeEnabled = latestFolderSwipeEnabled && latestOnNextFolder != null
+                                            )
+                                            when (action) {
+                                                SingleFingerSwipeAction.NEXT_TRACK -> {
+                                                    latestOnSkipNext()
+                                                    hudState = GestureHudState.TrackSkip(HorizontalSwipeAction.NEXT)
+                                                    hudTriggerNonce++
+                                                }
+                                                SingleFingerSwipeAction.PREVIOUS_TRACK -> {
+                                                    latestOnSkipPrevious()
+                                                    hudState = GestureHudState.TrackSkip(HorizontalSwipeAction.PREVIOUS)
+                                                    hudTriggerNonce++
+                                                }
+                                                SingleFingerSwipeAction.NEXT_FOLDER -> {
+                                                    latestOnNextFolder?.invoke()
+                                                    hudState = GestureHudState.FolderSkip(HorizontalSwipeAction.NEXT)
+                                                    hudTriggerNonce++
+                                                }
+                                                SingleFingerSwipeAction.PREVIOUS_FOLDER -> {
+                                                    latestOnPreviousFolder?.invoke()
+                                                    hudState = GestureHudState.FolderSkip(HorizontalSwipeAction.PREVIOUS)
+                                                    hudTriggerNonce++
+                                                }
+                                                SingleFingerSwipeAction.NONE -> Unit
+                                            }
+                                        }
+                                    } else {
+                                        lastTapTimeMs = 0L
+                                    }
+                                    break
+                                }
+
+                                if (pressed.size >= 2) {
+                                    sawMultiTouch = true
+                                    val centroidY = (pressed[0].position.y + pressed[1].position.y) * 0.5f
+                                    val prevY = prevTwoFingerY
+                                    if (prevY != null && latestTwoFingerVolumeEnabled) {
+                                        accumulatedVolDy += (centroidY - prevY)
+                                        val stepResult = computeVolumeSteps(accumulatedVolDy, volumeStepPx)
+                                        if (stepResult.deltaSteps != 0) {
+                                            accumulatedVolDy = stepResult.remainingDy
+                                            audioManager?.let { am ->
+                                                val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                                val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                                val newVol = applyVolumeDelta(curVol, stepResult.deltaSteps, maxVol)
+                                                if (newVol != curVol) {
+                                                    try {
+                                                        am.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0)
+                                                    } catch (_: Throwable) {}
+                                                }
+                                                hudState = GestureHudState.Volume(current = newVol, max = maxVol)
+                                                hudTriggerNonce++
+                                            }
+                                        }
+                                    }
+                                    prevTwoFingerY = centroidY
+                                    pressed.forEach { it.consume() }
+                                } else {
+                                    prevTwoFingerY = null
+                                    if (!sawMultiTouch) {
+                                        val curPos = pressed[0].position
+                                        totalDx += (curPos.x - prevSinglePos.x)
+                                        totalDy += (curPos.y - prevSinglePos.y)
+                                        prevSinglePos = curPos
+                                    }
+                                }
+                            }
+                        }
+                    }
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Cover area: visualizer rises behind a glassy cover
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        VisualizerBackground(
+                            isPlaying = playbackState.isPlaying,
+                            accent = accent,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxSize().padding(vertical = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val side = minOf(maxHeight, maxWidth * 0.62f)
+                            Box(
+                                modifier = Modifier
+                                    .size(side * 1.25f)
+                                    .background(
+                                        Brush.radialGradient(listOf(accent.copy(alpha = 0.32f), Color.Transparent))
+                                    )
                             )
-                    )
-                    ArtworkImage(
-                        contentUri = playbackState.currentTrackUri,
-                        sizePx = 640,
-                        modifier = Modifier
-                            .size(side)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(accent.copy(alpha = 0.28f), NavaSurface.copy(alpha = 0.6f))
-                                )
-                            )
-                            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(28.dp))
-                            // Glass fade: the lower half becomes translucent so the bars behind it show
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = Brush.verticalGradient(
-                                        0f to Color.Black,
-                                        0.45f to Color.Black,
-                                        1f to Color.Black.copy(alpha = 0.18f)
-                                    ),
-                                    blendMode = BlendMode.DstIn
+                            ArtworkImage(
+                                contentUri = playbackState.currentTrackUri,
+                                sizePx = 640,
+                                modifier = Modifier
+                                    .size(side)
+                                    .clip(RoundedCornerShape(26.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(accent.copy(alpha = 0.28f), NavaSurface.copy(alpha = 0.6f))
+                                        )
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(26.dp))
+                                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                    .drawWithContent {
+                                        drawContent()
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                0f to Color.Black,
+                                                0.45f to Color.Black,
+                                                1f to Color.Black.copy(alpha = 0.18f)
+                                            ),
+                                            blendMode = BlendMode.DstIn
+                                        )
+                                    }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MusicNote,
+                                    contentDescription = null,
+                                    tint = Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(92.dp)
                                 )
                             }
+                        }
+                    }
+
+                    // Title block on its own clean strip
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))
+                            )
+                            .padding(top = 8.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.size(96.dp)
+                        Text(
+                            text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
+                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = onBackground
+                        )
+                        Text(
+                            text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-            }
 
-            // Title block on its own clean strip with a soft dark scrim for readability
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))
+                // Live Gesture Feedback HUD (Volume bar or Track Skip indicator)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = hudState != null && !showGestureGuide,
+                    enter = fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.92f),
+                    exit = fadeOut(tween(220)),
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    hudState?.let { hud ->
+                        GestureFeedbackHud(hud = hud, accent = accent)
+                    }
+                }
+
+                // First-launch Animated Gesture Walkthrough anchored strictly over the active gesture zone
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showGestureGuide,
+                    enter = fadeIn(tween(250)),
+                    exit = fadeOut(tween(200)),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    HomeGestureWalkthroughOverlay(
+                        accent = accent,
+                        onDismiss = onDismissGestureGuide
                     )
-                    .padding(top = 12.dp, bottom = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = playbackState.title.ifEmpty { stringResource(R.string.label_unknown_title) },
-                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = onBackground
-                )
-                Text(
-                    text = playbackState.artist.ifEmpty { stringResource(R.string.label_unknown_artist) },
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                }
             }
 
-            // Bottom dock: seek bar with the controls directly beneath it, across the full width
+            // Compact, driving-safe Bottom Dock: Seek Bar + Controls
             ProgressSection(playbackState, positionFlow, accent, onSeekTo)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PlayOrderButton(
@@ -251,27 +486,27 @@ fun NowPlayingScreen(
                         onClick = onPlayOrderClick
                     )
                     if (onFavoriteToggle != null) {
-                        IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(64.dp)) {
+                        IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(54.dp)) {
                             Icon(
                                 imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                 contentDescription = stringResource(
                                     if (isFavorite) R.string.action_unfavorite else R.string.action_favorite
                                 ),
                                 tint = if (isFavorite) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                         }
                     }
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(36.dp),
+                    horizontalArrangement = Arrangement.spacedBy(26.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilledIconButton(
                         onClick = onSkipPrevious,
                         enabled = playbackState.hasPrevious || playbackState.repeatMode == RepeatMode.ALL,
-                        modifier = Modifier.size(80.dp),
+                        modifier = Modifier.size(66.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = onBackground.copy(alpha = 0.10f),
                             contentColor = onBackground
@@ -280,12 +515,12 @@ fun NowPlayingScreen(
                         Icon(
                             Icons.Default.SkipPrevious,
                             contentDescription = stringResource(R.string.action_previous),
-                            modifier = Modifier.size(42.dp)
+                            modifier = Modifier.size(36.dp)
                         )
                     }
                     FilledIconButton(
                         onClick = onPlayPause,
-                        modifier = Modifier.size(104.dp),
+                        modifier = Modifier.size(84.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = accent,
                             contentColor = Color.White
@@ -295,14 +530,14 @@ fun NowPlayingScreen(
                             Icon(
                                 imageVector = if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = stringResource(if (playing) R.string.action_pause else R.string.action_play),
-                                modifier = Modifier.size(58.dp)
+                                modifier = Modifier.size(48.dp)
                             )
                         }
                     }
                     FilledIconButton(
                         onClick = onSkipNext,
                         enabled = playbackState.hasNext || playbackState.repeatMode == RepeatMode.ALL,
-                        modifier = Modifier.size(80.dp),
+                        modifier = Modifier.size(66.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = onBackground.copy(alpha = 0.10f),
                             contentColor = onBackground
@@ -311,7 +546,7 @@ fun NowPlayingScreen(
                         Icon(
                             Icons.Default.SkipNext,
                             contentDescription = stringResource(R.string.action_next),
-                            modifier = Modifier.size(42.dp)
+                            modifier = Modifier.size(36.dp)
                         )
                     }
                 }
@@ -325,17 +560,143 @@ fun NowPlayingScreen(
                         IconButton(
                             onClick = onDeleteClick,
                             modifier = Modifier
-                                .size(60.dp)
+                                .size(52.dp)
                                 .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f), CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Delete,
                                 contentDescription = stringResource(R.string.action_delete_file),
                                 tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GestureFeedbackHud(
+    hud: GestureHudState,
+    accent: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xFF0A1322).copy(alpha = 0.88f),
+        modifier = Modifier.border(1.dp, accent.copy(alpha = 0.50f), RoundedCornerShape(22.dp))
+    ) {
+        when (hud) {
+            is GestureHudState.TrackSkip -> {
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = if (hud.action == HorizontalSwipeAction.NEXT) {
+                            Icons.Default.SkipNext
+                        } else {
+                            Icons.Default.SkipPrevious
+                        },
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Text(
+                        text = stringResource(
+                            if (hud.action == HorizontalSwipeAction.NEXT) R.string.action_next else R.string.action_previous
+                        ),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+            is GestureHudState.FolderSkip -> {
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Folder,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Text(
+                        text = stringResource(
+                            if (hud.action == HorizontalSwipeAction.NEXT) R.string.gesture_next_folder else R.string.gesture_prev_folder
+                        ),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+            is GestureHudState.PlayPauseToggle -> {
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = if (hud.isNowPlaying) Icons.Default.PlayArrow else Icons.Default.Pause,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Text(
+                        text = stringResource(if (hud.isNowPlaying) R.string.action_play else R.string.action_pause),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+            is GestureHudState.Volume -> {
+                val fraction = if (hud.max > 0) (hud.current.toFloat() / hud.max.toFloat()).coerceIn(0f, 1f) else 0f
+                val percent = (fraction * 100f).roundToInt()
+                val icon = when {
+                    hud.current <= 0 -> Icons.AutoMirrored.Filled.VolumeOff
+                    fraction < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
+                    else -> Icons.AutoMirrored.Filled.VolumeUp
+                }
+                Column(
+                    modifier = Modifier
+                        .widthIn(min = 230.dp)
+                        .padding(horizontal = 22.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(30.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.gesture_volume_percent, percent),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = accent,
+                        trackColor = Color.White.copy(alpha = 0.16f)
+                    )
                 }
             }
         }
@@ -360,20 +721,20 @@ private fun ProgressSection(
         Slider(
             value = fraction,
             onValueChange = { onSeekTo((it * duration).toLong()) },
-            modifier = Modifier.fillMaxWidth().height(40.dp),
+            modifier = Modifier.fillMaxWidth().height(32.dp),
             thumb = {
                 Box(
                     Modifier
-                        .size(26.dp)
+                        .size(22.dp)
                         .shadow(4.dp, CircleShape)
                         .background(Color.White, CircleShape)
-                        .border(5.dp, accent, CircleShape)
+                        .border(4.dp, accent, CircleShape)
                 )
             },
             track = { sliderState ->
                 SliderDefaults.Track(
                     sliderState = sliderState,
-                    modifier = Modifier.height(10.dp),
+                    modifier = Modifier.height(8.dp),
                     colors = SliderDefaults.colors(
                         activeTrackColor = accent,
                         inactiveTrackColor = onBackground.copy(alpha = 0.22f)
@@ -386,12 +747,12 @@ private fun ProgressSection(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
                 formatTime(position),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 formatTime(duration),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -400,7 +761,7 @@ private fun ProgressSection(
 
 @Composable
 private fun PlayOrderButton(mode: PlayOrderMode, accent: Color, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(60.dp)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(54.dp)) {
         AnimatedContent(
             targetState = mode,
             transitionSpec = {
@@ -423,7 +784,7 @@ private fun PlayOrderButton(mode: PlayOrderMode, accent: Color, onClick: () -> U
                     }
                 ),
                 tint = if (m == PlayOrderMode.NORMAL) MaterialTheme.colorScheme.onSurfaceVariant else accent,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(30.dp)
             )
         }
     }

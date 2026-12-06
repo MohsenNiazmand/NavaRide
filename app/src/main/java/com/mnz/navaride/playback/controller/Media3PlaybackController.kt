@@ -21,6 +21,7 @@ import com.mnz.navaride.domain.playback.PlaybackState
 import com.mnz.navaride.domain.playback.RepeatMode
 import com.mnz.navaride.domain.playback.ResumePolicy
 import com.mnz.navaride.domain.repository.TrackRepository
+import com.mnz.navaride.feature.library.groupByFolder
 import com.mnz.navaride.playback.persistence.PlaybackPersistenceManager
 import com.mnz.navaride.playback.service.PlaybackService
 import kotlinx.coroutines.CoroutineScope
@@ -75,6 +76,9 @@ class Media3PlaybackController(
 
     @Volatile
     private var pendingPlayAfterRestore: Boolean = false
+
+    @Volatile
+    private var userExplicitlyPausedSinceStart: Boolean = false
 
     private data class FolderPlaybackContext(
         val allFolderGroups: List<List<Track>>,
@@ -356,7 +360,7 @@ class Media3PlaybackController(
 
             val restored = tryRestore()
             if (restored) {
-                if (shouldPlay) {
+                if (shouldPlay && !userExplicitlyPausedSinceStart) {
                     BtLog.audio("InitialSession: Auto-resuming playback based on ResumePolicy")
                     mediaController?.let { startPlaybackAsUser(it) }
                 }
@@ -448,17 +452,25 @@ class Media3PlaybackController(
     }
 
     override fun pause() {
+        userExplicitlyPausedSinceStart = true
         pendingPlayAfterRestore = false
-        mediaController?.pause()
+        mediaController?.let {
+            it.playWhenReady = false
+            it.pause()
+        }
         saveSnapshot(wasPlayingIntent = false)
     }
 
     override fun playPause() {
         val controller = mediaController ?: return
-        if (controller.isPlaying) {
+        if (controller.isPlaying || controller.playWhenReady) {
+            userExplicitlyPausedSinceStart = true
+            pendingPlayAfterRestore = false
+            controller.playWhenReady = false
             controller.pause()
             saveSnapshot(wasPlayingIntent = false)
         } else {
+            userExplicitlyPausedSinceStart = false
             startPlaybackAsUser(controller)
             saveSnapshot(wasPlayingIntent = true)
         }
@@ -581,6 +593,48 @@ class Media3PlaybackController(
         folderContext = FolderPlaybackContext(allFolderGroups, currentFolderIndex)
         val folderTracks = allFolderGroups[currentFolderIndex]
         playTracksInternal(folderTracks, trackIndexInFolder, resetFolderContext = false)
+    }
+
+    override fun skipToNextFolder() {
+        val fContext = folderContext
+        if (fContext != null && fContext.allFolderGroups.size > 1) {
+            advanceToNextFolder()
+            return
+        }
+        jumpFolderFromLibrary(forward = true)
+    }
+
+    override fun skipToPreviousFolder() {
+        val fContext = folderContext
+        if (fContext != null && fContext.allFolderGroups.size > 1) {
+            advanceToPreviousFolder()
+            return
+        }
+        jumpFolderFromLibrary(forward = false)
+    }
+
+    /**
+     * When playback wasn't started from the Folders tab, dynamically resolves the folder groups
+     * from the library, locates the current track's folder, and jumps to the adjacent folder.
+     */
+    private fun jumpFolderFromLibrary(forward: Boolean) {
+        val repo = trackRepository ?: return
+        coroutineScope.launch {
+            val allTracks = repo.observeAllTracks().firstOrNull().orEmpty()
+            val groups = groupByFolder(allTracks).map { it.tracks }.filter { it.isNotEmpty() }
+            if (groups.size <= 1) return@launch
+            val currentUri = _playbackState.value.currentTrackUri
+            val curFolderIdx = groups.indexOfFirst { folder ->
+                folder.any { it.contentUri == currentUri }
+            }.coerceAtLeast(0)
+            val targetIdx = if (forward) {
+                (curFolderIdx + 1) % groups.size
+            } else {
+                if (curFolderIdx > 0) curFolderIdx - 1 else groups.size - 1
+            }
+            folderContext = FolderPlaybackContext(groups, targetIdx)
+            playTracksInternal(groups[targetIdx], 0, resetFolderContext = false)
+        }
     }
 
     private fun playTracksInternal(tracks: List<Track>, startIndex: Int, resetFolderContext: Boolean) {

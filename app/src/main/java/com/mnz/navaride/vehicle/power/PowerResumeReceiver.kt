@@ -95,6 +95,14 @@ class PowerResumeReceiver(
                 if (delayMs > 0) {
                     BtLog.power("Auto-resume granted. Waiting ${delayMs}ms for audio hardware readiness...")
                     delay(delayMs)
+
+                    // Re-check persisted intent after delay: if user explicitly paused during the
+                    // wait window, respect the pause and abort auto-resume.
+                    val latestSnapshot = persistence.loadSnapshot()
+                    if (latestSnapshot?.wasPlayingIntent == false) {
+                        BtLog.power("Auto-resume aborted: user paused playback during delay")
+                        return@launch
+                    }
                 }
 
                 if (!coordinator.canAutoResumeLocal()) {

@@ -370,4 +370,23 @@
     <string name="balance_preset_front">Front</string>
     <string name="balance_preset_rear">Rear</string>
     <string name="balance_fader_hardware_note">Left/Right balance is applied in real time on all devices. Front/Rear fader applies directly to 4-channel audio; on 2-channel stereo head units, physical front/rear speaker fading depends on the car\'s built-in DSP.</string>
+
+    <string name="gesture_volume_percent">Volume %d%%</string>
+    <string name="gesture_guide_title">Driving Gestures (Active in This Area)</string>
+    <string name="gesture_guide_swipe_title">Swipe Left / Right</string>
+    <string name="gesture_guide_swipe_desc">Swipe with 1 finger to skip to the next or previous track</string>
+    <string name="gesture_guide_volume_title">2-Finger Drag Up / Down</string>
+    <string name="gesture_guide_volume_desc">Slide 2 fingers up or down to raise or lower the volume</string>
+    <string name="gesture_guide_folder_title">Swipe Up / Down (1 Finger)</string>
+    <string name="gesture_guide_folder_desc">Swipe up or down with 1 finger to jump to the next or previous folder</string>
+    <string name="gesture_guide_double_tap_title">Double Tap</string>
+    <string name="gesture_guide_double_tap_desc">Double tap anywhere in this area to play or pause</string>
+    <string name="gesture_guide_got_it">Got It</string>
+    <string name="gesture_guide_next">Next</string>
+    <string name="gesture_guide_skip">Skip</string>
+    <string name="gesture_guide_step_counter">Tip %1$d of %2$d</string>
+    <string name="gesture_next_folder">Next Folder</string>
+    <string name="gesture_prev_folder">Previous Folder</string>
+    <string name="settings_gestures_section_title">Home Screen Gestures</string>
+    <string name="settings_gestures_replay_guide">Replay Guide</string>
 </resources>

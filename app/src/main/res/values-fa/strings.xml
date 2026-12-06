@@ -355,4 +355,23 @@
     <string name="balance_preset_front">جلو</string>
     <string name="balance_preset_rear">عقب</string>
     <string name="balance_fader_hardware_note">بالانس چپ و راست به‌صورت آنی روی همه دستگاه‌ها اعمال می‌شود. فیدر جلو و عقب روی صدای ۴ کاناله مستقیم عمل می‌کند؛ در مانیتورهای استریوی ۲ کاناله، تفکیک فیزیکی بلندگوهای جلو و عقب به DSP داخلی خودرو وابسته است.</string>
+
+    <string name="gesture_volume_percent">صدا %d%%</string>
+    <string name="gesture_guide_title">ژست‌های حرکتی رانندگی (فعال در این محدوده)</string>
+    <string name="gesture_guide_swipe_title">کشیدن به چپ و راست</string>
+    <string name="gesture_guide_swipe_desc">با یک انگشت به چپ یا راست بکشید تا آهنگ بعدی یا قبلی پخش شود</string>
+    <string name="gesture_guide_volume_title">کشیدن دو انگشتی بالا و پایین</string>
+    <string name="gesture_guide_volume_desc">دو انگشت را روی این بخش به بالا یا پایین بکشید تا صدا کم و زیاد شود</string>
+    <string name="gesture_guide_folder_title">کشیدن به بالا و پایین (تک‌انگشتی)</string>
+    <string name="gesture_guide_folder_desc">با یک انگشت به بالا یا پایین بکشید تا به پوشه بعدی یا قبلی بپرید</string>
+    <string name="gesture_guide_double_tap_title">دابل‌تپ (دو ضربه سریع)</string>
+    <string name="gesture_guide_double_tap_desc">روی این بخش دو بار سریع ضربه بزنید تا آهنگ پخش یا متوقف شود</string>
+    <string name="gesture_guide_got_it">متوجه شدم</string>
+    <string name="gesture_guide_next">بعدی</string>
+    <string name="gesture_guide_skip">رد شدن</string>
+    <string name="gesture_guide_step_counter">نکته %1$d از %2$d</string>
+    <string name="gesture_next_folder">پوشه بعدی</string>
+    <string name="gesture_prev_folder">پوشه قبلی</string>
+    <string name="settings_gestures_section_title">ژست‌های حرکتی صفحه اصلی</string>
+    <string name="settings_gestures_replay_guide">نمایش دوباره آموزش</string>
 </resources>

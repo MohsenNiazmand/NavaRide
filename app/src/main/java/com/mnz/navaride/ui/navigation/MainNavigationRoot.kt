@@ -241,6 +241,22 @@ fun MainNavigationRoot(
         playerHasTrack = playerHasTrack
     )
 
+    var showHomeGestureGuide by remember {
+        mutableStateOf(!appContainer.appSettings.hasSeenHomeGestureGuide)
+    }
+    var gestureSwipeTrackEnabled by remember {
+        mutableStateOf(appContainer.appSettings.gestureSwipeTrackEnabled)
+    }
+    var gestureTwoFingerVolumeEnabled by remember {
+        mutableStateOf(appContainer.appSettings.gestureTwoFingerVolumeEnabled)
+    }
+    var gestureFolderSwipeEnabled by remember {
+        mutableStateOf(appContainer.appSettings.gestureTwoFingerFolderEnabled)
+    }
+    var gestureDoubleTapPlayPauseEnabled by remember {
+        mutableStateOf(appContainer.appSettings.gestureDoubleTapPlayPauseEnabled)
+    }
+
     var pendingDelete by remember { mutableStateOf<Track?>(null) }
     var consentTrack by remember { mutableStateOf<Track?>(null) }
 
@@ -407,7 +423,22 @@ fun MainNavigationRoot(
                                             onDeleteClick = if (isBluetoothActive) null else currentTrack
                                                 ?.takeIf { it.sourceType != SourceType.BLUETOOTH && it.sourceType != SourceType.REMOTE }
                                                 ?.let { t -> { pendingDelete = t } },
-                                            accentOverride = unifiedAccent
+                                            accentOverride = unifiedAccent,
+                                            onNextFolder = if (isBluetoothActive) null else {
+                                                { appContainer.playbackController.skipToNextFolder() }
+                                            },
+                                            onPreviousFolder = if (isBluetoothActive) null else {
+                                                { appContainer.playbackController.skipToPreviousFolder() }
+                                            },
+                                            swipeTrackEnabled = gestureSwipeTrackEnabled,
+                                            twoFingerVolumeEnabled = gestureTwoFingerVolumeEnabled,
+                                            folderSwipeEnabled = gestureFolderSwipeEnabled,
+                                            doubleTapPlayPauseEnabled = gestureDoubleTapPlayPauseEnabled,
+                                            showGestureGuide = showHomeGestureGuide && !showInitialOverlay,
+                                            onDismissGestureGuide = {
+                                                showHomeGestureGuide = false
+                                                appContainer.appSettings.hasSeenHomeGestureGuide = true
+                                            }
                                         )
                                     }
                                     NavTab.LIBRARY -> {
@@ -523,6 +554,32 @@ fun MainNavigationRoot(
                                                                 appContainer.playbackController.pause()
                                                             }
                                                         }
+                                                    },
+                                                    swipeTrackEnabled = gestureSwipeTrackEnabled,
+                                                    onSwipeTrackEnabledChange = {
+                                                        gestureSwipeTrackEnabled = it
+                                                        appContainer.appSettings.gestureSwipeTrackEnabled = it
+                                                    },
+                                                    twoFingerVolumeEnabled = gestureTwoFingerVolumeEnabled,
+                                                    onTwoFingerVolumeEnabledChange = {
+                                                        gestureTwoFingerVolumeEnabled = it
+                                                        appContainer.appSettings.gestureTwoFingerVolumeEnabled = it
+                                                    },
+                                                    folderSwipeEnabled = gestureFolderSwipeEnabled,
+                                                    onFolderSwipeEnabledChange = {
+                                                        gestureFolderSwipeEnabled = it
+                                                        appContainer.appSettings.gestureTwoFingerFolderEnabled = it
+                                                    },
+                                                    doubleTapPlayPauseEnabled = gestureDoubleTapPlayPauseEnabled,
+                                                    onDoubleTapPlayPauseEnabledChange = {
+                                                        gestureDoubleTapPlayPauseEnabled = it
+                                                        appContainer.appSettings.gestureDoubleTapPlayPauseEnabled = it
+                                                    },
+                                                    onReplayGestureGuide = {
+                                                        appContainer.appSettings.hasSeenHomeGestureGuide = false
+                                                        showHomeGestureGuide = true
+                                                        settingsSubScreen = SettingsSubScreen.MAIN
+                                                        selectedTab = NavTab.NOW_PLAYING
                                                     }
                                                 )
                                                 SettingsSubScreen.STARTUP -> StartupSettingsScreen(

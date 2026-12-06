@@ -44,4 +44,24 @@ class AppSettings(context: Context) {
     var customPowerActions: Set<String>
         get() = prefs.getStringSet("custom_power_actions", emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet("custom_power_actions", value).apply()
+
+    var hasSeenHomeGestureGuide: Boolean
+        get() = prefs.getBoolean("has_seen_home_gesture_guide", false)
+        set(value) = prefs.edit().putBoolean("has_seen_home_gesture_guide", value).apply()
+
+    var gestureSwipeTrackEnabled: Boolean
+        get() = prefs.getBoolean("gesture_swipe_track_enabled", true)
+        set(value) = prefs.edit().putBoolean("gesture_swipe_track_enabled", value).apply()
+
+    var gestureTwoFingerVolumeEnabled: Boolean
+        get() = prefs.getBoolean("gesture_two_finger_volume_enabled", true)
+        set(value) = prefs.edit().putBoolean("gesture_two_finger_volume_enabled", value).apply()
+
+    var gestureTwoFingerFolderEnabled: Boolean
+        get() = prefs.getBoolean("gesture_two_finger_folder_enabled", true)
+        set(value) = prefs.edit().putBoolean("gesture_two_finger_folder_enabled", value).apply()
+
+    var gestureDoubleTapPlayPauseEnabled: Boolean
+        get() = prefs.getBoolean("gesture_double_tap_play_pause_enabled", true)
+        set(value) = prefs.edit().putBoolean("gesture_double_tap_play_pause_enabled", value).apply()
 }

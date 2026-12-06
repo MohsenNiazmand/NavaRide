@@ -26,6 +26,8 @@ interface PlaybackController : LocalPlaybackGate {
     fun playTrack(track: Track)
     fun playTracks(tracks: List<Track>, startIndex: Int = 0)
     fun playFolder(allFolderGroups: List<List<Track>>, currentFolderIndex: Int, trackIndexInFolder: Int)
+    fun skipToNextFolder() {}
+    fun skipToPreviousFolder() {}
     fun removeFromQueue(index: Int)
     fun setShuffle(enabled: Boolean)
     fun setRepeatMode(repeatMode: RepeatMode)
