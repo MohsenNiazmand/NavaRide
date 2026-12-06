@@ -177,7 +177,8 @@ fun NowPlayingScreen(
         }
     }
 
-    val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
+    // Skip redundant Palette extraction when parent already supplies unifiedAccent
+    val artColor by rememberArtworkAccent(if (accentOverride == null) playbackState.currentTrackUri else null)
     val animatedAccent by animateColorAsState(artColor ?: NavaElectricCyan, tween(600), label = "accent")
     val accent = accentOverride ?: animatedAccent
     // Darker, richer base: deepen the theme background and tint it with a darkened accent
@@ -792,14 +793,21 @@ private fun ProgressSection(
     val positionMs by positionFlow.collectAsState(initial = 0L)
     val duration = state.durationMs.coerceAtLeast(0L)
     val position = positionMs.coerceIn(0L, duration.coerceAtLeast(1L))
-    val fraction = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
+    val playerFraction = if (duration > 0) position.toFloat() / duration.toFloat() else 0f
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    val displayFraction = dragFraction ?: playerFraction
+    val displayPositionMs = if (dragFraction != null) (dragFraction!! * duration).toLong() else position
     val onBackground = MaterialTheme.colorScheme.onBackground
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column {
             Slider(
-                value = fraction,
-                onValueChange = { onSeekTo((it * duration).toLong()) },
+                value = displayFraction,
+                onValueChange = { dragFraction = it },
+                onValueChangeFinished = {
+                    dragFraction?.let { onSeekTo((it * duration).toLong()) }
+                    dragFraction = null
+                },
                 modifier = Modifier.fillMaxWidth().height(32.dp),
                 thumb = {
                     Box(
@@ -825,7 +833,7 @@ private fun ProgressSection(
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    formatTime(position),
+                    formatTime(displayPositionMs),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

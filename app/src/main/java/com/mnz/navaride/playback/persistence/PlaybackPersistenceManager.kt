@@ -9,6 +9,8 @@ import kotlinx.coroutines.withContext
 class PlaybackPersistenceManager(
     private val snapshotDao: PlaybackSnapshotDao
 ) {
+    @Volatile
+    private var lastSavedQueueUris: List<String>? = null
 
     suspend fun saveSnapshot(
         state: PlaybackState,
@@ -37,14 +39,22 @@ class PlaybackPersistenceManager(
             wasPlayingIntent = intent,
             intentUpdatedAt = intentTime
         )
-        val queueItems = queue.mapIndexed { index, track ->
-            PlaybackQueueItemEntity(
-                queueIndex = index,
-                trackUri = track.contentUri,
-                sourceId = track.sourceId
-            )
+
+        val currentUris = queue.map { it.contentUri }
+        if (lastSavedQueueUris == currentUris) {
+            // Fast path: queue unchanged -> write 1 metadata row instead of rewriting thousands of queue rows
+            snapshotDao.saveSnapshot(entity)
+        } else {
+            val queueItems = queue.mapIndexed { index, track ->
+                PlaybackQueueItemEntity(
+                    queueIndex = index,
+                    trackUri = track.contentUri,
+                    sourceId = track.sourceId
+                )
+            }
+            snapshotDao.saveSnapshotWithQueue(entity, queueItems)
+            lastSavedQueueUris = currentUris
         }
-        snapshotDao.saveSnapshotWithQueue(entity, queueItems)
     }
 
     suspend fun updatePlaybackIntent(wasPlayingIntent: Boolean) = withContext(Dispatchers.IO) {

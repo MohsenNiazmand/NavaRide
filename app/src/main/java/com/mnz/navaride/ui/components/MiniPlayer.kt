@@ -55,7 +55,8 @@ fun MiniPlayer(
     onPrevious: () -> Unit = {},
     accentColor: Color? = null
 ) {
-    val artColor by rememberArtworkAccent(playbackState.currentTrackUri)
+    // Skip redundant Palette extraction when parent already supplies accentColor
+    val artColor by rememberArtworkAccent(if (accentColor == null) playbackState.currentTrackUri else null)
     val defaultAccent = MaterialTheme.colorScheme.primary
     val targetAccent = accentColor ?: artColor ?: defaultAccent
     val activeAccent by animateColorAsState(targetAccent, tween(500), label = "miniPlayerAccent")

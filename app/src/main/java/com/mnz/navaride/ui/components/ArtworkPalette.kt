@@ -1,5 +1,6 @@
 package com.mnz.navaride.ui.components
 
+import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
@@ -11,6 +12,8 @@ import androidx.palette.graphics.Palette
 import com.mnz.navaride.media.artwork.ArtworkLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private val accentCache = LruCache<String, Color>(128)
 
 /** Keeps an accent color readable on dark surfaces: not too pale, not too dark. */
 fun normalizeAccent(color: Color): Color = when {
@@ -50,13 +53,24 @@ fun shouldUseLightStatusBarIcons(statusBarColor: Color): Boolean =
 @Composable
 fun rememberArtworkAccent(contentUri: String?): State<Color?> {
     val context = LocalContext.current
-    return produceState<Color?>(initialValue = null, contentUri) {
-        value = if (contentUri.isNullOrEmpty()) null else withContext(Dispatchers.IO) {
+    val cached = if (contentUri.isNullOrEmpty()) null else accentCache.get(contentUri)
+    return produceState<Color?>(initialValue = cached, contentUri) {
+        if (contentUri.isNullOrEmpty()) {
+            value = null
+            return@produceState
+        }
+        accentCache.get(contentUri)?.let {
+            value = it
+            return@produceState
+        }
+        val computed = withContext(Dispatchers.IO) {
             ArtworkLoader.load(context, contentUri, 128)?.let { bitmap ->
                 val palette = Palette.from(bitmap).maximumColorCount(12).generate()
                 val swatch = palette.vibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
                 swatch?.rgb?.let { normalizeAccent(Color(it)) }
             }
         }
+        if (computed != null) accentCache.put(contentUri, computed)
+        value = computed
     }
 }

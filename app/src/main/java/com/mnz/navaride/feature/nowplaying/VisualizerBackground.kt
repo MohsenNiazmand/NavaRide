@@ -51,18 +51,9 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
         }
     }
 
-    Canvas(modifier = modifier) {
-        frame // read to redraw on every update
-        val slot = size.width / bands
-        val barWidth = slot * 0.56f
-        val maxHeight = size.height * 0.45f
-        val corner = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-        val capCoreHeight = 2.5.dp.toPx()
-
-        val isDefaultFallback = accent == Color(0xFF00E5FF) || accent == NavaElectricCyan
-
-        // Vertical linear gradient: deep electric cobalt base -> vibrant electric blue -> bright neon cyan top tip
-        val barColors = if (isDefaultFallback) {
+    val isDefaultFallback = accent == Color(0xFF00E5FF) || accent == NavaElectricCyan
+    val barColors = remember(accent) {
+        if (isDefaultFallback) {
             listOf(
                 Color(0xFF00F0FF),
                 Color(0xFF0099FF).copy(alpha = 0.75f),
@@ -75,21 +66,31 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
                 lerp(accent, Color(0xFF0051FF), 0.35f).copy(alpha = 0.25f)
             )
         }
+    }
+    val capAuraColor = remember(accent) {
+        if (isDefaultFallback) Color(0xFF0077FF).copy(alpha = 0.35f)
+        else lerp(accent, Color(0xFF0077FF), 0.4f).copy(alpha = 0.35f)
+    }
+    val capHaloColor = remember(accent) {
+        if (isDefaultFallback) Color(0xFF00E5FF).copy(alpha = 0.75f)
+        else accent.copy(alpha = 0.75f)
+    }
+    val capCoreColor = Color(0xFFE0FFFF)
 
-        // 3-layer neon bloom peak caps
-        val capAuraColor = if (isDefaultFallback) {
-            Color(0xFF0077FF).copy(alpha = 0.35f)
-        } else {
-            lerp(accent, Color(0xFF0077FF), 0.4f).copy(alpha = 0.35f)
-        }
+    Canvas(modifier = modifier) {
+        frame // read to redraw on every update
+        val slot = size.width / bands
+        val barWidth = slot * 0.56f
+        val maxHeight = size.height * 0.45f
+        val corner = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+        val capCoreHeight = 2.5.dp.toPx()
 
-        val capHaloColor = if (isDefaultFallback) {
-            Color(0xFF00E5FF).copy(alpha = 0.75f)
-        } else {
-            accent.copy(alpha = 0.75f)
-        }
-
-        val capCoreColor = Color(0xFFE0FFFF)
+        // Single shared vertical gradient across all bars (avoids 32 shader allocations per frame)
+        val barBrush = Brush.verticalGradient(
+            colors = barColors,
+            startY = size.height - maxHeight,
+            endY = size.height
+        )
 
         fun heightFor(level: Float) = (level * level * 0.45f + level * 0.55f) * maxHeight
 
@@ -108,11 +109,7 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
                 val h = heightFor(level)
                 val top = size.height - h
                 drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = barColors,
-                        startY = top,
-                        endY = size.height
-                    ),
+                    brush = barBrush,
                     topLeft = Offset(x, top),
                     size = Size(barWidth, h),
                     cornerRadius = corner
