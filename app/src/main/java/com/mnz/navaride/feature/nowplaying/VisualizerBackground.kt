@@ -123,8 +123,8 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
         }
     }
     val liteBarColor = remember(accent) {
-        if (isDefaultFallback) Color(0xFF00B8FF).copy(alpha = 0.65f)
-        else accent.copy(alpha = 0.65f)
+        if (isDefaultFallback) Color(0xFF00B8FF).copy(alpha = 0.48f)
+        else accent.copy(alpha = 0.48f)
     }
     val capAuraColor = remember(accent) {
         if (isDefaultFallback) Color(0xFF0077FF).copy(alpha = 0.35f)
@@ -135,6 +135,7 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
         else accent.copy(alpha = 0.75f)
     }
     val capCoreColor = Color(0xFFE0FFFF)
+    val liteCapColor = capCoreColor.copy(alpha = 0.85f)
     val isLite = perf.isLite
 
     // Isolated graphicsLayer so visualizer ticks only invalidate this layer, not the whole Home screen.
@@ -191,7 +192,7 @@ fun VisualizerBackground(isPlaying: Boolean, accent: Color, modifier: Modifier =
                             if (isLite) {
                                 // Single cheap rect cap in Lite mode (no aura/halo/rounded corners)
                                 drawRect(
-                                    color = capCoreColor,
+                                    color = liteCapColor,
                                     topLeft = Offset(x, y),
                                     size = Size(barWidth, capCoreHeight)
                                 )

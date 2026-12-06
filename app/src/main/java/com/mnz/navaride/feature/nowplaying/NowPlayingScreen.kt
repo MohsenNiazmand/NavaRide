@@ -477,9 +477,10 @@ fun NowPlayingScreen(
                     }
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Cover area: visualizer rises behind a glassy cover
+                    // Cover area: in Full mode visualizer rises behind a glassy DstIn cover;
+                    // in Lite mode visualizer renders softly on top of the cover (zero Offscreen cost).
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        if (perf.enableVisualizer) {
+                        if (perf.enableVisualizer && !perf.isLite) {
                             VisualizerBackground(
                                 isPlaying = playbackState.isPlaying,
                                 accent = accent,
@@ -513,7 +514,7 @@ fun NowPlayingScreen(
                                         .drawWithCache {
                                             val bottomScrim = Brush.verticalGradient(
                                                 0.55f to Color.Transparent,
-                                                1f to Color.Black.copy(alpha = 0.25f)
+                                                1f to Color.Black.copy(alpha = 0.42f)
                                             )
                                             onDrawWithContent {
                                                 drawContent()
@@ -597,6 +598,13 @@ fun NowPlayingScreen(
                             ) { trackUri ->
                                 coverContent(trackUri)
                             }
+                        }
+                        if (perf.enableVisualizer && perf.isLite) {
+                            VisualizerBackground(
+                                isPlaying = playbackState.isPlaying,
+                                accent = accent,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
                     }
 
