@@ -13,6 +13,7 @@ coroutines = "1.9.0"
 media3 = "1.5.1"
 room = "2.6.1"
 ksp = "2.2.10-2.0.2"
+profileinstaller = "1.4.1"
 
 [libraries]
 androidx-palette = { group = "androidx.palette", name = "palette", version.ref = "palette" }
@@ -41,6 +42,7 @@ androidx-room-runtime = { group = "androidx.room", name = "room-runtime", versio
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 androidx-room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 androidx-test-core = { group = "androidx.test", name = "core", version = "1.5.0" }
 robolectric = { group = "org.robolectric", name = "robolectric", version = "4.11.1" }
 

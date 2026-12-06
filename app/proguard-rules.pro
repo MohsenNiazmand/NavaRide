@@ -1,8 +1,4 @@
-# Media3 / ExoPlayer
--keep class androidx.media3.** { *; }
--dontwarn androidx.media3.**
-
-# Room entities
+# Room entities & DAOs
 -keep @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao class * { *; }
 -keep class com.mnz.navaride.data.local.** { *; }
@@ -12,7 +8,5 @@
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 -keepclassmembers class ** { @kotlinx.coroutines.InternalCoroutinesApi *; }
 
-# Kotlin metadata
+# Keep annotations / signatures / exceptions for reflection & diagnostics
 -keepattributes *Annotation*, Signature, Exception
--keep class kotlin.** { *; }
--keep class kotlinx.** { *; }
