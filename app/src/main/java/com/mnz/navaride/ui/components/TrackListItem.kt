@@ -32,7 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mnz.navaride.R
+import com.mnz.navaride.core.perf.LocalPerformanceProfile
 import com.mnz.navaride.domain.model.Track
+import com.mnz.navaride.media.artwork.ArtworkLoader
 import com.mnz.navaride.ui.theme.NavaNavy
 import com.mnz.navaride.ui.theme.NavaSurface
 
@@ -77,10 +79,20 @@ fun TrackListItem(
                 .background(NavaSurface),
             contentAlignment = Alignment.Center
         ) {
+            val isLite = LocalPerformanceProfile.current.isLite
+            val artKey = track.albumArtCacheKey ?: ArtworkLoader.buildAlbumCacheKey(
+                artist = track.artist,
+                albumArtist = track.albumArtist,
+                album = track.album,
+                fallbackUri = track.contentUri
+            )
             ArtworkImage(
                 contentUri = track.contentUri,
-                sizePx = 128,
+                cacheKey = artKey,
+                sizePx = if (isLite) 96 else 128,
                 loadEnabled = loadArtwork,
+                deferMs = if (isLite) 60L else 0L,
+                preferRgb565 = isLite,
                 modifier = Modifier.size(64.dp)
             ) {
                 ArtworkPlaceholder(

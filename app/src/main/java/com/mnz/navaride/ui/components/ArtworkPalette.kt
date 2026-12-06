@@ -1,5 +1,6 @@
 package com.mnz.navaride.ui.components
 
+import android.content.Context
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -7,13 +8,16 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.palette.graphics.Palette
 import com.mnz.navaride.media.artwork.ArtworkLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val accentCache = LruCache<String, Color>(128)
+private val accentCache = LruCache<String, Color>(256)
+private const val ACCENT_PREFS_NAME = "artwork_accent_cache"
+private const val MAX_PERSISTED_ACCENTS = 500
 
 /** Keeps an accent color readable on dark surfaces: not too pale, not too dark. */
 fun normalizeAccent(color: Color): Color = when {
@@ -64,11 +68,25 @@ fun rememberArtworkAccent(contentUri: String?): State<Color?> {
             return@produceState
         }
         val computed = withContext(Dispatchers.IO) {
-            ArtworkLoader.load(context, contentUri, 128)?.let { bitmap ->
-                val palette = Palette.from(bitmap).maximumColorCount(12).generate()
+            val prefs = context.applicationContext.getSharedPreferences(ACCENT_PREFS_NAME, Context.MODE_PRIVATE)
+            if (prefs.contains(contentUri)) {
+                val saved = prefs.getInt(contentUri, 0)
+                return@withContext if (saved == 0) null else Color(saved)
+            }
+            val color = ArtworkLoader.load(context, contentUri, 128)?.let { bitmap ->
+                val palette = Palette.from(bitmap)
+                    .resizeBitmapArea(64 * 64)
+                    .maximumColorCount(12)
+                    .generate()
                 val swatch = palette.vibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
                 swatch?.rgb?.let { normalizeAccent(Color(it)) }
             }
+            if (prefs.all.size > MAX_PERSISTED_ACCENTS) {
+                prefs.edit().clear().putInt(contentUri, color?.toArgb() ?: 0).apply()
+            } else {
+                prefs.edit().putInt(contentUri, color?.toArgb() ?: 0).apply()
+            }
+            color
         }
         if (computed != null) accentCache.put(contentUri, computed)
         value = computed

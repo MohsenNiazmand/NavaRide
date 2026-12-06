@@ -30,13 +30,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.mnz.navaride.core.perf.LocalPerformanceProfile
 import com.mnz.navaride.media.artwork.ArtworkLoader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
  * Pure check for whether [ArtworkImage] needs to launch an async load for [contentUri].
- * Keying state by `(contentUri, sizePx)` ensures a track change never keeps the previous track's bitmap.
+ * Keying state by `(effectiveCacheKey, sizePx)` ensures a track change never keeps the previous track's bitmap.
  */
 internal fun shouldLoadArtwork(
     contentUri: String?,
@@ -51,23 +53,33 @@ fun ArtworkImage(
     modifier: Modifier = Modifier,
     sizePx: Int = 256,
     loadEnabled: Boolean = true,
+    cacheKey: String? = null,
+    deferMs: Long = 0L,
+    preferRgb565: Boolean = false,
     fallback: @Composable () -> Unit = { ArtworkPlaceholder() }
 ) {
     val context = LocalContext.current
-    // Keyed by (contentUri, sizePx) so changing tracks immediately resets to the new track's
-    // cached bitmap (or null while loading) instead of keeping the previous track's image.
-    var image by remember(contentUri, sizePx) {
-        val cached = contentUri?.takeIf { it.isNotEmpty() }
+    val effectiveKey = cacheKey?.takeIf { it.isNotEmpty() } ?: contentUri
+    var image by remember(effectiveKey, sizePx) {
+        val cached = effectiveKey?.takeIf { it.isNotEmpty() }
             ?.let { ArtworkLoader.peek(it, sizePx)?.asImageBitmap() }
         mutableStateOf<ImageBitmap?>(cached)
     }
-    LaunchedEffect(contentUri, sizePx, loadEnabled) {
+    LaunchedEffect(contentUri, effectiveKey, sizePx, loadEnabled) {
         if (!shouldLoadArtwork(contentUri, hasBitmapForCurrentKey = image != null, loadEnabled = loadEnabled)) {
             return@LaunchedEffect
         }
         val targetUri = contentUri ?: return@LaunchedEffect
+        val key = effectiveKey ?: targetUri
+        if (deferMs > 0L) delay(deferMs)
         image = withContext(Dispatchers.IO) {
-            ArtworkLoader.load(context, targetUri, sizePx)?.asImageBitmap()
+            ArtworkLoader.load(
+                context = context,
+                uriString = targetUri,
+                sizePx = sizePx,
+                cacheKey = key,
+                preferRgb565 = preferRgb565
+            )?.asImageBitmap()
         }
     }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -88,6 +100,7 @@ fun ArtworkImage(
 /**
  * Refined placeholder for missing artwork with subtle diagonal gradient,
  * subtle border, and a crisp centered vector icon or styled monogram.
+ * In Lite mode, uses a flat surfaceVariant fill without gradient or border.
  */
 @Composable
 fun ArtworkPlaceholder(
@@ -96,23 +109,35 @@ fun ArtworkPlaceholder(
     icon: ImageVector? = Icons.Rounded.MusicNote,
     monogram: String? = null
 ) {
-    val gradient = Brush.linearGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-        ),
-        start = Offset.Zero,
-        end = Offset.Infinite
-    )
-    Box(
-        modifier = modifier
+    val isLite = LocalPerformanceProfile.current.isLite
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
+
+    val bgModifier = if (isLite) {
+        modifier
+            .fillMaxSize()
+            .background(surfaceVariant, shape)
+    } else {
+        val gradient = remember(surfaceVariant, primaryContainer) {
+            Brush.linearGradient(
+                colors = listOf(surfaceVariant, primaryContainer.copy(alpha = 0.35f)),
+                start = Offset.Zero,
+                end = Offset.Infinite
+            )
+        }
+        modifier
             .fillMaxSize()
             .background(gradient, shape)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                color = outlineVariant.copy(alpha = 0.5f),
                 shape = shape
-            ),
+            )
+    }
+
+    Box(
+        modifier = bgModifier,
         contentAlignment = Alignment.Center
     ) {
         if (!monogram.isNullOrBlank()) {

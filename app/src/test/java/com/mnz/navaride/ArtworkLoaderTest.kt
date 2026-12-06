@@ -18,6 +18,20 @@ class ArtworkLoaderTest {
     @Test fun invalidSizeFallsBackToOne() = assertEquals(1, ArtworkLoader.calculateSampleSize(0, 0, 256))
 
     @Test
+    fun albumCacheKeySharesKeyAcrossTracksInSameAlbum() {
+        val k1 = ArtworkLoader.buildAlbumCacheKey("Artist", "", "Greatest Hits", "content://1")
+        val k2 = ArtworkLoader.buildAlbumCacheKey("artist ", "", " greatest hits ", "content://2")
+        assertEquals(k1, k2)
+        assertTrue(k1.startsWith("album:"))
+    }
+
+    @Test
+    fun albumCacheKeyFallsBackToUriWhenAlbumBlankOrUnknown() {
+        assertEquals("content://1", ArtworkLoader.buildAlbumCacheKey("Artist", "", "", "content://1"))
+        assertEquals("content://2", ArtworkLoader.buildAlbumCacheKey("Artist", "", "<unknown>", "content://2"))
+    }
+
+    @Test
     fun shouldLoadArtworkWhenNewTrackUriHasNoCachedBitmap() {
         assertTrue(shouldLoadArtwork("content://media/external/audio/media/2", hasBitmapForCurrentKey = false, loadEnabled = true))
         assertFalse(shouldLoadArtwork("content://media/external/audio/media/2", hasBitmapForCurrentKey = true, loadEnabled = true))

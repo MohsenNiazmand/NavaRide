@@ -13,6 +13,7 @@ import com.mnz.navaride.core.log.BtLog
 import com.mnz.navaride.data.local.database.NavaRideDatabase
 import com.mnz.navaride.data.local.entity.TrackEntity
 import com.mnz.navaride.domain.model.SourceType
+import com.mnz.navaride.media.artwork.ArtworkLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -260,14 +261,16 @@ class MediaStoreScanner(
 
                         if (foundTracksByUri.containsKey(contentUri)) continue
 
+                        val cleanArtist = if (artist == "<unknown>") "" else artist
+                        val cleanAlbum = if (album == "<unknown>") "" else album
                         val track = TrackEntity(
                             contentUri = contentUri,
                             sourceId = sourceId,
                             sourceType = resolvedFolder.sourceType.name,
                             displayName = displayName,
                             title = title,
-                            artist = if (artist == "<unknown>") "" else artist,
-                            album = if (album == "<unknown>") "" else album,
+                            artist = cleanArtist,
+                            album = cleanAlbum,
                             albumArtist = "",
                             genre = "",
                             year = year,
@@ -277,7 +280,12 @@ class MediaStoreScanner(
                             mimeType = mimeType,
                             sizeBytes = size,
                             modifiedAt = dateModified,
-                            albumArtCacheKey = null,
+                            albumArtCacheKey = ArtworkLoader.buildAlbumCacheKey(
+                                artist = cleanArtist,
+                                albumArtist = "",
+                                album = cleanAlbum,
+                                fallbackUri = contentUri
+                            ),
                             folderPath = resolvedFolder.folderPath
                         )
 

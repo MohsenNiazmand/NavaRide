@@ -601,6 +601,7 @@ fun LibraryScreen(
                             unknownLabel = unknownLabel,
                             round = selectedTabIndex == 1,
                             folder = selectedTabIndex == 3,
+                            loadArtwork = !gridState.isScrollInProgress,
                             onClick = {
                                 if (isSearchActive) deactivateSearch()
                                 onOpenedGroupChange(group.key)
@@ -625,9 +626,20 @@ private fun GroupCard(
     unknownLabel: String,
     round: Boolean,
     folder: Boolean,
+    loadArtwork: Boolean = true,
     onClick: () -> Unit
 ) {
+    val isLite = com.mnz.navaride.core.perf.LocalPerformanceProfile.current.isLite
     val shape = if (round) CircleShape else RoundedCornerShape(18.dp)
+    val firstTrack = group.tracks.firstOrNull()
+    val artKey = firstTrack?.let {
+        it.albumArtCacheKey ?: com.mnz.navaride.media.artwork.ArtworkLoader.buildAlbumCacheKey(
+            artist = it.artist,
+            albumArtist = it.albumArtist,
+            album = it.album,
+            fallbackUri = it.contentUri
+        )
+    }
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
@@ -636,8 +648,12 @@ private fun GroupCard(
         horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start
     ) {
         ArtworkImage(
-            contentUri = group.tracks.firstOrNull()?.contentUri,
-            sizePx = 384,
+            contentUri = firstTrack?.contentUri,
+            cacheKey = artKey,
+            sizePx = if (isLite) 256 else 384,
+            loadEnabled = loadArtwork,
+            deferMs = if (isLite) 60L else 0L,
+            preferRgb565 = isLite,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
